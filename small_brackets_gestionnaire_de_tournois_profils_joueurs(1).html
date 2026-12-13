@@ -1,0 +1,3238 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMALL BRACKETS — Tournois, Équipes, Profils & Jeux</title>
+  <!-- Google Fonts: Inter & Space Grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+          },
+          colors: {
+            bg: '#09090b',
+            surface: '#111113',
+            card: '#18181b',
+            border: '#27272a',
+            accent: '#38bdf8',
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    .font-display {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    /* Custom Scrollbar - Neutral Dark */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+    /* Surface Card */
+    .surface-card {
+      background: #141417;
+      border: 1px solid #27272a;
+    }
+    /* Vertical Portrait Card */
+    .portrait-card {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #27272a;
+      background: #141417;
+      transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .portrait-card:hover {
+      border-color: #38bdf8;
+      box-shadow: 0 12px 32px -10px rgba(56, 189, 248, 0.22);
+    }
+    .portrait-card .portrait-bg {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .portrait-card:hover .portrait-bg {
+      transform: scale(1.07);
+    }
+    /* Bracket Layout & Sky Blue Connectors */
+    .bracket-scroll {
+      overflow-x: auto;
+      padding-bottom: 16px;
+    }
+    .bracket-round {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      min-width: 245px;
+      position: relative;
+    }
+    .bracket-match-wrapper {
+      display: flex;
+      align-items: center;
+      position: relative;
+      padding: 8px 0;
+    }
+    .bracket-round:not(:last-child) .bracket-match-wrapper::after {
+      content: '';
+      position: absolute;
+      right: -24px;
+      top: 50%;
+      width: 24px;
+      height: 2px;
+      background: rgba(56, 189, 248, 0.35);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row selection:bg-sky-400/25 selection:text-sky-200">
+
+  <!-- MOBILE HEADER -->
+  <header class="md:hidden flex items-center justify-between px-4 py-3 bg-[#111113] border-b border-zinc-800 sticky top-0 z-40">
+    <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigate('dashboard')">
+      <div class="w-8 h-8 rounded-lg bg-sky-400/15 border border-sky-400/40 flex items-center justify-center">
+        <i data-lucide="trophy" class="w-4 h-4 text-sky-400"></i>
+      </div>
+      <span class="font-display font-bold text-lg tracking-tight text-white">SMALL <span class="text-sky-400">BRACKETS</span></span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="openTournamentWizard()" class="p-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold transition" title="Nouveau Tournoi">
+        <i data-lucide="plus" class="w-5 h-5"></i>
+      </button>
+      <button onclick="toggleMobileMenu()" class="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white transition">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MOBILE DRAWER OVERLAY -->
+  <div id="mobile-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden md:hidden"></div>
+
+  <!-- SIDEBAR NAVIGATION -->
+  <aside id="sidebar" class="fixed md:sticky top-0 left-0 h-screen w-64 bg-[#111113] border-r border-zinc-800/90 flex flex-col justify-between z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-200 shrink-0">
+    <div class="p-5">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 mb-7 cursor-pointer group" onclick="navigate('dashboard')">
+        <div class="w-10 h-10 rounded-xl bg-sky-400/15 border border-sky-400/40 flex items-center justify-center shadow-lg shadow-sky-500/10 group-hover:scale-105 transition">
+          <i data-lucide="trophy" class="w-5 h-5 text-sky-400"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-lg leading-none tracking-tight text-white">SMALL</h1>
+          <span class="font-display font-bold text-xs tracking-widest text-sky-400">BRACKETS</span>
+        </div>
+      </div>
+
+      <!-- Quick CTA -->
+      <button onclick="openTournamentWizard()" class="w-full mb-6 py-2.5 px-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-sky-500/15 transition active:scale-[0.98]">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        Nouveau Tournoi
+      </button>
+
+      <!-- Main Nav -->
+      <nav class="space-y-1.5" id="sidebar-nav">
+        <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          Accueil
+        </button>
+        <button data-nav="tournaments" onclick="navigate('tournaments')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="swords" class="w-4 h-4"></i>
+          Tournois
+          <span id="badge-tournaments" class="ml-auto text-xs px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800">0</span>
+        </button>
+        <button data-nav="players" onclick="navigate('players')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          Joueurs
+          <span id="badge-players" class="ml-auto text-xs px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800">0</span>
+        </button>
+        <button data-nav="games" onclick="navigate('games')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+          Jeux
+          <span id="badge-games" class="ml-auto text-xs px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800">0</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Sidebar: Sync status & Settings -->
+    <div class="p-4 border-t border-zinc-800/90 space-y-2">
+      <div id="sync-status" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800/80 text-xs text-zinc-400">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="sync-dot"></span>
+        <span id="sync-text">Connexion...</span>
+      </div>
+      <button onclick="openSettingsModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-900 transition">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        Paramètres & Données
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto w-full">
+    <div id="app-content" class="animate-fade">
+      <div class="flex flex-col items-center justify-center py-24 text-zinc-400">
+        <div class="w-10 h-10 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mb-4"></div>
+        <p class="text-sm">Chargement de SMALL BRACKETS...</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+    <div id="modal-box" class="bg-[#18181b] border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-2xl my-8 overflow-hidden animate-fade">
+      <!-- Dynamic modal content -->
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- FIREBASE & APPLICATION SCRIPT -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. GLOBAL STATE & FIREBASE SETUP
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'small-brackets-app';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let useFirestore = false;
+
+    const state = {
+      players: [],
+      games: [],
+      tournaments: [],
+      route: 'dashboard',
+      routeId: null,
+      playerFilter: { search: '', gameId: 'all', sort: 'titles' },
+      playerProfileGameFilter: 'all',
+      playerProfileModeFilter: 'all', // 'all' | 'solo' | 'team'
+      gameFilter: { search: '', category: 'all', sort: 'tournaments' },
+      gameDetailFilter: { status: 'all', format: 'all' },
+      tournamentFilter: { search: '', gameId: 'all', format: 'all', status: 'all' },
+    };
+
+    const GAME_CATEGORIES = ['Combat', 'FPS', 'Sport', 'Course', 'Stratégie', 'Party', 'Cartes', 'MOBA', 'Autre'];
+    const ACCENT_COLORS = ['#38bdf8', '#60a5fa', '#22d3ee', '#34d399', '#fbbf24', '#fb923c', '#f43f5e', '#a1a1aa'];
+    const AVATAR_EMOJIS = ['🎮', '🦊', '🐉', '⚡', '🔥', '👑', '👾', '🤖', '🦁', '🦅', '🐺', '💀', '🎯', '🚀', '⚔️', '💎'];
+    const GAME_EMOJIS = ['🥊', '⚽', '🏎️', '🔫', '♟️', '🃏', '🎉', '⚔️', '🏀', '🎾', '🕹️', '🏆'];
+
+    const FORMAT_LABELS = {
+      single_elim: 'Élimination Directe',
+      double_elim: 'Double Élimination',
+      round_robin: 'Championnat (Round Robin)',
+      swiss: 'Système Suisse',
+      groups_playoffs: 'Poules + Phase Finale'
+    };
+
+    const FORMAT_SHORT = {
+      single_elim: 'Élim. Directe',
+      double_elim: 'Double Élim.',
+      round_robin: 'Round Robin',
+      swiss: 'Suisse',
+      groups_playoffs: 'Poules + Playoffs'
+    };
+
+    async function initFirebase() {
+      const dot = document.getElementById('sync-dot');
+      const txt = document.getElementById('sync-text');
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          db = getFirestore(app);
+          auth = getAuth(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+              useFirestore = true;
+              dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+              txt.textContent = 'Synchronisé (Cloud)';
+              subscribeCollections();
+            }
+          });
+        } else {
+          useFirestore = false;
+          dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+          txt.textContent = 'Mode Session Locale';
+          render();
+        }
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        useFirestore = false;
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        txt.textContent = 'Mode Hors-ligne';
+        render();
+      }
+    }
+
+    function subscribeCollections() {
+      if (!currentUser || !db) return;
+      const cols = [
+        { name: 'players', key: 'players' },
+        { name: 'games', key: 'games' },
+        { name: 'tournaments', key: 'tournaments' }
+      ];
+      cols.forEach(({ name, key }) => {
+        const colRef = collection(db, 'artifacts', appId, 'public', 'data', name);
+        onSnapshot(
+          colRef,
+          (snapshot) => {
+            state[key] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            updateSidebarBadges();
+            render();
+          },
+          (error) => {
+            console.error(`Firestore error on ${name}:`, error);
+            showToast(`Erreur de synchronisation (${name})`, 'error');
+          }
+        );
+      });
+    }
+
+    async function saveDoc(colName, item) {
+      if (!item.id) item.id = generateId(colName.slice(0, 3));
+      const idx = state[colName].findIndex(x => x.id === item.id);
+      if (idx >= 0) state[colName][idx] = item;
+      else state[colName].push(item);
+      updateSidebarBadges();
+
+      if (useFirestore && currentUser && db) {
+        try {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', colName, item.id);
+          await setDoc(ref, JSON.parse(JSON.stringify(item)));
+        } catch (err) {
+          console.error('Save error:', err);
+          showToast('Erreur lors de la sauvegarde cloud', 'error');
+        }
+      }
+      return item;
+    }
+
+    async function removeDoc(colName, id) {
+      state[colName] = state[colName].filter(x => x.id !== id);
+      updateSidebarBadges();
+      if (useFirestore && currentUser && db) {
+        try {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', colName, id);
+          await deleteDoc(ref);
+        } catch (err) {
+          console.error('Delete error:', err);
+          showToast('Erreur lors de la suppression', 'error');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 2. UTILITIES & IMAGE COMPRESSION
+    // =========================================================================
+    function generateId(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatDate(ts) {
+      if (!ts) return '—';
+      return new Date(ts).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function getPlayer(id) {
+      return state.players.find(p => p.id === id) || null;
+    }
+
+    function getGame(id) {
+      return state.games.find(g => g.id === id) || null;
+    }
+
+    function getTournament(id) {
+      return state.tournaments.find(t => t.id === id) || null;
+    }
+
+    // Compress local image file to lightweight base64 JPEG (max 480px) for Firestore
+    function handleLocalImageUpload(event, targetInputId, previewId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 480;
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > maxDim) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+          else if (h > maxDim) { w = Math.round(w * (maxDim / h)); h = maxDim; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          const inp = document.getElementById(targetInputId);
+          if (inp) inp.value = dataUrl;
+          const prev = document.getElementById(previewId);
+          if (prev) {
+            prev.src = dataUrl;
+            prev.classList.remove('hidden');
+          }
+          showToast('Image importée et optimisée !');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Normalized tournament entries (works seamlessly for 1v1 AND 2v2/3v3/NvN)
+    function getTournamentEntries(t) {
+      if (t.teams && t.teams.length > 0) return t.teams;
+      return (t.participants || []).map(pid => {
+        const p = getPlayer(pid);
+        return { id: pid, name: p ? p.name : 'Inconnu', playerIds: [pid] };
+      });
+    }
+
+    function getEntry(t, entryId) {
+      if (!entryId || entryId === 'BYE') return null;
+      const entries = getTournamentEntries(t);
+      return entries.find(e => e.id === entryId) || null;
+    }
+
+    function getTeamSizeLabel(teamSize) {
+      const s = Number(teamSize || 1);
+      return `${s}v${s}`;
+    }
+
+    function renderAvatar(player, sizeClass = 'w-10 h-10 text-lg') {
+      if (!player) {
+        return `<div class="${sizeClass} rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500 shrink-0">?</div>`;
+      }
+      if (player.avatarUrl) {
+        return `<img src="${escapeHtml(player.avatarUrl)}" alt="${escapeHtml(player.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" class="${sizeClass} rounded-full object-cover border border-zinc-700 shrink-0" /><div style="display:none;background:${escapeHtml(player.avatarColor || '#38bdf8')}22;border-color:${escapeHtml(player.avatarColor || '#38bdf8')}55;color:${escapeHtml(player.avatarColor || '#38bdf8')}" class="${sizeClass} rounded-full border items-center justify-center font-bold shrink-0">${escapeHtml(player.avatarEmoji || player.name.charAt(0).toUpperCase())}</div>`;
+      }
+      return `<div style="background:${escapeHtml(player.avatarColor || '#38bdf8')}1a; border-color:${escapeHtml(player.avatarColor || '#38bdf8')}55; color:${escapeHtml(player.avatarColor || '#38bdf8')}" class="${sizeClass} rounded-full border flex items-center justify-center shrink-0 select-none">${escapeHtml(player.avatarEmoji || player.name.charAt(0).toUpperCase())}</div>`;
+    }
+
+    function renderEntryAvatars(entry, sizeClass = 'w-6 h-6 text-[10px]') {
+      if (!entry) return '';
+      const members = (entry.playerIds || []).map(id => getPlayer(id)).filter(Boolean);
+      if (members.length <= 1) return renderAvatar(members[0], sizeClass);
+      return `<div class="flex -space-x-2 shrink-0">${members.slice(0, 3).map(m => renderAvatar(m, sizeClass)).join('')}${members.length > 3 ? `<div class="${sizeClass} rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[9px] font-bold text-zinc-300">+${members.length - 3}</div>` : ''}</div>`;
+    }
+
+    function renderGameIcon(game, sizeClass = 'w-10 h-10 text-xl') {
+      if (!game) return `<div class="${sizeClass} rounded-xl bg-zinc-900 flex items-center justify-center">🎮</div>`;
+      if (game.imageUrl) {
+        return `<img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" class="${sizeClass} rounded-xl object-cover border border-zinc-700 shrink-0" /><div style="display:none;background:${escapeHtml(game.color || '#38bdf8')}1a;border-color:${escapeHtml(game.color || '#38bdf8')}44" class="${sizeClass} rounded-xl border items-center justify-center shrink-0">${escapeHtml(game.emoji || '🎮')}</div>`;
+      }
+      return `<div style="background:${escapeHtml(game.color || '#38bdf8')}1a;border-color:${escapeHtml(game.color || '#38bdf8')}44" class="${sizeClass} rounded-xl border flex items-center justify-center shrink-0 select-none">${escapeHtml(game.emoji || '🎮')}</div>`;
+    }
+
+    function renderRankBadge(rank, label) {
+      const txt = label || (rank === 1 ? '1er' : `${rank}e`);
+      if (rank === 1) return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">🥇 ${txt}</span>`;
+      if (rank === 2) return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-zinc-300/20 text-zinc-200 border border-zinc-400/40">🥈 ${txt}</span>`;
+      if (rank === 3) return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-500/20 text-orange-300 border border-orange-500/40">🥉 ${txt}</span>`;
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700">#${txt}</span>`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-500/15 border-rose-500/40 text-rose-200',
+        info: 'bg-sky-500/15 border-sky-400/40 text-sky-200'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border backdrop-blur-md shadow-xl text-sm font-medium flex items-center gap-2.5 animate-fade ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    function openModal(html, maxWidthClass = 'max-w-2xl') {
+      const root = document.getElementById('modal-root');
+      const box = document.getElementById('modal-box');
+      box.className = `bg-[#18181b] border border-zinc-800 rounded-2xl shadow-2xl w-full ${maxWidthClass} my-8 overflow-hidden animate-fade`;
+      box.innerHTML = html;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+    }
+
+    document.getElementById('modal-root').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-root') closeModal();
+    });
+
+    function toggleMobileMenu() {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('mobile-overlay');
+      const isOpen = !sb.classList.contains('-translate-x-full');
+      if (isOpen) {
+        sb.classList.add('-translate-x-full');
+        ov.classList.add('hidden');
+      } else {
+        sb.classList.remove('-translate-x-full');
+        ov.classList.remove('hidden');
+      }
+    }
+
+    function updateSidebarBadges() {
+      const bt = document.getElementById('badge-tournaments');
+      const bp = document.getElementById('badge-players');
+      const bg = document.getElementById('badge-games');
+      if (bt) bt.textContent = state.tournaments.length;
+      if (bp) bp.textContent = state.players.length;
+      if (bg) bg.textContent = state.games.length;
+    }
+
+    function navigate(route, id = null) {
+      state.route = route;
+      state.routeId = id;
+      if (route === 'player_detail') {
+        state.playerProfileGameFilter = 'all';
+        state.playerProfileModeFilter = 'all';
+      }
+      const sb = document.getElementById('sidebar');
+      if (window.innerWidth < 768 && !sb.classList.contains('-translate-x-full')) {
+        toggleMobileMenu();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    // =========================================================================
+    // 3. STATISTICS ENGINE (SUPPORTS SOLO & TEAM TOURNAMENTS)
+    // =========================================================================
+    function computePlayerStats(playerId, gameIdFilter = 'all', modeFilter = 'all') {
+      const stats = {
+        tournamentsPlayed: 0,
+        titles: 0,
+        podiums: 0,
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        winRate: 0,
+        bestRank: null,
+        placements: { '1': 0, '2': 0, '3': 0, '4': 0, 'other': 0 },
+        gamesPlayedIds: new Set(),
+        tournamentHistory: [],
+        matchHistory: []
+      };
+
+      const sortedTournaments = [...state.tournaments].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      for (const t of sortedTournaments) {
+        const entries = getTournamentEntries(t);
+        const myEntry = entries.find(e => (e.playerIds || []).includes(playerId));
+        if (!myEntry) continue;
+
+        stats.gamesPlayedIds.add(t.gameId);
+
+        const isTeam = Number(t.teamSize || 1) > 1;
+        if (gameIdFilter !== 'all' && t.gameId !== gameIdFilter) continue;
+        if (modeFilter === 'solo' && isTeam) continue;
+        if (modeFilter === 'team' && !isTeam) continue;
+
+        stats.tournamentsPlayed++;
+
+        let tWins = 0, tLosses = 0, tDraws = 0;
+        for (const m of (t.matches || [])) {
+          if (m.status !== 'completed') continue;
+          if (m.p1Id !== myEntry.id && m.p2Id !== myEntry.id) continue;
+          if (m.p1Id === 'BYE' || m.p2Id === 'BYE') continue;
+
+          const isP1 = m.p1Id === myEntry.id;
+          const oppEntryId = isP1 ? m.p2Id : m.p1Id;
+          const oppEntry = getEntry(t, oppEntryId);
+          const myScore = isP1 ? m.score1 : m.score2;
+          const oppScore = isP1 ? m.score2 : m.score1;
+
+          let res = 'loss';
+          if (m.winnerId === 'DRAW') {
+            res = 'draw'; tDraws++; stats.draws++;
+          } else if (m.winnerId === myEntry.id) {
+            res = 'win'; tWins++; stats.wins++;
+          } else {
+            res = 'loss'; tLosses++; stats.losses++;
+          }
+
+          stats.matchHistory.push({
+            tournamentId: t.id,
+            tournamentName: t.name,
+            gameId: t.gameId,
+            teamSize: t.teamSize || 1,
+            myTeamName: isTeam ? myEntry.name : null,
+            opponentName: oppEntry ? oppEntry.name : 'Inconnu',
+            opponentPlayerId: !isTeam && oppEntry ? oppEntry.playerIds[0] : null,
+            myScore,
+            oppScore,
+            result: res,
+            date: t.completedAt || t.createdAt
+          });
+        }
+
+        let standing = null;
+        if (t.status === 'completed' && t.standings) {
+          standing = t.standings.find(s => s.playerId === myEntry.id || s.entryId === myEntry.id);
+          if (standing) {
+            const r = standing.rank;
+            if (stats.bestRank === null || r < stats.bestRank) stats.bestRank = r;
+            if (r === 1) { stats.titles++; stats.podiums++; stats.placements['1']++; }
+            else if (r === 2) { stats.podiums++; stats.placements['2']++; }
+            else if (r === 3) { stats.podiums++; stats.placements['3']++; }
+            else if (r === 4) { stats.placements['4']++; }
+            else { stats.placements['other']++; }
+          }
+        }
+
+        stats.tournamentHistory.push({
+          tournament: t,
+          teamName: isTeam ? myEntry.name : null,
+          teamSize: t.teamSize || 1,
+          rank: standing ? standing.rank : null,
+          rankLabel: standing ? standing.label : (t.status === 'ongoing' ? 'En cours' : '—'),
+          wins: tWins,
+          losses: tLosses,
+          draws: tDraws
+        });
+      }
+
+      const totalDecided = stats.wins + stats.losses + stats.draws;
+      stats.winRate = totalDecided > 0 ? Math.round((stats.wins / totalDecided) * 100) : 0;
+      return stats;
+    }
+
+    function getGameLeaderboard(gameId) {
+      return state.players
+        .map(p => ({ player: p, stats: computePlayerStats(p.id, gameId, 'all') }))
+        .filter(x => x.stats.tournamentsPlayed > 0)
+        .sort((a, b) => b.stats.titles - a.stats.titles || b.stats.podiums - a.stats.podiums || b.stats.wins - a.stats.wins || b.stats.winRate - a.stats.winRate);
+    }
+
+    function getGameUniquePlayersCount(gameId) {
+      const set = new Set();
+      state.tournaments.filter(t => t.gameId === gameId).forEach(t => {
+        getTournamentEntries(t).forEach(e => (e.playerIds || []).forEach(pid => set.add(pid)));
+      });
+      return set.size;
+    }
+
+    // =========================================================================
+    // 4. TOURNAMENT ALGORITHMS (ALL 5 FORMATS + 1 GROUP + BUCHHOLZ + DOUBLE LEG)
+    // =========================================================================
+    function getSeedOrder(size) {
+      let rounds = [0, 1];
+      while (rounds.length < size) {
+        const next = [];
+        const sum = rounds.length * 2 - 1;
+        for (const r of rounds) next.push(r, sum - r);
+        rounds = next;
+      }
+      return rounds;
+    }
+
+    function generateSingleElimMatches(entryIds, thirdPlaceMatch = false, prefix = 'SE') {
+      const n = entryIds.length;
+      const size = Math.pow(2, Math.ceil(Math.log2(Math.max(2, n))));
+      const totalRounds = Math.log2(size);
+      const seedOrder = getSeedOrder(size);
+      const matches = [];
+
+      for (let r = 1; r <= totalRounds; r++) {
+        const count = size / Math.pow(2, r);
+        for (let i = 0; i < count; i++) {
+          const id = `${prefix}-R${r}-M${i}`;
+          const nextWinMatchId = r < totalRounds ? `${prefix}-R${r + 1}-M${Math.floor(i / 2)}` : null;
+          const nextWinSlot = i % 2 === 0 ? 'p1Id' : 'p2Id';
+          const isSemi = thirdPlaceMatch && totalRounds >= 2 && r === totalRounds - 1;
+
+          matches.push({
+            id,
+            stage: prefix === 'PO' ? 'playoff' : 'upper',
+            round: r,
+            matchIndex: i,
+            p1Id: null,
+            p2Id: null,
+            score1: 0,
+            score2: 0,
+            winnerId: null,
+            status: 'pending',
+            nextWinMatchId,
+            nextWinSlot,
+            nextLoseMatchId: isSemi ? `${prefix}-3RD` : null,
+            nextLoseSlot: isSemi ? (i === 0 ? 'p1Id' : 'p2Id') : null
+          });
+        }
+      }
+
+      if (thirdPlaceMatch && totalRounds >= 2) {
+        matches.push({
+          id: `${prefix}-3RD`,
+          stage: 'third_place',
+          round: totalRounds,
+          matchIndex: 1,
+          p1Id: null,
+          p2Id: null,
+          score1: 0,
+          score2: 0,
+          winnerId: null,
+          status: 'pending',
+          nextWinMatchId: null,
+          nextWinSlot: null,
+          nextLoseMatchId: null,
+          nextLoseSlot: null
+        });
+      }
+
+      const r1Matches = matches.filter(m => m.round === 1 && m.stage !== 'third_place');
+      for (let i = 0; i < r1Matches.length; i++) {
+        const s1 = seedOrder[i * 2];
+        const s2 = seedOrder[i * 2 + 1];
+        r1Matches[i].p1Id = s1 < n ? entryIds[s1] : 'BYE';
+        r1Matches[i].p2Id = s2 < n ? entryIds[s2] : 'BYE';
+      }
+
+      resolveAllByes(matches);
+      return matches;
+    }
+
+    function generateDoubleElimMatches(entryIds) {
+      const n = entryIds.length;
+      const size = Math.pow(2, Math.ceil(Math.log2(Math.max(4, n))));
+      const upperRounds = Math.log2(size);
+      const lowerRounds = 2 * (upperRounds - 1);
+      const seedOrder = getSeedOrder(size);
+      const matches = [];
+
+      for (let r = 1; r <= upperRounds; r++) {
+        const count = size / Math.pow(2, r);
+        for (let i = 0; i < count; i++) {
+          const id = `U-R${r}-M${i}`;
+          const isFinal = r === upperRounds;
+          const nextWinMatchId = isFinal ? 'GF-1' : `U-R${r + 1}-M${Math.floor(i / 2)}`;
+          const nextWinSlot = isFinal ? 'p1Id' : (i % 2 === 0 ? 'p1Id' : 'p2Id');
+
+          let nextLoseMatchId = null;
+          let nextLoseSlot = null;
+          if (r === 1) {
+            nextLoseMatchId = `L-R1-M${Math.floor(i / 2)}`;
+            nextLoseSlot = i % 2 === 0 ? 'p1Id' : 'p2Id';
+          } else {
+            const lbRound = 2 * (r - 1);
+            const lbCount = size / Math.pow(2, r);
+            const targetIdx = (lbCount - 1) - i;
+            nextLoseMatchId = `L-R${lbRound}-M${targetIdx}`;
+            nextLoseSlot = 'p2Id';
+          }
+
+          matches.push({
+            id, stage: 'upper', round: r, matchIndex: i,
+            p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending',
+            nextWinMatchId, nextWinSlot, nextLoseMatchId, nextLoseSlot
+          });
+        }
+      }
+
+      for (let lr = 1; lr <= lowerRounds; lr++) {
+        const k = Math.ceil(lr / 2);
+        const count = size / Math.pow(2, k + 1);
+        const isLast = lr === lowerRounds;
+        const isOdd = lr % 2 === 1;
+
+        for (let i = 0; i < count; i++) {
+          const id = `L-R${lr}-M${i}`;
+          let nextWinMatchId = null;
+          let nextWinSlot = null;
+          if (isLast) { nextWinMatchId = 'GF-1'; nextWinSlot = 'p2Id'; }
+          else if (isOdd) { nextWinMatchId = `L-R${lr + 1}-M${i}`; nextWinSlot = 'p1Id'; }
+          else { nextWinMatchId = `L-R${lr + 1}-M${Math.floor(i / 2)}`; nextWinSlot = i % 2 === 0 ? 'p1Id' : 'p2Id'; }
+
+          matches.push({
+            id, stage: 'lower', round: lr, matchIndex: i,
+            p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending',
+            nextWinMatchId, nextWinSlot, nextLoseMatchId: null, nextLoseSlot: null
+          });
+        }
+      }
+
+      matches.push({ id: 'GF-1', stage: 'final', round: 1, matchIndex: 0, p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending' });
+      matches.push({ id: 'GF-2', stage: 'final', round: 2, matchIndex: 0, p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending' });
+
+      const r1Matches = matches.filter(m => m.stage === 'upper' && m.round === 1);
+      for (let i = 0; i < r1Matches.length; i++) {
+        const s1 = seedOrder[i * 2];
+        const s2 = seedOrder[i * 2 + 1];
+        r1Matches[i].p1Id = s1 < n ? entryIds[s1] : 'BYE';
+        r1Matches[i].p2Id = s2 < n ? entryIds[s2] : 'BYE';
+      }
+
+      resolveAllByes(matches);
+      return matches;
+    }
+
+    function resolveAllByes(matches) {
+      let changed = true;
+      let safety = 0;
+      while (changed && safety < 50) {
+        changed = false;
+        safety++;
+        for (const m of matches) {
+          if (m.status === 'completed' || m.status === 'bye') continue;
+          if (m.p1Id && m.p2Id) {
+            if (m.p1Id === 'BYE' && m.p2Id === 'BYE') {
+              m.status = 'bye'; m.winnerId = 'BYE';
+              propagateResult(matches, m, 'BYE', 'BYE');
+              changed = true;
+            } else if (m.p1Id === 'BYE') {
+              m.status = 'bye'; m.winnerId = m.p2Id;
+              propagateResult(matches, m, m.p2Id, 'BYE');
+              changed = true;
+            } else if (m.p2Id === 'BYE') {
+              m.status = 'bye'; m.winnerId = m.p1Id;
+              propagateResult(matches, m, m.p1Id, 'BYE');
+              changed = true;
+            } else if (m.status !== 'ready') {
+              m.status = 'ready';
+              changed = true;
+            }
+          }
+        }
+      }
+    }
+
+    function propagateResult(matches, match, winnerId, loserId) {
+      if (match.nextWinMatchId && match.nextWinSlot) {
+        const nextW = matches.find(x => x.id === match.nextWinMatchId);
+        if (nextW) {
+          nextW[match.nextWinSlot] = winnerId;
+          if (nextW.p1Id && nextW.p2Id && nextW.p1Id !== 'BYE' && nextW.p2Id !== 'BYE' && nextW.status === 'pending') nextW.status = 'ready';
+        }
+      }
+      if (match.nextLoseMatchId && match.nextLoseSlot) {
+        const nextL = matches.find(x => x.id === match.nextLoseMatchId);
+        if (nextL) {
+          nextL[match.nextLoseSlot] = loserId;
+          if (nextL.p1Id && nextL.p2Id && nextL.p1Id !== 'BYE' && nextL.p2Id !== 'BYE' && nextL.status === 'pending') nextL.status = 'ready';
+        }
+      }
+    }
+
+    function generateRoundRobinMatches(entryIds, stage = 'rr', groupIndex = null, prefix = 'RR', doubleLeg = false) {
+      const list = [...entryIds];
+      if (list.length % 2 === 1) list.push('BYE');
+      const n = list.length;
+      const rounds = n - 1;
+      const matches = [];
+
+      for (let r = 0; r < rounds; r++) {
+        let mIdx = 0;
+        for (let i = 0; i < n / 2; i++) {
+          const p1 = list[i];
+          const p2 = list[n - 1 - i];
+          if (p1 !== 'BYE' && p2 !== 'BYE') {
+            matches.push({
+              id: `${prefix}-R${r + 1}-M${mIdx}`,
+              stage, groupIndex, round: r + 1, matchIndex: mIdx,
+              p1Id: p1, p2Id: p2, score1: 0, score2: 0, winnerId: null, status: 'ready'
+            });
+            mIdx++;
+          }
+        }
+        const last = list.pop();
+        list.splice(1, 0, last);
+      }
+
+      if (doubleLeg) {
+        const firstLegCount = matches.length;
+        for (let i = 0; i < firstLegCount; i++) {
+          const m = matches[i];
+          matches.push({
+            id: `${prefix}-R${m.round + rounds}-M${m.matchIndex}`,
+            stage, groupIndex, round: m.round + rounds, matchIndex: m.matchIndex,
+            p1Id: m.p2Id, p2Id: m.p1Id, score1: 0, score2: 0, winnerId: null, status: 'ready'
+          });
+        }
+      }
+      return matches;
+    }
+
+    function computeLeagueTable(entryIds, matches) {
+      const table = {};
+      entryIds.forEach(id => {
+        table[id] = { entryId: id, played: 0, wins: 0, draws: 0, losses: 0, points: 0, sf: 0, sa: 0, diff: 0, buchholz: 0, opponents: [] };
+      });
+      for (const m of matches) {
+        if (m.status !== 'completed') continue;
+        if (!table[m.p1Id] || !table[m.p2Id]) continue;
+        const t1 = table[m.p1Id];
+        const t2 = table[m.p2Id];
+        t1.played++; t2.played++;
+        t1.sf += Number(m.score1 || 0); t1.sa += Number(m.score2 || 0);
+        t2.sf += Number(m.score2 || 0); t2.sa += Number(m.score1 || 0);
+        t1.diff = t1.sf - t1.sa;
+        t2.diff = t2.sf - t2.sa;
+        t1.opponents.push(m.p2Id);
+        t2.opponents.push(m.p1Id);
+
+        if (m.winnerId === 'DRAW') {
+          t1.draws++; t2.draws++; t1.points += 1; t2.points += 1;
+        } else if (m.winnerId === m.p1Id) {
+          t1.wins++; t2.losses++; t1.points += 3;
+        } else if (m.winnerId === m.p2Id) {
+          t2.wins++; t1.losses++; t2.points += 3;
+        }
+      }
+      // Compute Buchholz tiebreaker (sum of opponents' points)
+      Object.values(table).forEach(row => {
+        row.buchholz = row.opponents.reduce((acc, oppId) => acc + (table[oppId] ? table[oppId].points : 0), 0);
+      });
+      return Object.values(table).sort((a, b) => b.points - a.points || b.buchholz - a.buchholz || b.diff - a.diff || b.sf - a.sf || b.wins - a.wins);
+    }
+
+    function generateSwissRound(entryIds, existingMatches, roundNum) {
+      const table = computeLeagueTable(entryIds, existingMatches);
+      const ordered = table.map(r => r.entryId);
+      const playedPairs = new Set();
+      existingMatches.forEach(m => {
+        if (m.p1Id && m.p2Id && m.p1Id !== 'BYE' && m.p2Id !== 'BYE') {
+          playedPairs.add([m.p1Id, m.p2Id].sort().join('|'));
+        }
+      });
+
+      const paired = new Set();
+      const newMatches = [];
+      let mIdx = 0;
+
+      let byeEntry = null;
+      if (ordered.length % 2 === 1) {
+        const hadBye = new Set(existingMatches.filter(m => m.status === 'bye').map(m => m.winnerId));
+        for (let i = ordered.length - 1; i >= 0; i--) {
+          if (!hadBye.has(ordered[i])) { byeEntry = ordered[i]; break; }
+        }
+        if (!byeEntry) byeEntry = ordered[ordered.length - 1];
+        paired.add(byeEntry);
+      }
+
+      for (let i = 0; i < ordered.length; i++) {
+        const p1 = ordered[i];
+        if (paired.has(p1)) continue;
+        let p2 = null;
+        for (let j = i + 1; j < ordered.length; j++) {
+          const cand = ordered[j];
+          if (paired.has(cand)) continue;
+          if (!playedPairs.has([p1, cand].sort().join('|'))) { p2 = cand; break; }
+        }
+        if (!p2) {
+          for (let j = i + 1; j < ordered.length; j++) {
+            if (!paired.has(ordered[j])) { p2 = ordered[j]; break; }
+          }
+        }
+        if (p2) {
+          paired.add(p1); paired.add(p2);
+          newMatches.push({
+            id: `SW-R${roundNum}-M${mIdx}`, stage: 'swiss', round: roundNum, matchIndex: mIdx,
+            p1Id: p1, p2Id: p2, score1: 0, score2: 0, winnerId: null, status: 'ready'
+          });
+          mIdx++;
+        }
+      }
+
+      if (byeEntry) {
+        newMatches.push({
+          id: `SW-R${roundNum}-BYE`, stage: 'swiss', round: roundNum, matchIndex: mIdx,
+          p1Id: byeEntry, p2Id: 'BYE', score1: 1, score2: 0, winnerId: byeEntry, status: 'bye'
+        });
+      }
+      return newMatches;
+    }
+
+    function generateGroupsMatches(entryIds, groupCount = 2) {
+      const safeCount = Math.max(1, Math.min(groupCount, Math.floor(entryIds.length / 2)));
+      const groups = Array.from({ length: safeCount }, () => []);
+      entryIds.forEach((id, idx) => groups[idx % safeCount].push(id));
+      let matches = [];
+      groups.forEach((gEntries, gIdx) => {
+        matches = matches.concat(generateRoundRobinMatches(gEntries, 'group', gIdx, `G${gIdx}`, false));
+      });
+      return { matches, groups, groupCount: safeCount };
+    }
+
+    // =========================================================================
+    // 5. FINAL STANDINGS CALCULATION
+    // =========================================================================
+    function computeFinalStandings(t) {
+      const standings = [];
+      const placed = new Set();
+      const entryIds = getTournamentEntries(t).map(e => e.id);
+
+      if (t.format === 'round_robin' || t.format === 'swiss') {
+        const table = computeLeagueTable(entryIds, t.matches);
+        table.forEach((row, idx) => {
+          standings.push({ entryId: row.entryId, playerId: row.entryId, rank: idx + 1, label: idx === 0 ? '1er' : `${idx + 1}e` });
+        });
+        return standings;
+      }
+
+      if (t.format === 'single_elim') {
+        const upper = t.matches.filter(m => m.stage === 'upper');
+        const maxRound = Math.max(...upper.map(m => m.round));
+        const finalM = upper.find(m => m.round === maxRound);
+        if (finalM && finalM.winnerId) {
+          const loser = finalM.winnerId === finalM.p1Id ? finalM.p2Id : finalM.p1Id;
+          standings.push({ entryId: finalM.winnerId, playerId: finalM.winnerId, rank: 1, label: '1er' }); placed.add(finalM.winnerId);
+          if (loser && loser !== 'BYE') { standings.push({ entryId: loser, playerId: loser, rank: 2, label: '2e' }); placed.add(loser); }
+        }
+        const thirdM = t.matches.find(m => m.stage === 'third_place');
+        if (thirdM && thirdM.winnerId) {
+          const loser = thirdM.winnerId === thirdM.p1Id ? thirdM.p2Id : thirdM.p1Id;
+          standings.push({ entryId: thirdM.winnerId, playerId: thirdM.winnerId, rank: 3, label: '3e' }); placed.add(thirdM.winnerId);
+          if (loser && loser !== 'BYE') { standings.push({ entryId: loser, playerId: loser, rank: 4, label: '4e' }); placed.add(loser); }
+        }
+        for (let r = maxRound - 1; r >= 1; r--) {
+          const rMatches = upper.filter(m => m.round === r && m.status === 'completed');
+          const rankStart = standings.length + 1;
+          const losers = [];
+          rMatches.forEach(m => {
+            const l = m.winnerId === m.p1Id ? m.p2Id : m.p1Id;
+            if (l && l !== 'BYE' && !placed.has(l)) losers.push(l);
+          });
+          const label = losers.length > 1 ? `${rankStart}e-${rankStart + losers.length - 1}e` : `${rankStart}e`;
+          losers.forEach(l => { standings.push({ entryId: l, playerId: l, rank: rankStart, label }); placed.add(l); });
+        }
+        return standings;
+      }
+
+      if (t.format === 'double_elim') {
+        const gf2 = t.matches.find(m => m.id === 'GF-2');
+        const gf1 = t.matches.find(m => m.id === 'GF-1');
+        const decidingFinal = (gf2 && gf2.status === 'completed') ? gf2 : gf1;
+        if (decidingFinal && decidingFinal.winnerId) {
+          const loser = decidingFinal.winnerId === decidingFinal.p1Id ? decidingFinal.p2Id : decidingFinal.p1Id;
+          standings.push({ entryId: decidingFinal.winnerId, playerId: decidingFinal.winnerId, rank: 1, label: '1er' }); placed.add(decidingFinal.winnerId);
+          if (loser && loser !== 'BYE') { standings.push({ entryId: loser, playerId: loser, rank: 2, label: '2e' }); placed.add(loser); }
+        }
+        const lower = t.matches.filter(m => m.stage === 'lower');
+        const maxLR = Math.max(...lower.map(m => m.round), 0);
+        for (let r = maxLR; r >= 1; r--) {
+          const rMatches = lower.filter(m => m.round === r && m.status === 'completed');
+          const rankStart = standings.length + 1;
+          const losers = [];
+          rMatches.forEach(m => {
+            const l = m.winnerId === m.p1Id ? m.p2Id : m.p1Id;
+            if (l && l !== 'BYE' && !placed.has(l)) losers.push(l);
+          });
+          const label = losers.length > 1 ? `${rankStart}e-${rankStart + losers.length - 1}e` : `${rankStart}e`;
+          losers.forEach(l => { standings.push({ entryId: l, playerId: l, rank: rankStart, label }); placed.add(l); });
+        }
+        return standings;
+      }
+
+      if (t.format === 'groups_playoffs') {
+        const poMatches = t.matches.filter(m => m.stage === 'playoff' || m.stage === 'third_place');
+        if (poMatches.length > 0) {
+          const poUpper = poMatches.filter(m => m.stage === 'playoff');
+          const maxR = Math.max(...poUpper.map(m => m.round));
+          const finalM = poUpper.find(m => m.round === maxR);
+          if (finalM && finalM.winnerId) {
+            const loser = finalM.winnerId === finalM.p1Id ? finalM.p2Id : finalM.p1Id;
+            standings.push({ entryId: finalM.winnerId, playerId: finalM.winnerId, rank: 1, label: '1er' }); placed.add(finalM.winnerId);
+            if (loser && loser !== 'BYE') { standings.push({ entryId: loser, playerId: loser, rank: 2, label: '2e' }); placed.add(loser); }
+          }
+          const thirdM = poMatches.find(m => m.stage === 'third_place');
+          if (thirdM && thirdM.winnerId) {
+            const loser = thirdM.winnerId === thirdM.p1Id ? thirdM.p2Id : thirdM.p1Id;
+            standings.push({ entryId: thirdM.winnerId, playerId: thirdM.winnerId, rank: 3, label: '3e' }); placed.add(thirdM.winnerId);
+            if (loser && loser !== 'BYE') { standings.push({ entryId: loser, playerId: loser, rank: 4, label: '4e' }); placed.add(loser); }
+          }
+          for (let r = maxR - 1; r >= 1; r--) {
+            const rMatches = poUpper.filter(m => m.round === r && m.status === 'completed');
+            const rankStart = standings.length + 1;
+            const losers = [];
+            rMatches.forEach(m => {
+              const l = m.winnerId === m.p1Id ? m.p2Id : m.p1Id;
+              if (l && l !== 'BYE' && !placed.has(l)) losers.push(l);
+            });
+            const label = losers.length > 1 ? `${rankStart}e-${rankStart + losers.length - 1}e` : `${rankStart}e`;
+            losers.forEach(l => { standings.push({ entryId: l, playerId: l, rank: rankStart, label }); placed.add(l); });
+          }
+        }
+        const groupMatches = t.matches.filter(m => m.stage === 'group');
+        const remaining = entryIds.filter(id => !placed.has(id));
+        const remTable = computeLeagueTable(remaining, groupMatches);
+        remTable.forEach(row => {
+          const rk = standings.length + 1;
+          standings.push({ entryId: row.entryId, playerId: row.entryId, rank: rk, label: `${rk}e` });
+          placed.add(row.entryId);
+        });
+        return standings;
+      }
+
+      return standings;
+    }
+
+    function checkTournamentAutoComplete(t) {
+      if (t.format === 'single_elim') {
+        const upper = t.matches.filter(m => m.stage === 'upper');
+        const maxR = Math.max(...upper.map(m => m.round));
+        const finalM = upper.find(m => m.round === maxR);
+        const thirdM = t.matches.find(m => m.stage === 'third_place');
+        if (finalM && finalM.status === 'completed' && (!thirdM || thirdM.status === 'completed')) {
+          t.status = 'completed'; t.completedAt = Date.now(); t.standings = computeFinalStandings(t);
+          showToast(`🏆 Tournoi "${t.name}" terminé !`, 'success');
+        }
+      } else if (t.format === 'double_elim') {
+        const gf1 = t.matches.find(m => m.id === 'GF-1');
+        const gf2 = t.matches.find(m => m.id === 'GF-2');
+        if (gf1 && gf1.status === 'completed') {
+          if (gf1.winnerId === gf1.p1Id || (gf2 && gf2.status === 'completed')) {
+            t.status = 'completed'; t.completedAt = Date.now(); t.standings = computeFinalStandings(t);
+            showToast(`🏆 Tournoi "${t.name}" terminé !`, 'success');
+          }
+        }
+      } else if (t.format === 'round_robin') {
+        if (t.matches.length > 0 && t.matches.every(m => m.status === 'completed' || m.status === 'bye')) {
+          t.status = 'completed'; t.completedAt = Date.now(); t.standings = computeFinalStandings(t);
+          showToast(`🏆 Championnat "${t.name}" terminé !`, 'success');
+        }
+      } else if (t.format === 'swiss') {
+        if (t.matches.every(m => m.status === 'completed' || m.status === 'bye') && t.currentSwissRound >= t.swissRounds) {
+          t.status = 'completed'; t.completedAt = Date.now(); t.standings = computeFinalStandings(t);
+          showToast(`🏆 Tournoi Suisse "${t.name}" terminé !`, 'success');
+        }
+      } else if (t.format === 'groups_playoffs' && t.playoffsStarted) {
+        const poUpper = t.matches.filter(m => m.stage === 'playoff');
+        const maxR = Math.max(...poUpper.map(m => m.round));
+        const finalM = poUpper.find(m => m.round === maxR);
+        const thirdM = t.matches.find(m => m.stage === 'third_place');
+        if (finalM && finalM.status === 'completed' && (!thirdM || thirdM.status === 'completed')) {
+          t.status = 'completed'; t.completedAt = Date.now(); t.standings = computeFinalStandings(t);
+          showToast(`🏆 Tournoi "${t.name}" terminé !`, 'success');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. REUSABLE VERTICAL PORTRAIT CARDS (PLAYERS & GAMES)
+    // =========================================================================
+    function renderPlayerPortraitCard(player, stats, rankIndex = null) {
+      const color = player.avatarColor || '#38bdf8';
+      const hasImg = !!player.avatarUrl;
+      return `
+        <div onclick="navigate('player_detail', '${player.id}')" class="portrait-card rounded-2xl h-[340px] cursor-pointer group flex flex-col justify-between">
+          <!-- Full-bleed background -->
+          ${hasImg ? `
+            <img src="${escapeHtml(player.avatarUrl)}" alt="${escapeHtml(player.name)}" onerror="this.style.display='none'" class="portrait-bg absolute inset-0 w-full h-full object-cover" />
+          ` : `
+            <div class="portrait-bg absolute inset-0 flex items-center justify-center" style="background: radial-gradient(circle at 50% 35%, ${escapeHtml(color)}38 0%, #141417 72%)">
+              <span class="text-7xl opacity-85 drop-shadow-2xl select-none">${escapeHtml(player.avatarEmoji || '🎮')}</span>
+            </div>
+          `}
+          <!-- Top & Bottom Gradients for readability -->
+          <div class="absolute inset-0 bg-gradient-to-b from-black/75 via-black/15 to-black/95 pointer-events-none"></div>
+
+          <!-- Top: Name & Trophy Badge -->
+          <div class="relative z-10 p-4 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="font-display font-bold text-lg text-white truncate drop-shadow group-hover:text-sky-300 transition">${escapeHtml(player.name)}</h3>
+              ${player.bio ? `<p class="text-[11px] text-zinc-300/90 truncate">${escapeHtml(player.bio)}</p>` : ''}
+            </div>
+            ${rankIndex !== null ? `
+              <span class="shrink-0 px-2 py-0.5 rounded-lg text-xs font-display font-bold bg-black/60 backdrop-blur-md border border-white/10 ${rankIndex === 0 ? 'text-amber-300' : rankIndex === 1 ? 'text-zinc-200' : rankIndex === 2 ? 'text-orange-300' : 'text-zinc-400'}">#${rankIndex + 1}</span>
+            ` : stats.titles > 0 ? `
+              <span class="shrink-0 px-2 py-0.5 rounded-lg text-xs font-bold bg-amber-500/20 backdrop-blur-md border border-amber-400/40 text-amber-300">🏆 ${stats.titles}</span>
+            ` : ''}
+          </div>
+
+          <!-- Bottom: Stats Overlay -->
+          <div class="relative z-10 p-4 pt-6 space-y-2.5">
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 py-1.5 px-1">
+                <div class="text-[10px] text-zinc-400 uppercase tracking-wider">Titres</div>
+                <div class="font-display font-bold text-amber-400 text-sm">🏆 ${stats.titles}</div>
+              </div>
+              <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 py-1.5 px-1">
+                <div class="text-[10px] text-zinc-400 uppercase tracking-wider">Winrate</div>
+                <div class="font-display font-bold text-emerald-400 text-sm">${stats.winRate}%</div>
+              </div>
+              <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 py-1.5 px-1">
+                <div class="text-[10px] text-zinc-400 uppercase tracking-wider">Podiums</div>
+                <div class="font-display font-bold text-sky-400 text-sm">${stats.podiums}</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-zinc-300 px-1">
+              <span>${stats.wins}V - ${stats.losses}D</span>
+              <span>${stats.gamesPlayedIds.size} jeu${stats.gamesPlayedIds.size > 1 ? 'x' : ''}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGamePortraitCard(game) {
+      const color = game.color || '#38bdf8';
+      const hasImg = !!game.imageUrl;
+      const gTournaments = state.tournaments.filter(t => t.gameId === game.id);
+      const ongoingCount = gTournaments.filter(t => t.status === 'ongoing').length;
+      const playersCount = getGameUniquePlayersCount(game.id);
+
+      return `
+        <div onclick="navigate('game_detail', '${game.id}')" class="portrait-card rounded-2xl h-[340px] cursor-pointer group flex flex-col justify-between">
+          <!-- Full-bleed background -->
+          ${hasImg ? `
+            <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" onerror="this.style.display='none'" class="portrait-bg absolute inset-0 w-full h-full object-cover" />
+          ` : `
+            <div class="portrait-bg absolute inset-0 flex items-center justify-center" style="background: radial-gradient(circle at 50% 35%, ${escapeHtml(color)}38 0%, #141417 72%)">
+              <span class="text-7xl opacity-85 drop-shadow-2xl select-none">${escapeHtml(game.emoji || '🎮')}</span>
+            </div>
+          `}
+          <div class="absolute inset-0 bg-gradient-to-b from-black/75 via-black/15 to-black/95 pointer-events-none"></div>
+
+          <!-- Top: Game Title & Category -->
+          <div class="relative z-10 p-4 flex items-start justify-between gap-2">
+            <h3 class="font-display font-bold text-lg text-white leading-snug line-clamp-2 drop-shadow group-hover:text-sky-300 transition">${escapeHtml(game.name)}</h3>
+            <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-black/60 backdrop-blur-md border border-white/15 text-sky-300">${escapeHtml(game.category || 'Autre')}</span>
+          </div>
+
+          <!-- Bottom: Game Stats -->
+          <div class="relative z-10 p-4 pt-6 space-y-2.5">
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 py-1.5 px-1">
+                <div class="text-[10px] text-zinc-400 uppercase tracking-wider">Tournois</div>
+                <div class="font-display font-bold text-white text-sm">${gTournaments.length}</div>
+              </div>
+              <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 py-1.5 px-1">
+                <div class="text-[10px] text-zinc-400 uppercase tracking-wider">En cours</div>
+                <div class="font-display font-bold text-sky-400 text-sm">${ongoingCount}</div>
+              </div>
+              <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 py-1.5 px-1">
+                <div class="text-[10px] text-zinc-400 uppercase tracking-wider">Joueurs</div>
+                <div class="font-display font-bold text-emerald-400 text-sm">${playersCount}</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-zinc-300 px-1">
+              <span>${escapeHtml(game.emoji || '🎮')} ${escapeHtml(game.category || 'Autre')}</span>
+              <span class="text-sky-400 font-medium group-hover:translate-x-0.5 transition">Ouvrir →</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. MAIN RENDERER & VIEWS
+    // =========================================================================
+    function render() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const target = btn.getAttribute('data-nav');
+        const isActive = state.route === target ||
+          (target === 'tournaments' && state.route === 'tournament_detail') ||
+          (target === 'players' && state.route === 'player_detail') ||
+          (target === 'games' && state.route === 'game_detail');
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+          isActive ? 'bg-sky-400/15 text-sky-300 border border-sky-400/35' : 'text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent'
+        }`;
+      });
+
+      const container = document.getElementById('app-content');
+      if (state.route === 'dashboard') container.innerHTML = renderDashboard();
+      else if (state.route === 'tournaments') container.innerHTML = renderTournamentsList();
+      else if (state.route === 'tournament_detail') container.innerHTML = renderTournamentDetail(state.routeId);
+      else if (state.route === 'players') container.innerHTML = renderPlayersList();
+      else if (state.route === 'player_detail') container.innerHTML = renderPlayerDetail(state.routeId);
+      else if (state.route === 'games') container.innerHTML = renderGamesList();
+      else if (state.route === 'game_detail') container.innerHTML = renderGameDetail(state.routeId);
+
+      lucide.createIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 1: DASHBOARD
+    // -------------------------------------------------------------------------
+    function renderDashboard() {
+      const activeTournaments = state.tournaments.filter(t => t.status === 'ongoing');
+      const completedTournaments = state.tournaments.filter(t => t.status === 'completed');
+      const isEmpty = state.players.length === 0 && state.games.length === 0 && state.tournaments.length === 0;
+
+      const topPlayers = state.players
+        .map(p => ({ player: p, stats: computePlayerStats(p.id, 'all', 'all') }))
+        .sort((a, b) => b.stats.titles - a.stats.titles || b.stats.wins - a.stats.wins || b.stats.winRate - a.stats.winRate)
+        .slice(0, 4);
+
+      const topGames = [...state.games]
+        .sort((a, b) => state.tournaments.filter(t => t.gameId === b.id).length - state.tournaments.filter(t => t.gameId === a.id).length)
+        .slice(0, 4);
+
+      return `
+        <div class="space-y-8">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Tableau de bord</h2>
+              <p class="text-zinc-400 text-sm mt-1">Organisez vos tournois Solo ou Équipes, suivez vos joueurs et votre catalogue de jeux.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="openPlayerModal()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-sm font-medium flex items-center gap-2 border border-zinc-800 transition">
+                <i data-lucide="user-plus" class="w-4 h-4 text-sky-400"></i> Nouveau Joueur
+              </button>
+              <button onclick="openGameModal()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-sm font-medium flex items-center gap-2 border border-zinc-800 transition">
+                <i data-lucide="gamepad-2" class="w-4 h-4 text-emerald-400"></i> Nouveau Jeu
+              </button>
+              <button onclick="openTournamentWizard()" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Nouveau Tournoi
+              </button>
+            </div>
+          </div>
+
+          ${isEmpty ? `
+            <div class="surface-card rounded-2xl p-8 text-center border-sky-400/30 bg-gradient-to-b from-sky-400/10 to-transparent">
+              <div class="w-16 h-16 rounded-2xl bg-sky-400/15 border border-sky-400/35 flex items-center justify-center mx-auto mb-4 text-3xl">🏆</div>
+              <h3 class="font-display text-xl font-bold text-white mb-2">Bienvenue sur SMALL BRACKETS !</h3>
+              <p class="text-zinc-400 text-sm max-w-lg mx-auto mb-6">Chargez nos données de démonstration (incluant 1v1, 2v2 en équipe et 1 seule poule + Playoffs) ou créez votre premier tournoi.</p>
+              <div class="flex flex-wrap items-center justify-center gap-3">
+                <button onclick="loadDemoData()" class="px-5 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-bold text-sm flex items-center gap-2 shadow-lg shadow-sky-500/20 transition">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i> Charger des données démo
+                </button>
+                <button onclick="openTournamentWizard()" class="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-medium text-sm border border-zinc-800 transition">
+                  Créer mon premier tournoi
+                </button>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div onclick="navigate('tournaments')" class="surface-card rounded-2xl p-5 cursor-pointer hover:border-sky-400/50 transition">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Tournois en cours</span>
+                <div class="w-8 h-8 rounded-lg bg-sky-400/15 text-sky-400 flex items-center justify-center"><i data-lucide="flame" class="w-4 h-4"></i></div>
+              </div>
+              <div class="font-display text-3xl font-bold text-white">${activeTournaments.length}</div>
+              <div class="text-xs text-zinc-500 mt-1">${completedTournaments.length} terminé(s)</div>
+            </div>
+            <div onclick="navigate('players')" class="surface-card rounded-2xl p-5 cursor-pointer hover:border-emerald-400/50 transition">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Joueurs inscrits</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-400/15 text-emerald-400 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div>
+              </div>
+              <div class="font-display text-3xl font-bold text-white">${state.players.length}</div>
+              <div class="text-xs text-zinc-500 mt-1">Profils permanents</div>
+            </div>
+            <div onclick="navigate('games')" class="surface-card rounded-2xl p-5 cursor-pointer hover:border-amber-400/50 transition">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Catalogue Jeux</span>
+                <div class="w-8 h-8 rounded-lg bg-amber-400/15 text-amber-400 flex items-center justify-center"><i data-lucide="gamepad-2" class="w-4 h-4"></i></div>
+              </div>
+              <div class="font-display text-3xl font-bold text-white">${state.games.length}</div>
+              <div class="text-xs text-zinc-500 mt-1">Jeux personnalisés</div>
+            </div>
+            <div onclick="navigate('tournaments')" class="surface-card rounded-2xl p-5 cursor-pointer hover:border-sky-400/50 transition">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Total Tournois</span>
+                <div class="w-8 h-8 rounded-lg bg-sky-400/15 text-sky-400 flex items-center justify-center"><i data-lucide="trophy" class="w-4 h-4"></i></div>
+              </div>
+              <div class="font-display text-3xl font-bold text-white">${state.tournaments.length}</div>
+              <div class="text-xs text-zinc-500 mt-1">Solo & Équipes</div>
+            </div>
+          </div>
+
+          <!-- Active Tournaments -->
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="swords" class="w-5 h-5 text-sky-400"></i> Tournois en cours
+              </h3>
+              <button onclick="navigate('tournaments')" class="text-xs text-sky-400 hover:text-sky-300 font-medium">Voir tous →</button>
+            </div>
+            ${activeTournaments.length === 0 ? `
+              <div class="surface-card rounded-2xl p-8 text-center text-zinc-400 text-sm">
+                Aucun tournoi actif. <button onclick="openTournamentWizard()" class="text-sky-400 hover:underline font-medium ml-1">+ Lancer un tournoi</button>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                ${activeTournaments.map(t => renderTournamentCard(t)).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Featured Players (Vertical Cards) -->
+          ${topPlayers.length > 0 ? `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display text-lg font-bold text-white flex items-center gap-2">
+                  <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i> Top Joueurs
+                </h3>
+                <button onclick="navigate('players')" class="text-xs text-sky-400 hover:text-sky-300 font-medium">Tous les joueurs →</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                ${topPlayers.map((item, idx) => renderPlayerPortraitCard(item.player, item.stats, idx)).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Featured Games (Vertical Cards) -->
+          ${topGames.length > 0 ? `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display text-lg font-bold text-white flex items-center gap-2">
+                  <i data-lucide="gamepad-2" class="w-5 h-5 text-sky-400"></i> Jeux mis en avant
+                </h3>
+                <button onclick="navigate('games')" class="text-xs text-sky-400 hover:text-sky-300 font-medium">Tout le catalogue →</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                ${topGames.map(g => renderGamePortraitCard(g)).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderTournamentCard(t) {
+      const game = getGame(t.gameId);
+      const entries = getTournamentEntries(t);
+      const winEntry = t.status === 'completed' && t.standings && t.standings[0] ? getEntry(t, t.standings[0].entryId || t.standings[0].playerId) : null;
+      const doneCount = (t.matches || []).filter(m => m.status === 'completed').length;
+      const totalPlayable = (t.matches || []).filter(m => m.status !== 'bye').length;
+      const teamSize = Number(t.teamSize || 1);
+
+      return `
+        <div onclick="navigate('tournament_detail', '${t.id}')" class="surface-card rounded-2xl p-5 hover:border-sky-400/60 cursor-pointer transition flex flex-col justify-between group">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${renderGameIcon(game, 'w-10 h-10 text-lg')}
+                <div class="min-w-0">
+                  <div class="text-xs font-medium text-zinc-400 truncate">${escapeHtml(game ? game.name : 'Jeu')}</div>
+                  <h4 class="font-display font-bold text-white truncate group-hover:text-sky-300 transition">${escapeHtml(t.name)}</h4>
+                </div>
+              </div>
+              <span class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold ${t.status === 'completed' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-sky-400/15 text-sky-300 border border-sky-400/30'}">
+                ${t.status === 'completed' ? 'Terminé' : 'En cours'}
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-zinc-400 mb-4">
+              <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300">${FORMAT_SHORT[t.format] || t.format}</span>
+              <span class="px-2 py-0.5 rounded-md bg-sky-400/10 border border-sky-400/25 text-sky-300 font-semibold">${getTeamSizeLabel(teamSize)}</span>
+              <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> ${entries.length} ${teamSize > 1 ? 'équipes' : 'joueurs'}</span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-zinc-800/90 flex items-center justify-between text-xs">
+            ${winEntry ? `
+              <div class="flex items-center gap-1.5 text-amber-300 font-semibold truncate">
+                <span>🏆</span><span class="text-white truncate">${escapeHtml(winEntry.name)}</span>
+              </div>
+            ` : `
+              <span class="text-zinc-400">Progression : <strong class="text-zinc-200">${doneCount}/${totalPlayable}</strong></span>
+            `}
+            <span class="text-sky-400 font-medium group-hover:translate-x-0.5 transition shrink-0">Ouvrir →</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 2: TOURNAMENTS LIST
+    // -------------------------------------------------------------------------
+    function renderTournamentsList() {
+      const f = state.tournamentFilter;
+      let list = [...state.tournaments].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (f.search) { const q = f.search.toLowerCase(); list = list.filter(t => t.name.toLowerCase().includes(q)); }
+      if (f.gameId !== 'all') list = list.filter(t => t.gameId === f.gameId);
+      if (f.format !== 'all') list = list.filter(t => t.format === f.format);
+      if (f.status !== 'all') list = list.filter(t => t.status === f.status);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Tournois</h2>
+              <p class="text-zinc-400 text-sm mt-1">Créez des tournois 1v1, 2v2, 3v3+ dans tous les formats.</p>
+            </div>
+            <button onclick="openTournamentWizard()" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition self-start sm:self-auto">
+              <i data-lucide="plus" class="w-4 h-4"></i> Nouveau Tournoi
+            </button>
+          </div>
+
+          <div class="surface-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" value="${escapeHtml(f.search)}" oninput="state.tournamentFilter.search=this.value;render()" placeholder="Rechercher un tournoi..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <select onchange="state.tournamentFilter.gameId=this.value;render()" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="all" ${f.gameId === 'all' ? 'selected' : ''}>Tous les jeux</option>
+              ${state.games.map(g => `<option value="${g.id}" ${f.gameId === g.id ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}
+            </select>
+            <select onchange="state.tournamentFilter.format=this.value;render()" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="all" ${f.format === 'all' ? 'selected' : ''}>Tous les formats</option>
+              ${Object.entries(FORMAT_LABELS).map(([k, v]) => `<option value="${k}" ${f.format === k ? 'selected' : ''}>${v}</option>`).join('')}
+            </select>
+            <select onchange="state.tournamentFilter.status=this.value;render()" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="all" ${f.status === 'all' ? 'selected' : ''}>Tous les statuts</option>
+              <option value="ongoing" ${f.status === 'ongoing' ? 'selected' : ''}>En cours</option>
+              <option value="completed" ${f.status === 'completed' ? 'selected' : ''}>Terminés</option>
+            </select>
+          </div>
+
+          ${list.length === 0 ? `
+            <div class="surface-card rounded-2xl p-12 text-center text-zinc-400">
+              <i data-lucide="swords" class="w-10 h-10 mx-auto mb-3 text-zinc-600"></i>
+              <p class="text-sm">Aucun tournoi trouvé.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              ${list.map(t => renderTournamentCard(t)).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 3: TOURNAMENT DETAIL & INTERACTIVE BRACKET
+    // -------------------------------------------------------------------------
+    function renderTournamentDetail(id) {
+      const t = getTournament(id);
+      if (!t) return `<div class="surface-card rounded-2xl p-10 text-center text-zinc-400">Tournoi introuvable. <button onclick="navigate('tournaments')" class="text-sky-400 underline ml-2">Retour</button></div>`;
+
+      const game = getGame(t.gameId);
+      const entries = getTournamentEntries(t);
+      const teamSize = Number(t.teamSize || 1);
+
+      const swissCurrentMatches = t.format === 'swiss' ? t.matches.filter(m => m.round === t.currentSwissRound) : [];
+      const canNextSwiss = t.format === 'swiss' && t.status === 'ongoing' && t.currentSwissRound < t.swissRounds && swissCurrentMatches.every(m => m.status === 'completed' || m.status === 'bye');
+
+      const groupMatches = t.format === 'groups_playoffs' ? t.matches.filter(m => m.stage === 'group') : [];
+      const groupsDone = groupMatches.length > 0 && groupMatches.every(m => m.status === 'completed' || m.status === 'bye');
+      const canStartPlayoffs = t.format === 'groups_playoffs' && !t.playoffsStarted && groupsDone;
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button onclick="navigate('tournaments')" class="text-sm text-zinc-400 hover:text-white flex items-center gap-1.5 transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Retour aux tournois
+            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              ${canNextSwiss ? `
+                <button onclick="advanceSwissRound('${t.id}')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-bold flex items-center gap-2 transition">
+                  <i data-lucide="play" class="w-4 h-4"></i> Générer Ronde ${t.currentSwissRound + 1}
+                </button>
+              ` : ''}
+              ${canStartPlayoffs ? `
+                <button onclick="startGroupsPlayoffs('${t.id}')" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/20 transition">
+                  <i data-lucide="trophy" class="w-4 h-4"></i> Lancer la Phase Finale (Top ${t.playoffQualifiers || 4})
+                </button>
+              ` : ''}
+              ${t.status === 'ongoing' ? `
+                <button onclick="forceCompleteTournament('${t.id}')" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-800 transition">
+                  Terminer & Valider
+                </button>
+              ` : ''}
+              <button onclick="confirmDelete('tournaments', '${t.id}', '${escapeHtml(t.name)}', 'tournaments')" class="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition" title="Supprimer">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Header Banner -->
+          <div class="surface-card rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="cursor-pointer" onclick="${game ? `navigate('game_detail', '${game.id}')` : ''}">
+                ${renderGameIcon(game, 'w-14 h-14 text-3xl')}
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span onclick="${game ? `navigate('game_detail', '${game.id}')` : ''}" class="text-xs font-semibold text-sky-400 hover:underline cursor-pointer">${escapeHtml(game ? game.name : 'Jeu')}</span>
+                  <span class="text-zinc-600">•</span>
+                  <span class="text-xs text-zinc-400">${FORMAT_LABELS[t.format]}</span>
+                  <span class="px-2 py-0.5 rounded bg-sky-400/15 text-sky-300 text-[11px] font-bold">${getTeamSizeLabel(teamSize)}</span>
+                  ${t.bestOf ? `<span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 text-[11px] font-semibold">${t.bestOf}</span>` : ''}
+                </div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">${escapeHtml(t.name)}</h2>
+                <div class="text-xs text-zinc-400 mt-1">${entries.length} ${teamSize > 1 ? 'équipes' : 'participants'} • Créé le ${formatDate(t.createdAt)}</div>
+              </div>
+            </div>
+            <span class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold self-start md:self-auto ${t.status === 'completed' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-sky-400/15 text-sky-300 border border-sky-400/30'}">
+              <span class="w-2 h-2 rounded-full ${t.status === 'completed' ? 'bg-emerald-400' : 'bg-sky-400 animate-pulse'}"></span>
+              ${t.status === 'completed' ? 'Tournoi Terminé' : 'En cours'}
+            </span>
+          </div>
+
+          ${t.status === 'completed' && t.standings && t.standings.length > 0 ? renderPodiumSection(t) : ''}
+
+          <div>
+            ${t.format === 'single_elim' ? renderSingleElimView(t) : ''}
+            ${t.format === 'double_elim' ? renderDoubleElimView(t) : ''}
+            ${t.format === 'round_robin' ? renderLeagueView(t, 'rr') : ''}
+            ${t.format === 'swiss' ? renderLeagueView(t, 'swiss') : ''}
+            ${t.format === 'groups_playoffs' ? renderGroupsPlayoffsView(t) : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPodiumSection(t) {
+      const top3 = t.standings.slice(0, 3);
+      return `
+        <div class="surface-card rounded-2xl p-6 border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-sky-500/5 to-transparent">
+          <h3 class="font-display text-lg font-bold text-amber-300 flex items-center gap-2 mb-4">
+            <i data-lucide="trophy" class="w-5 h-5"></i> Podium & Classement Final
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+            ${top3.map((s, idx) => {
+              const entry = getEntry(t, s.entryId || s.playerId);
+              const members = entry ? (entry.playerIds || []).map(pid => getPlayer(pid)).filter(Boolean) : [];
+              const medals = ['🥇 1ère Place', '🥈 2ème Place', '🥉 3ème Place'];
+              const borders = ['border-amber-500/50 bg-amber-500/10', 'border-zinc-400/40 bg-zinc-400/5', 'border-orange-500/40 bg-orange-500/5'];
+              return `
+                <div class="rounded-xl p-4 border ${borders[idx]} flex items-center gap-3">
+                  ${renderEntryAvatars(entry, 'w-11 h-11 text-lg')}
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold uppercase tracking-wider text-zinc-300">${medals[idx]}</div>
+                    <div class="font-display font-bold text-lg text-white truncate">${escapeHtml(entry ? entry.name : 'Inconnu')}</div>
+                    <div class="flex flex-wrap gap-1 mt-0.5">
+                      ${members.map(m => `<button onclick="navigate('player_detail', '${m.id}')" class="text-[11px] text-sky-400 hover:underline">${escapeHtml(m.name)}</button>`).join('<span class="text-zinc-600 text-[11px]">•</span>')}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${t.standings.length > 3 ? `
+            <div class="flex flex-wrap gap-2 pt-3 border-t border-zinc-800">
+              ${t.standings.slice(3).map(s => {
+                const entry = getEntry(t, s.entryId || s.playerId);
+                return `<span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs"><strong class="text-zinc-400">#${s.label}</strong><span class="text-zinc-200">${escapeHtml(entry ? entry.name : '?')}</span></span>`;
+              }).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderMatchCard(t, m, compact = false) {
+      const e1 = getEntry(t, m.p1Id);
+      const e2 = getEntry(t, m.p2Id);
+      const isPlayable = (m.status === 'ready' || m.status === 'completed') && m.p1Id && m.p2Id && m.p1Id !== 'BYE' && m.p2Id !== 'BYE';
+      const p1Win = m.status === 'completed' && m.winnerId === m.p1Id;
+      const p2Win = m.status === 'completed' && m.winnerId === m.p2Id;
+      const isBye = m.status === 'bye';
+      const isTeam = Number(t.teamSize || 1) > 1;
+
+      const renderSlot = (entryId, entry, isWin, score) => {
+        const members = entry ? (entry.playerIds || []).map(pid => getPlayer(pid)).filter(Boolean) : [];
+        return `
+          <div class="flex items-center justify-between px-3 py-2 ${isWin ? 'bg-emerald-500/10' : ''}">
+            <div class="flex items-center gap-2 min-w-0">
+              ${entryId === 'BYE' ? `<span class="text-zinc-500 italic text-xs">BYE</span>` : entry ? `
+                ${renderEntryAvatars(entry, 'w-5 h-5 text-[10px]')}
+                <div class="min-w-0">
+                  <div class="truncate font-medium ${isWin ? 'text-emerald-300 font-semibold' : 'text-zinc-200'}">${escapeHtml(entry.name)}</div>
+                  ${isTeam ? `<div class="text-[10px] text-zinc-400 truncate">${members.map(x => escapeHtml(x.name)).join(', ')}</div>` : ''}
+                </div>
+              ` : `<span class="text-zinc-500 text-xs">En attente...</span>`}
+            </div>
+            <span class="font-display font-bold ml-2 px-1.5 py-0.5 rounded ${isWin ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-400'}">${isBye ? '-' : (m.status === 'completed' ? score : '')}</span>
+          </div>
+        `;
+      };
+
+      return `
+        <div onclick="${isPlayable ? `openScoreModal('${t.id}', '${m.id}')` : ''}" class="w-full rounded-xl bg-[#18181b] border ${isPlayable ? 'border-zinc-700/90 hover:border-sky-400 cursor-pointer' : 'border-zinc-800/80 opacity-75'} overflow-hidden shadow-md transition ${compact ? 'text-xs' : 'text-sm'}">
+          <div class="border-b border-zinc-800/90">${renderSlot(m.p1Id, e1, p1Win, m.score1)}</div>
+          <div>${renderSlot(m.p2Id, e2, p2Win, m.score2)}</div>
+        </div>
+      `;
+    }
+
+    function renderBracketTree(t, stageMatches, title = '') {
+      if (stageMatches.length === 0) return '';
+      const maxRound = Math.max(...stageMatches.map(m => m.round));
+      const rounds = [];
+      for (let r = 1; r <= maxRound; r++) {
+        rounds.push(stageMatches.filter(m => m.round === r).sort((a, b) => a.matchIndex - b.matchIndex));
+      }
+
+      return `
+        <div class="surface-card rounded-2xl p-5">
+          ${title ? `<h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">${title}</h3>` : ''}
+          <div class="bracket-scroll">
+            <div class="flex gap-6 min-w-max">
+              ${rounds.map((rMatches, rIdx) => {
+                const roundNum = rIdx + 1;
+                let rLabel = `Tour ${roundNum}`;
+                if (roundNum === maxRound && title.includes('Upper')) rLabel = 'Finale Upper';
+                else if (roundNum === maxRound && title.includes('Lower')) rLabel = 'Finale Lower';
+                else if (roundNum === maxRound && !title.includes('Lower')) rLabel = 'Finale';
+                else if (roundNum === maxRound - 1 && !title.includes('Lower')) rLabel = 'Demi-finales';
+                else if (roundNum === maxRound - 2 && !title.includes('Lower')) rLabel = 'Quarts de finale';
+
+                return `
+                  <div class="bracket-round">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-sky-400/90 text-center mb-3 pb-2 border-b border-zinc-800">${rLabel}</div>
+                    <div class="flex flex-col justify-around flex-1 gap-4">
+                      ${rMatches.map(m => `<div class="bracket-match-wrapper">${renderMatchCard(t, m, true)}</div>`).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSingleElimView(t) {
+      const upper = t.matches.filter(m => m.stage === 'upper');
+      const third = t.matches.find(m => m.stage === 'third_place');
+      return `
+        <div class="space-y-6">
+          ${renderBracketTree(t, upper, 'Arbre d\'Élimination Directe')}
+          ${third ? `
+            <div class="surface-card rounded-2xl p-5 max-w-sm">
+              <h4 class="font-display font-bold text-orange-300 text-sm mb-3">🥉 Match pour la 3e place (Petite Finale)</h4>
+              ${renderMatchCard(t, third)}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderDoubleElimView(t) {
+      const upper = t.matches.filter(m => m.stage === 'upper');
+      const lower = t.matches.filter(m => m.stage === 'lower');
+      const gf1 = t.matches.find(m => m.id === 'GF-1');
+      const gf2 = t.matches.find(m => m.id === 'GF-2');
+      const showReset = gf1 && gf1.status === 'completed' && gf1.winnerId === gf1.p2Id;
+
+      return `
+        <div class="space-y-6">
+          <div class="surface-card rounded-2xl p-5 border-amber-500/30">
+            <h3 class="font-display font-bold text-amber-300 mb-4 flex items-center gap-2">
+              <i data-lucide="crown" class="w-5 h-5"></i> Grande Finale
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+              <div>
+                <div class="text-xs text-zinc-400 mb-2 font-medium">Grande Finale (Upper vs Lower)</div>
+                ${gf1 ? renderMatchCard(t, gf1) : ''}
+              </div>
+              ${showReset ? `
+                <div>
+                  <div class="text-xs text-amber-400 mb-2 font-bold">🔥 Bracket Reset (Match décisif)</div>
+                  ${gf2 ? renderMatchCard(t, gf2) : ''}
+                </div>
+              ` : `
+                <div class="flex items-center justify-center rounded-xl border border-dashed border-zinc-800 p-4 text-xs text-zinc-500 text-center">
+                  Si le gagnant du Lower Bracket remporte la Grande Finale, un Bracket Reset s'activera ici.
+                </div>
+              `}
+            </div>
+          </div>
+          ${renderBracketTree(t, upper, '<span class="text-sky-400">▲</span> Upper Bracket (Gagnants)')}
+          ${renderBracketTree(t, lower, '<span class="text-rose-400">▼</span> Lower Bracket (Perdants)')}
+        </div>
+      `;
+    }
+
+    function renderLeagueTableHtml(t, entryIds, matches, title = 'Classement en direct', qualifyCount = 0, showBuchholz = false) {
+      const table = computeLeagueTable(entryIds, matches);
+      const isTeam = Number(t.teamSize || 1) > 1;
+      return `
+        <div class="surface-card rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+            <h3 class="font-display font-bold text-white">${title}</h3>
+            ${qualifyCount > 0 ? `<span class="text-xs text-sky-400 font-semibold">Top ${qualifyCount} qualifiés</span>` : ''}
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase text-zinc-400 bg-zinc-950/80 border-b border-zinc-800">
+                <tr>
+                  <th class="px-4 py-3">#</th>
+                  <th class="px-4 py-3">${isTeam ? 'Équipe' : 'Joueur'}</th>
+                  <th class="px-3 py-3 text-center">J</th>
+                  <th class="px-3 py-3 text-center">V</th>
+                  <th class="px-3 py-3 text-center">N</th>
+                  <th class="px-3 py-3 text-center">D</th>
+                  <th class="px-3 py-3 text-center">Diff</th>
+                  ${showBuchholz ? `<th class="px-3 py-3 text-center" title="Départage Buchholz">BH</th>` : ''}
+                  <th class="px-4 py-3 text-right">Pts</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-800/70">
+                ${table.map((row, idx) => {
+                  const entry = getEntry(t, row.entryId);
+                  const members = entry ? (entry.playerIds || []).map(pid => getPlayer(pid)).filter(Boolean) : [];
+                  const isQual = qualifyCount > 0 && idx < qualifyCount;
+                  return `
+                    <tr class="hover:bg-zinc-900/70 transition ${isQual ? 'bg-sky-400/5' : ''}">
+                      <td class="px-4 py-3 font-display font-bold ${idx === 0 ? 'text-amber-400' : isQual ? 'text-sky-400' : 'text-zinc-500'}">${idx + 1}</td>
+                      <td class="px-4 py-3">
+                        <div class="flex items-center gap-2.5">
+                          ${renderEntryAvatars(entry, 'w-7 h-7 text-xs')}
+                          <div>
+                            <div class="font-medium text-white ${!isTeam && members[0] ? 'cursor-pointer hover:text-sky-400' : ''}" onclick="${!isTeam && members[0] ? `navigate('player_detail', '${members[0].id}')` : ''}">${escapeHtml(entry ? entry.name : '?')}</div>
+                            ${isTeam ? `<div class="text-[11px] text-zinc-400 flex flex-wrap gap-1">${members.map(m => `<button onclick="navigate('player_detail', '${m.id}')" class="hover:text-sky-400 hover:underline">${escapeHtml(m.name)}</button>`).join(', ')}</div>` : ''}
+                          </div>
+                        </div>
+                      </td>
+                      <td class="px-3 py-3 text-center text-zinc-300">${row.played}</td>
+                      <td class="px-3 py-3 text-center text-emerald-400 font-medium">${row.wins}</td>
+                      <td class="px-3 py-3 text-center text-zinc-400">${row.draws}</td>
+                      <td class="px-3 py-3 text-center text-rose-400">${row.losses}</td>
+                      <td class="px-3 py-3 text-center text-zinc-300">${row.diff > 0 ? '+' + row.diff : row.diff}</td>
+                      ${showBuchholz ? `<td class="px-3 py-3 text-center text-zinc-400">${row.buchholz}</td>` : ''}
+                      <td class="px-4 py-3 text-right font-display font-bold text-sky-400">${row.points}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLeagueView(t, stage) {
+      const entryIds = getTournamentEntries(t).map(e => e.id);
+      const matches = t.matches.filter(m => m.stage === stage);
+      const maxRound = Math.max(...matches.map(m => m.round), 1);
+      const roundsHtml = [];
+      for (let r = 1; r <= maxRound; r++) {
+        const rMatches = matches.filter(m => m.round === r);
+        roundsHtml.push(`
+          <div class="surface-card rounded-2xl p-5">
+            <h4 class="font-display font-bold text-zinc-200 text-sm mb-3">Ronde / Journée ${r}</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${rMatches.map(m => renderMatchCard(t, m)).join('')}
+            </div>
+          </div>
+        `);
+      }
+
+      return `
+        <div class="space-y-6">
+          ${renderLeagueTableHtml(t, entryIds, matches, stage === 'swiss' ? `Classement Suisse (Ronde ${t.currentSwissRound}/${t.swissRounds})` : 'Classement Championnat', 0, stage === 'swiss')}
+          <div class="space-y-4">${roundsHtml.join('')}</div>
+        </div>
+      `;
+    }
+
+    function renderGroupsPlayoffsView(t) {
+      const entryIds = getTournamentEntries(t).map(e => e.id);
+      const groupCount = Number(t.groupCount || 2);
+      const groups = Array.from({ length: groupCount }, () => []);
+      entryIds.forEach((id, idx) => groups[idx % groupCount].push(id));
+      const poMatches = t.matches.filter(m => m.stage === 'playoff');
+      const thirdM = t.matches.find(m => m.stage === 'third_place');
+      const totalQuals = Number(t.playoffQualifiers || (groupCount === 1 ? Math.min(4, entryIds.length) : groupCount * 2));
+      const perGroupQual = Math.max(1, Math.floor(totalQuals / groupCount));
+
+      return `
+        <div class="space-y-6">
+          ${t.playoffsStarted ? `
+            <div class="space-y-4">
+              ${renderBracketTree(t, poMatches, '🏆 Phase Finale (Playoffs)')}
+              ${thirdM ? `
+                <div class="surface-card rounded-2xl p-5 max-w-sm">
+                  <h4 class="font-display font-bold text-orange-300 text-sm mb-3">🥉 Match pour la 3e place</h4>
+                  ${renderMatchCard(t, thirdM)}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 ${groupCount > 1 ? 'xl:grid-cols-2' : ''} gap-6">
+            ${groups.map((gEntries, gIdx) => {
+              const gMatches = t.matches.filter(m => m.stage === 'group' && m.groupIndex === gIdx);
+              const gTitle = groupCount === 1 ? 'Poule Unique' : `Groupe ${String.fromCharCode(65 + gIdx)}`;
+              return `
+                <div class="space-y-3">
+                  ${renderLeagueTableHtml(t, gEntries, gMatches, gTitle, perGroupQual)}
+                  <div class="surface-card rounded-2xl p-4">
+                    <div class="text-xs font-semibold uppercase text-zinc-400 mb-3">Matchs — ${gTitle}</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 ${groupCount === 1 ? 'lg:grid-cols-3' : ''} gap-2.5">
+                      ${gMatches.map(m => renderMatchCard(t, m, true)).join('')}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 4: PLAYERS DIRECTORY (VERTICAL PORTRAIT CARDS)
+    // -------------------------------------------------------------------------
+    function renderPlayersList() {
+      const f = state.playerFilter;
+      let list = state.players.map(p => ({ player: p, stats: computePlayerStats(p.id, f.gameId, 'all') }));
+
+      if (f.search) {
+        const q = f.search.toLowerCase();
+        list = list.filter(x => x.player.name.toLowerCase().includes(q) || (x.player.bio || '').toLowerCase().includes(q));
+      }
+      if (f.gameId !== 'all') list = list.filter(x => x.stats.tournamentsPlayed > 0);
+
+      if (f.sort === 'titles') list.sort((a, b) => b.stats.titles - a.stats.titles || b.stats.wins - a.stats.wins);
+      else if (f.sort === 'winRate') list.sort((a, b) => b.stats.winRate - a.stats.winRate || b.stats.wins - a.stats.wins);
+      else if (f.sort === 'wins') list.sort((a, b) => b.stats.wins - a.stats.wins);
+      else list.sort((a, b) => a.player.name.localeCompare(b.player.name));
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Joueurs</h2>
+              <p class="text-zinc-400 text-sm mt-1">Profils permanents avec statistiques Solo & Équipes sur tous les jeux.</p>
+            </div>
+            <button onclick="openPlayerModal()" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition self-start sm:self-auto">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Nouveau Joueur
+            </button>
+          </div>
+
+          <div class="surface-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" value="${escapeHtml(f.search)}" oninput="state.playerFilter.search=this.value;render()" placeholder="Rechercher un joueur..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <select onchange="state.playerFilter.gameId=this.value;render()" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="all" ${f.gameId === 'all' ? 'selected' : ''}>Tous les jeux</option>
+              ${state.games.map(g => `<option value="${g.id}" ${f.gameId === g.id ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}
+            </select>
+            <select onchange="state.playerFilter.sort=this.value;render()" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="titles" ${f.sort === 'titles' ? 'selected' : ''}>Trier par : Tournois remportés</option>
+              <option value="winRate" ${f.sort === 'winRate' ? 'selected' : ''}>Trier par : Taux de victoire</option>
+              <option value="wins" ${f.sort === 'wins' ? 'selected' : ''}>Trier par : Matchs gagnés</option>
+              <option value="name" ${f.sort === 'name' ? 'selected' : ''}>Trier par : Nom (A-Z)</option>
+            </select>
+          </div>
+
+          ${list.length === 0 ? `
+            <div class="surface-card rounded-2xl p-12 text-center text-zinc-400">
+              <i data-lucide="users" class="w-10 h-10 mx-auto mb-3 text-zinc-600"></i>
+              <p class="text-sm">Aucun joueur trouvé.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              ${list.map(({ player, stats }) => renderPlayerPortraitCard(player, stats)).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 5: DEDICATED PLAYER PROFILE PAGE
+    // -------------------------------------------------------------------------
+    function renderPlayerDetail(id) {
+      const player = getPlayer(id);
+      if (!player) return `<div class="surface-card rounded-2xl p-10 text-center text-zinc-400">Joueur introuvable. <button onclick="navigate('players')" class="text-sky-400 underline ml-2">Retour</button></div>`;
+
+      const globalStats = computePlayerStats(id, 'all', 'all');
+      const stats = computePlayerStats(id, state.playerProfileGameFilter, state.playerProfileModeFilter);
+      const playedGames = Array.from(globalStats.gamesPlayedIds).map(gid => getGame(gid)).filter(Boolean);
+      const maxPlace = Math.max(1, stats.placements['1'], stats.placements['2'], stats.placements['3'], stats.placements['4'], stats.placements['other']);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('players')" class="text-sm text-zinc-400 hover:text-white flex items-center gap-1.5 transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Retour aux joueurs
+            </button>
+            <div class="flex items-center gap-2">
+              <button onclick="openPlayerModal('${player.id}')" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium flex items-center gap-1.5 border border-zinc-800 transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier
+              </button>
+              <button onclick="confirmDelete('players', '${player.id}', '${escapeHtml(player.name)}', 'players')" class="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Profile Banner with Photo Background -->
+          <div class="surface-card rounded-2xl p-6 relative overflow-hidden">
+            ${player.avatarUrl ? `<img src="${escapeHtml(player.avatarUrl)}" class="absolute inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none" />` : ''}
+            <div class="absolute inset-0 bg-gradient-to-r from-[#141417] via-[#141417]/85 to-transparent pointer-events-none"></div>
+            <div class="relative flex flex-col sm:flex-row sm:items-center gap-5">
+              ${renderAvatar(player, 'w-20 h-20 text-4xl')}
+              <div class="flex-1 min-w-0">
+                <h2 class="font-display text-3xl font-bold text-white">${escapeHtml(player.name)}</h2>
+                <p class="text-zinc-300 text-sm mt-1">${escapeHtml(player.bio || 'Compétiteur SMALL BRACKETS')}</p>
+                <div class="text-xs text-zinc-500 mt-2">Membre depuis le ${formatDate(player.createdAt)}</div>
+              </div>
+              <!-- Solo / Team filter -->
+              <div class="flex items-center gap-1 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800 self-start">
+                ${[
+                  { k: 'all', l: 'Tous' },
+                  { k: 'solo', l: 'Solo (1v1)' },
+                  { k: 'team', l: 'Équipes' }
+                ].map(m => `
+                  <button onclick="state.playerProfileModeFilter='${m.k}';render()" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.playerProfileModeFilter === m.k ? 'bg-sky-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}">${m.l}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Dynamic Game Filter Pills -->
+            <div class="relative flex flex-wrap items-center gap-2 mt-6 pt-5 border-t border-zinc-800/90">
+              <button onclick="state.playerProfileGameFilter='all';render()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${state.playerProfileGameFilter === 'all' ? 'bg-sky-400 text-zinc-950' : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white'}">
+                Tous les jeux (${globalStats.tournamentsPlayed})
+              </button>
+              ${playedGames.map(g => `
+                <button onclick="state.playerProfileGameFilter='${g.id}';render()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${state.playerProfileGameFilter === g.id ? 'bg-sky-400 text-zinc-950' : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white'}">
+                  <span>${escapeHtml(g.emoji || '🎮')}</span> ${escapeHtml(g.name)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- KPI Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div class="surface-card rounded-2xl p-4">
+              <div class="text-xs text-zinc-400 mb-1">Tournois remportés</div>
+              <div class="font-display text-2xl font-bold text-amber-400">🏆 ${stats.titles}</div>
+            </div>
+            <div class="surface-card rounded-2xl p-4">
+              <div class="text-xs text-zinc-400 mb-1">Podiums (Top 3)</div>
+              <div class="font-display text-2xl font-bold text-sky-400">🏅 ${stats.podiums}</div>
+            </div>
+            <div class="surface-card rounded-2xl p-4">
+              <div class="text-xs text-zinc-400 mb-1">Meilleure position</div>
+              <div class="font-display text-2xl font-bold text-white">${stats.bestRank ? (stats.bestRank === 1 ? '1er' : stats.bestRank + 'e') : '—'}</div>
+            </div>
+            <div class="surface-card rounded-2xl p-4">
+              <div class="text-xs text-zinc-400 mb-1">Matchs (V / D)</div>
+              <div class="font-display text-2xl font-bold text-white"><span class="text-emerald-400">${stats.wins}</span> / <span class="text-rose-400">${stats.losses}</span></div>
+            </div>
+            <div class="surface-card rounded-2xl p-4 col-span-2 sm:col-span-1">
+              <div class="text-xs text-zinc-400 mb-1">Taux de victoire</div>
+              <div class="font-display text-2xl font-bold text-emerald-400">${stats.winRate}%</div>
+            </div>
+          </div>
+
+          <!-- Placements + Tournament History -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="surface-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-400"></i> Répartition des positions
+              </h3>
+              <div class="space-y-3.5">
+                ${[
+                  { label: '🥇 1ère place', val: stats.placements['1'], color: 'bg-amber-400' },
+                  { label: '🥈 2ème place', val: stats.placements['2'], color: 'bg-zinc-300' },
+                  { label: '🥉 3ème place', val: stats.placements['3'], color: 'bg-orange-400' },
+                  { label: '4ème place', val: stats.placements['4'], color: 'bg-sky-400' },
+                  { label: 'Autres positions', val: stats.placements['other'], color: 'bg-zinc-600' }
+                ].map(item => `
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="text-zinc-300 font-medium">${item.label}</span>
+                      <span class="font-bold text-white">${item.val}</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-zinc-900 overflow-hidden">
+                      <div class="h-full ${item.color} rounded-full transition-all duration-300" style="width: ${item.val > 0 ? Math.max(8, (item.val / maxPlace) * 100) : 0}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-2 surface-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">
+                <i data-lucide="history" class="w-4 h-4 text-amber-400"></i> Historique des tournois
+              </h3>
+              ${stats.tournamentHistory.length === 0 ? `<p class="text-sm text-zinc-500 text-center py-8">Aucun tournoi dans cette catégorie.</p>` : `
+                <div class="space-y-2.5">
+                  ${stats.tournamentHistory.map(h => {
+                    const g = getGame(h.tournament.gameId);
+                    return `
+                      <div onclick="navigate('tournament_detail', '${h.tournament.id}')" class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 hover:bg-zinc-900 border border-zinc-800/90 cursor-pointer transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                          ${renderGameIcon(g, 'w-9 h-9 text-lg')}
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                              <span class="font-semibold text-sm text-white truncate">${escapeHtml(h.tournament.name)}</span>
+                              <span class="px-1.5 py-0.5 rounded bg-sky-400/15 text-sky-300 text-[10px] font-bold">${getTeamSizeLabel(h.teamSize)}</span>
+                            </div>
+                            <div class="text-xs text-zinc-400">
+                              ${escapeHtml(g ? g.name : '')} ${h.teamName ? `• Équipe : <span class="text-zinc-200">${escapeHtml(h.teamName)}</span>` : ''} • ${formatDate(h.tournament.createdAt)}
+                            </div>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                          <span class="text-xs font-medium text-zinc-400">${h.wins}V - ${h.losses}D</span>
+                          ${h.rank ? renderRankBadge(h.rank, h.rankLabel) : `<span class="px-2.5 py-0.5 rounded-full text-xs bg-sky-400/15 text-sky-300">En cours</span>`}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- Recent Match History -->
+          <div class="surface-card rounded-2xl p-5">
+            <h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">
+              <i data-lucide="swords" class="w-4 h-4 text-emerald-400"></i> Historique récent des matchs
+            </h3>
+            ${stats.matchHistory.length === 0 ? `<p class="text-sm text-zinc-500 text-center py-6">Aucun match joué.</p>` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${stats.matchHistory.slice(0, 12).map(m => {
+                  const badge = m.result === 'win'
+                    ? '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-xs font-bold">Victoire</span>'
+                    : m.result === 'draw'
+                    ? '<span class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 text-xs font-bold">Nul</span>'
+                    : '<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 text-xs font-bold">Défaite</span>';
+                  return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/90">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        ${badge}
+                        <span class="text-[11px] px-1.5 py-0.5 rounded bg-zinc-900 text-sky-400 font-semibold">${getTeamSizeLabel(m.teamSize)}</span>
+                        <span class="text-xs text-zinc-500">vs</span>
+                        <span onclick="${m.opponentPlayerId ? `navigate('player_detail', '${m.opponentPlayerId}')` : ''}" class="font-semibold text-sm text-white truncate ${m.opponentPlayerId ? 'cursor-pointer hover:text-sky-400' : ''}">${escapeHtml(m.opponentName)}</span>
+                      </div>
+                      <span class="font-display font-bold text-sm text-white bg-zinc-900 border border-zinc-800 px-2.5 py-0.5 rounded-lg shrink-0">${m.myScore} - ${m.oppScore}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 6: GAMES CATALOG (VERTICAL PORTRAIT CARDS)
+    // -------------------------------------------------------------------------
+    function renderGamesList() {
+      const f = state.gameFilter;
+      let list = [...state.games];
+
+      if (f.search) { const q = f.search.toLowerCase(); list = list.filter(g => g.name.toLowerCase().includes(q)); }
+      if (f.category !== 'all') list = list.filter(g => g.category === f.category);
+
+      if (f.sort === 'tournaments') {
+        list.sort((a, b) => state.tournaments.filter(t => t.gameId === b.id).length - state.tournaments.filter(t => t.gameId === a.id).length || a.name.localeCompare(b.name));
+      } else if (f.sort === 'recent') {
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      } else {
+        list.sort((a, b) => a.name.localeCompare(b.name));
+      }
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Catalogue des Jeux</h2>
+              <p class="text-zinc-400 text-sm mt-1">Ajoutez tous vos jeux avec leur jaquette et suivez leurs tournois dédiés.</p>
+            </div>
+            <button onclick="openGameModal()" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition self-start sm:self-auto">
+              <i data-lucide="plus" class="w-4 h-4"></i> Ajouter un Jeu
+            </button>
+          </div>
+
+          <div class="surface-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" value="${escapeHtml(f.search)}" oninput="state.gameFilter.search=this.value;render()" placeholder="Rechercher un jeu..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <select onchange="state.gameFilter.category=this.value;render()" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="all" ${f.category === 'all' ? 'selected' : ''}>Toutes les catégories</option>
+              ${GAME_CATEGORIES.map(c => `<option value="${c}" ${f.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+            <select onchange="state.gameFilter.sort=this.value;render()" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="tournaments" ${f.sort === 'tournaments' ? 'selected' : ''}>Trier par : Nombre de tournois</option>
+              <option value="name" ${f.sort === 'name' ? 'selected' : ''}>Trier par : Nom (A-Z)</option>
+              <option value="recent" ${f.sort === 'recent' ? 'selected' : ''}>Trier par : Plus récents</option>
+            </select>
+          </div>
+
+          ${list.length === 0 ? `
+            <div class="surface-card rounded-2xl p-12 text-center text-zinc-400">
+              <i data-lucide="gamepad-2" class="w-10 h-10 mx-auto mb-3 text-zinc-600"></i>
+              <p class="text-sm">Aucun jeu trouvé.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              ${list.map(g => renderGamePortraitCard(g)).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 7: DEDICATED GAME PAGE
+    // -------------------------------------------------------------------------
+    function renderGameDetail(id) {
+      const game = getGame(id);
+      if (!game) return `<div class="surface-card rounded-2xl p-10 text-center text-zinc-400">Jeu introuvable. <button onclick="navigate('games')" class="text-sky-400 underline ml-2">Retour</button></div>`;
+
+      const leaderboard = getGameLeaderboard(id);
+      const gf = state.gameDetailFilter;
+      let gTournaments = state.tournaments.filter(t => t.gameId === id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (gf.status !== 'all') gTournaments = gTournaments.filter(t => t.status === gf.status);
+      if (gf.format !== 'all') gTournaments = gTournaments.filter(t => t.format === gf.format);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('games')" class="text-sm text-zinc-400 hover:text-white flex items-center gap-1.5 transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Retour au catalogue
+            </button>
+            <div class="flex items-center gap-2">
+              <button onclick="openGameModal('${game.id}')" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium flex items-center gap-1.5 border border-zinc-800 transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier
+              </button>
+              <button onclick="confirmDelete('games', '${game.id}', '${escapeHtml(game.name)}', 'games')" class="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="surface-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+            ${game.imageUrl ? `<img src="${escapeHtml(game.imageUrl)}" class="absolute inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none" />` : ''}
+            <div class="absolute inset-0 bg-gradient-to-r from-[#141417] via-[#141417]/85 to-transparent pointer-events-none"></div>
+            <div class="relative flex items-center gap-4">
+              ${renderGameIcon(game, 'w-16 h-16 text-3xl')}
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-sky-400/15 text-sky-300 border border-sky-400/30">${escapeHtml(game.category || 'Autre')}</span>
+                <h2 class="font-display text-3xl font-bold text-white mt-1">${escapeHtml(game.name)}</h2>
+              </div>
+            </div>
+            <button onclick="openTournamentWizard('${game.id}')" class="relative px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition self-start sm:self-auto">
+              <i data-lucide="plus" class="w-4 h-4"></i> Créer un tournoi
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="surface-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">
+                <i data-lucide="crown" class="w-4 h-4 text-amber-400"></i> Meilleurs joueurs
+              </h3>
+              ${leaderboard.length === 0 ? `<p class="text-xs text-zinc-500 text-center py-6">Aucun joueur classé sur ce jeu.</p>` : `
+                <div class="space-y-2.5">
+                  ${leaderboard.map((item, idx) => `
+                    <div onclick="navigate('player_detail', '${item.player.id}')" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-zinc-900 cursor-pointer transition">
+                      <span class="w-5 text-center font-display font-bold text-sm ${idx === 0 ? 'text-amber-400' : idx === 1 ? 'text-zinc-300' : idx === 2 ? 'text-orange-400' : 'text-zinc-500'}">${idx + 1}</span>
+                      ${renderAvatar(item.player, 'w-9 h-9 text-base')}
+                      <div class="min-w-0 flex-1">
+                        <div class="text-sm font-semibold text-white truncate">${escapeHtml(item.player.name)}</div>
+                        <div class="text-xs text-zinc-400">${item.stats.wins}V - ${item.stats.losses}D • ${item.stats.winRate}%</div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-bold">🏆 ${item.stats.titles}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <div class="lg:col-span-2 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h3 class="font-display text-lg font-bold text-white">Tournois sur ${escapeHtml(game.name)}</h3>
+                <div class="flex items-center gap-2">
+                  <select onchange="state.gameDetailFilter.status=this.value;render()" class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white">
+                    <option value="all" ${gf.status === 'all' ? 'selected' : ''}>Tous statuts</option>
+                    <option value="ongoing" ${gf.status === 'ongoing' ? 'selected' : ''}>En cours</option>
+                    <option value="completed" ${gf.status === 'completed' ? 'selected' : ''}>Terminés</option>
+                  </select>
+                  <select onchange="state.gameDetailFilter.format=this.value;render()" class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white">
+                    <option value="all" ${gf.format === 'all' ? 'selected' : ''}>Tous formats</option>
+                    ${Object.entries(FORMAT_SHORT).map(([k, v]) => `<option value="${k}" ${gf.format === k ? 'selected' : ''}>${v}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              ${gTournaments.length === 0 ? `<div class="surface-card rounded-2xl p-10 text-center text-zinc-400 text-sm">Aucun tournoi pour ce jeu.</div>` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${gTournaments.map(t => renderTournamentCard(t)).join('')}</div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. MODALS (PLAYER, GAME, TOURNAMENT WIZARD WITH TEAMS & 1-GROUP, SCORE)
+    // =========================================================================
+    function openPlayerModal(editId = null) {
+      const p = editId ? getPlayer(editId) : null;
+      const selEmoji = p ? p.avatarEmoji : AVATAR_EMOJIS[Math.floor(Math.random() * AVATAR_EMOJIS.length)];
+      const selColor = p ? p.avatarColor : ACCENT_COLORS[0];
+
+      openModal(`
+        <div class="p-6 max-h-[88vh] overflow-y-auto">
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="font-display text-xl font-bold text-white">${p ? 'Modifier le joueur' : 'Nouveau Joueur'}</h3>
+            <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <form id="player-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Pseudo *</label>
+              <input required type="text" id="pf-name" value="${escapeHtml(p ? p.name : '')}" placeholder="Ex: ShadowFox" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Bio / Tag courte</label>
+              <input type="text" id="pf-bio" value="${escapeHtml(p ? p.bio : '')}" placeholder="Ex: Main Fox • Champion local" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <div class="space-y-2">
+              <label class="block text-xs font-medium text-zinc-400">Photo de fond / Avatar (URL ou fichier local)</label>
+              <div class="flex gap-2">
+                <input type="text" id="pf-url" value="${escapeHtml(p ? p.avatarUrl : '')}" placeholder="https://... ou importer un fichier" class="flex-1 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+                <label class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-sky-400 flex items-center gap-1.5 cursor-pointer shrink-0">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Fichier
+                  <input type="file" accept="image/*" onchange="handleLocalImageUpload(event, 'pf-url', 'pf-preview')" class="hidden" />
+                </label>
+              </div>
+              <img id="pf-preview" src="${escapeHtml(p && p.avatarUrl ? p.avatarUrl : '')}" class="${p && p.avatarUrl ? '' : 'hidden'} h-24 w-20 object-cover rounded-xl border border-zinc-700 mt-2" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Icône de secours</label>
+              <div class="flex flex-wrap gap-2">
+                ${AVATAR_EMOJIS.map(e => `<button type="button" onclick="selectPicker('pf-emoji', '${e}', this)" class="w-9 h-9 rounded-lg border text-lg flex items-center justify-center transition ${e === selEmoji ? 'border-sky-400 bg-sky-400/20' : 'border-zinc-800 bg-zinc-950 hover:border-zinc-600'}">${e}</button>`).join('')}
+              </div>
+              <input type="hidden" id="pf-emoji" value="${escapeHtml(selEmoji)}" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Couleur d'accent</label>
+              <div class="flex flex-wrap gap-2">
+                ${ACCENT_COLORS.map(c => `<button type="button" onclick="selectPicker('pf-color', '${c}', this)" style="background:${c}" class="w-7 h-7 rounded-full border-2 transition ${c === selColor ? 'border-white scale-110' : 'border-transparent opacity-75 hover:opacity-100'}"></button>`).join('')}
+              </div>
+              <input type="hidden" id="pf-color" value="${escapeHtml(selColor)}" />
+            </div>
+            <div class="flex justify-end gap-2.5 pt-4 border-t border-zinc-800">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium">Annuler</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold">${p ? 'Enregistrer' : 'Créer le joueur'}</button>
+            </div>
+          </form>
+        </div>
+      `, 'max-w-lg');
+
+      document.getElementById('player-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const item = {
+          id: p ? p.id : generateId('plr'),
+          name: document.getElementById('pf-name').value.trim(),
+          bio: document.getElementById('pf-bio').value.trim(),
+          avatarUrl: document.getElementById('pf-url').value.trim(),
+          avatarEmoji: document.getElementById('pf-emoji').value,
+          avatarColor: document.getElementById('pf-color').value,
+          createdAt: p ? p.createdAt : Date.now()
+        };
+        await saveDoc('players', item);
+        closeModal();
+        showToast(p ? 'Profil mis à jour !' : `Joueur "${item.name}" créé !`);
+        render();
+      };
+    }
+
+    function openGameModal(editId = null) {
+      const g = editId ? getGame(editId) : null;
+      const selEmoji = g ? g.emoji : GAME_EMOJIS[0];
+      const selColor = g ? g.color : ACCENT_COLORS[0];
+
+      openModal(`
+        <div class="p-6 max-h-[88vh] overflow-y-auto">
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="font-display text-xl font-bold text-white">${g ? 'Modifier le jeu' : 'Ajouter un Jeu'}</h3>
+            <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <form id="game-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Nom du jeu *</label>
+              <input required type="text" id="gf-name" value="${escapeHtml(g ? g.name : '')}" placeholder="Ex: Super Smash Bros Ultimate" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Catégorie / Genre</label>
+              <select id="gf-cat" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+                ${GAME_CATEGORIES.map(c => `<option value="${c}" ${g && g.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+            <div class="space-y-2">
+              <label class="block text-xs font-medium text-zinc-400">Jaquette / Image de fond (URL ou fichier local)</label>
+              <div class="flex gap-2">
+                <input type="text" id="gf-url" value="${escapeHtml(g ? g.imageUrl : '')}" placeholder="https://... ou importer un fichier" class="flex-1 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+                <label class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-sky-400 flex items-center gap-1.5 cursor-pointer shrink-0">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Fichier
+                  <input type="file" accept="image/*" onchange="handleLocalImageUpload(event, 'gf-url', 'gf-preview')" class="hidden" />
+                </label>
+              </div>
+              <img id="gf-preview" src="${escapeHtml(g && g.imageUrl ? g.imageUrl : '')}" class="${g && g.imageUrl ? '' : 'hidden'} h-24 w-20 object-cover rounded-xl border border-zinc-700 mt-2" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Icône de secours</label>
+              <div class="flex flex-wrap gap-2">
+                ${GAME_EMOJIS.map(e => `<button type="button" onclick="selectPicker('gf-emoji', '${e}', this)" class="w-9 h-9 rounded-lg border text-lg flex items-center justify-center transition ${e === selEmoji ? 'border-sky-400 bg-sky-400/20' : 'border-zinc-800 bg-zinc-950 hover:border-zinc-600'}">${e}</button>`).join('')}
+              </div>
+              <input type="hidden" id="gf-emoji" value="${escapeHtml(selEmoji)}" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Couleur d'accentuation</label>
+              <div class="flex flex-wrap gap-2">
+                ${ACCENT_COLORS.map(c => `<button type="button" onclick="selectPicker('gf-color', '${c}', this)" style="background:${c}" class="w-7 h-7 rounded-full border-2 transition ${c === selColor ? 'border-white scale-110' : 'border-transparent opacity-75 hover:opacity-100'}"></button>`).join('')}
+              </div>
+              <input type="hidden" id="gf-color" value="${escapeHtml(selColor)}" />
+            </div>
+            <div class="flex justify-end gap-2.5 pt-4 border-t border-zinc-800">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium">Annuler</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold">${g ? 'Enregistrer' : 'Ajouter le jeu'}</button>
+            </div>
+          </form>
+        </div>
+      `, 'max-w-lg');
+
+      document.getElementById('game-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const item = {
+          id: g ? g.id : generateId('gam'),
+          name: document.getElementById('gf-name').value.trim(),
+          category: document.getElementById('gf-cat').value,
+          imageUrl: document.getElementById('gf-url').value.trim(),
+          emoji: document.getElementById('gf-emoji').value,
+          color: document.getElementById('gf-color').value,
+          createdAt: g ? g.createdAt : Date.now()
+        };
+        await saveDoc('games', item);
+        closeModal();
+        showToast(g ? 'Jeu mis à jour !' : `Jeu "${item.name}" ajouté !`);
+        render();
+      };
+    }
+
+    function selectPicker(inputId, val, btn) {
+      document.getElementById(inputId).value = val;
+      const parent = btn.parentElement;
+      Array.from(parent.children).forEach(c => {
+        if (inputId.includes('color')) {
+          c.classList.remove('border-white', 'scale-110');
+          c.classList.add('border-transparent', 'opacity-75');
+        } else {
+          c.classList.remove('border-sky-400', 'bg-sky-400/20');
+          c.classList.add('border-zinc-800', 'bg-zinc-950');
+        }
+      });
+      if (inputId.includes('color')) {
+        btn.classList.add('border-white', 'scale-110');
+        btn.classList.remove('border-transparent', 'opacity-75');
+      } else {
+        btn.classList.add('border-sky-400', 'bg-sky-400/20');
+        btn.classList.remove('border-zinc-800', 'bg-zinc-950');
+      }
+    }
+
+    // 8.3 TOURNAMENT WIZARD (SOLO + TEAMS 2v2/3v3/NvN + 1 GROUP OPTION)
+    let wizTeamSize = 1;
+    let wizSoloPlayers = [];
+    let wizTeams = []; // [{ id, name, playerIds: [] }]
+    let wizDraftTeamMembers = [];
+
+    function openTournamentWizard(preselectedGameId = null) {
+      wizTeamSize = 1;
+      wizSoloPlayers = [];
+      wizTeams = [];
+      wizDraftTeamMembers = [];
+      const defaultGame = preselectedGameId || (state.games[0] ? state.games[0].id : '');
+
+      openModal(`
+        <div class="p-6 max-h-[88vh] overflow-y-auto">
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
+              <i data-lucide="trophy" class="w-5 h-5 text-sky-400"></i> Créer un Tournoi
+            </h3>
+            <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <form id="wiz-form" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Nom du tournoi *</label>
+                <input required type="text" id="wf-name" placeholder="Ex: Sky Cup #1" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Jeu *</label>
+                <select id="wf-game" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+                  ${state.games.length === 0 ? '<option value="">-- Créer un jeu ci-dessous --</option>' : state.games.map(g => `<option value="${g.id}" ${g.id === defaultGame ? 'selected' : ''}>${escapeHtml(g.emoji)} ${escapeHtml(g.name)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <!-- Quick inline game creator -->
+            <div class="flex items-center gap-2 bg-zinc-950/70 p-2 rounded-xl border border-zinc-800">
+              <input type="text" id="wf-quick-game" placeholder="Ou créer un nouveau jeu rapidement..." class="flex-1 bg-transparent text-xs text-white px-2 focus:outline-none" />
+              <button type="button" onclick="quickCreateGameInWizard()" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-emerald-400 transition">+ Créer jeu</button>
+            </div>
+
+            <!-- Team Size + Format + BO -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Taille des équipes *</label>
+                <div class="flex gap-1.5">
+                  <select id="wf-team-size" onchange="onWizardTeamSizeChange()" class="flex-1 px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+                    <option value="1">1v1 (Solo)</option>
+                    <option value="2">2v2 (Duo)</option>
+                    <option value="3">3v3 (Trio)</option>
+                    <option value="4">4v4 (Squad)</option>
+                    <option value="5">5v5</option>
+                    <option value="custom">Personnalisé</option>
+                  </select>
+                  <input type="number" id="wf-team-custom" min="2" max="20" value="6" oninput="onWizardTeamSizeChange()" class="hidden w-16 px-2 py-2 rounded-xl bg-zinc-950 border border-sky-400 text-sm text-white text-center" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Style de tournoi *</label>
+                <select id="wf-format" onchange="updateWizardOptions()" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+                  ${Object.entries(FORMAT_LABELS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Format matchs</label>
+                <select id="wf-bo" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+                  <option value="BO1">BO1</option>
+                  <option value="BO3" selected>BO3</option>
+                  <option value="BO5">BO5</option>
+                  <option value="FREE">Score libre</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="wf-format-opts" class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800 text-xs space-y-2"></div>
+
+            <!-- Dynamic Participants / Teams Area -->
+            <div id="wf-participants-area" class="space-y-3"></div>
+
+            <div class="flex justify-end gap-2.5 pt-4 border-t border-zinc-800">
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium">Annuler</button>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold shadow-lg shadow-sky-500/20">Lancer le Tournoi</button>
+            </div>
+          </form>
+        </div>
+      `, 'max-w-3xl');
+
+      updateWizardOptions();
+      renderWizardParticipantsArea();
+
+      document.getElementById('wiz-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('wf-name').value.trim();
+        const gameId = document.getElementById('wf-game').value;
+        const format = document.getElementById('wf-format').value;
+        const bestOf = document.getElementById('wf-bo').value;
+
+        if (!gameId) { showToast('Veuillez sélectionner ou créer un jeu.', 'error'); return; }
+
+        let teams = [];
+        if (wizTeamSize === 1) {
+          if (wizSoloPlayers.length < 3) { showToast('Il faut au moins 3 joueurs.', 'error'); return; }
+          teams = wizSoloPlayers.map(pid => {
+            const p = getPlayer(pid);
+            return { id: pid, name: p ? p.name : 'Inconnu', playerIds: [pid] };
+          });
+        } else {
+          if (wizTeams.length < 3) { showToast('Il faut au moins 3 équipes.', 'error'); return; }
+          teams = wizTeams;
+        }
+
+        const entryIds = teams.map(tm => tm.id);
+        const thirdPlace = document.getElementById('wf-3rd') ? document.getElementById('wf-3rd').checked : false;
+        const allowDraws = document.getElementById('wf-draws') ? document.getElementById('wf-draws').checked : false;
+        const doubleLeg = document.getElementById('wf-double-leg') ? document.getElementById('wf-double-leg').checked : false;
+        const swissRounds = document.getElementById('wf-swiss-r') ? Number(document.getElementById('wf-swiss-r').value) : 3;
+        const groupCount = document.getElementById('wf-groups-c') ? Number(document.getElementById('wf-groups-c').value) : 2;
+        const playoffQualifiers = document.getElementById('wf-quals') ? Number(document.getElementById('wf-quals').value) : 4;
+
+        let matches = [];
+        let finalGroupCount = groupCount;
+        if (format === 'single_elim') matches = generateSingleElimMatches(entryIds, thirdPlace);
+        else if (format === 'double_elim') matches = generateDoubleElimMatches(entryIds);
+        else if (format === 'round_robin') matches = generateRoundRobinMatches(entryIds, 'rr', null, 'RR', doubleLeg);
+        else if (format === 'swiss') matches = generateSwissRound(entryIds, [], 1);
+        else if (format === 'groups_playoffs') {
+          const res = generateGroupsMatches(entryIds, groupCount);
+          matches = res.matches;
+          finalGroupCount = res.groupCount;
+        }
+
+        const tournament = {
+          id: generateId('trn'),
+          name,
+          gameId,
+          format,
+          teamSize: wizTeamSize,
+          status: 'ongoing',
+          bestOf,
+          thirdPlaceMatch: thirdPlace,
+          allowDraws,
+          doubleLeg,
+          swissRounds,
+          currentSwissRound: format === 'swiss' ? 1 : 0,
+          groupCount: finalGroupCount,
+          playoffQualifiers,
+          playoffsStarted: false,
+          participants: entryIds,
+          teams,
+          matches,
+          standings: [],
+          createdAt: Date.now(),
+          completedAt: null
+        };
+
+        await saveDoc('tournaments', tournament);
+        closeModal();
+        showToast(`Tournoi "${name}" (${getTeamSizeLabel(wizTeamSize)}) lancé !`);
+        navigate('tournament_detail', tournament.id);
+      };
+    }
+
+    function onWizardTeamSizeChange() {
+      const sel = document.getElementById('wf-team-size').value;
+      const customInp = document.getElementById('wf-team-custom');
+      if (sel === 'custom') {
+        customInp.classList.remove('hidden');
+        wizTeamSize = Math.max(2, Number(customInp.value || 6));
+      } else {
+        customInp.classList.add('hidden');
+        wizTeamSize = Number(sel);
+      }
+      wizDraftTeamMembers = [];
+      renderWizardParticipantsArea();
+    }
+
+    function updateWizardOptions() {
+      const fmt = document.getElementById('wf-format').value;
+      const box = document.getElementById('wf-format-opts');
+      if (fmt === 'single_elim') {
+        box.innerHTML = `<label class="flex items-center gap-2 text-zinc-300 cursor-pointer"><input type="checkbox" id="wf-3rd" checked class="rounded bg-zinc-900 border-zinc-700 text-sky-400" /> Inclure un match pour la 3e place (Petite finale)</label>`;
+      } else if (fmt === 'double_elim') {
+        box.innerHTML = `<p class="text-zinc-400">Upper Bracket, Lower Bracket et Grande Finale avec Bracket Reset automatique.</p>`;
+      } else if (fmt === 'round_robin') {
+        box.innerHTML = `
+          <div class="flex flex-wrap gap-4">
+            <label class="flex items-center gap-2 text-zinc-300 cursor-pointer"><input type="checkbox" id="wf-draws" checked class="rounded bg-zinc-900 border-zinc-700 text-sky-400" /> Autoriser les matchs nuls</label>
+            <label class="flex items-center gap-2 text-zinc-300 cursor-pointer"><input type="checkbox" id="wf-double-leg" class="rounded bg-zinc-900 border-zinc-700 text-sky-400" /> Aller-Retour</label>
+          </div>`;
+      } else if (fmt === 'swiss') {
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center gap-4">
+            <label class="flex items-center gap-2 text-zinc-300">Rondes : <input type="number" id="wf-swiss-r" value="3" min="2" max="9" class="w-16 px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-white" /></label>
+            <label class="flex items-center gap-2 text-zinc-300 cursor-pointer"><input type="checkbox" id="wf-draws" class="rounded bg-zinc-900 border-zinc-700 text-sky-400" /> Autoriser les égalités</label>
+          </div>`;
+      } else if (fmt === 'groups_playoffs') {
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center gap-4">
+            <label class="flex items-center gap-2 text-zinc-300">Poules :
+              <select id="wf-groups-c" class="px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-white">
+                <option value="1">1 poule (Poule unique)</option>
+                <option value="2" selected>2 poules</option>
+                <option value="4">4 poules</option>
+                <option value="8">8 poules</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-2 text-zinc-300">Qualifiés Playoffs :
+              <select id="wf-quals" class="px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-white">
+                <option value="2">Top 2 (Finale)</option>
+                <option value="4" selected>Top 4 (Demi-finales)</option>
+                <option value="8">Top 8 (Quarts)</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-2 text-zinc-300 cursor-pointer"><input type="checkbox" id="wf-3rd" checked class="rounded bg-zinc-900 border-zinc-700 text-sky-400" /> Petite finale</label>
+          </div>`;
+      }
+    }
+
+    function renderWizardParticipantsArea() {
+      const area = document.getElementById('wf-participants-area');
+      if (!area) return;
+
+      if (wizTeamSize === 1) {
+        const avail = state.players.filter(p => !wizSoloPlayers.includes(p.id));
+        area.innerHTML = `
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold uppercase tracking-wider text-zinc-300">Joueurs (${wizSoloPlayers.length} sélectionnés)</label>
+            <button type="button" onclick="shuffleWizardEntries()" class="text-xs text-sky-400 hover:text-sky-300 flex items-center gap-1 font-medium"><i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Mélanger</button>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="wf-quick-player" placeholder="Créer & ajouter un joueur à la volée..." class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+            <button type="button" onclick="quickCreatePlayerInWizard()" class="px-3.5 py-2 rounded-xl bg-sky-400/15 hover:bg-sky-400/25 text-sky-300 border border-sky-400/30 text-xs font-semibold transition">+ Créer</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded-xl bg-zinc-950/70 border border-zinc-800 p-3">
+              <div class="text-[11px] font-semibold text-zinc-400 mb-2">Disponibles</div>
+              <div class="max-h-40 overflow-y-auto space-y-1.5">
+                ${avail.length === 0 ? `<div class="text-xs text-zinc-500 py-3 text-center">Aucun joueur disponible.</div>` : avail.map(p => `
+                  <div onclick="wizAddSolo('${p.id}')" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-sky-400/15 cursor-pointer text-xs text-zinc-200 transition">
+                    <span class="truncate">${escapeHtml(p.avatarEmoji || '🎮')} ${escapeHtml(p.name)}</span>
+                    <span class="text-sky-400 font-bold">+</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="rounded-xl bg-zinc-950/70 border border-zinc-800 p-3">
+              <div class="text-[11px] font-semibold text-zinc-400 mb-2">Participants (Têtes de série)</div>
+              <div class="max-h-40 overflow-y-auto space-y-1.5">
+                ${wizSoloPlayers.length === 0 ? `<div class="text-xs text-zinc-500 py-3 text-center">Ajoutez au moins 3 joueurs.</div>` : wizSoloPlayers.map((id, idx) => {
+                  const p = getPlayer(id);
+                  return `
+                    <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-sky-400/10 border border-sky-400/30 text-xs text-white">
+                      <span class="truncate"><strong class="text-sky-400 mr-1">#${idx + 1}</strong> ${escapeHtml(p ? p.name : '?')}</span>
+                      <button type="button" onclick="wizRemoveSolo('${id}')" class="px-1 text-rose-400 hover:text-rose-300">×</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        // TEAM BUILDER MODE
+        const assignedIds = new Set(wizTeams.flatMap(t => t.playerIds));
+        const avail = state.players.filter(p => !assignedIds.has(p.id) && !wizDraftTeamMembers.includes(p.id));
+        area.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-semibold uppercase tracking-wider text-zinc-300">Composition des équipes ${getTeamSizeLabel(wizTeamSize)} (${wizTeams.length} équipes)</label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="generateRandomTeams()" class="px-3 py-1.5 rounded-lg bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-sky-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Générer équipes aléatoires
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick create player -->
+          <div class="flex gap-2">
+            <input type="text" id="wf-quick-player" placeholder="Créer un nouveau joueur à la volée..." class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+            <button type="button" onclick="quickCreatePlayerInWizard()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-sky-400 border border-zinc-700 text-xs font-semibold transition">+ Créer joueur</button>
+          </div>
+
+          <!-- Draft Team Builder -->
+          <div class="p-3.5 rounded-xl bg-zinc-950/90 border border-zinc-800 space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" id="wf-team-name" placeholder="Nom de l'équipe (optionnel, auto-généré sinon)" class="flex-1 px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+              <button type="button" onclick="confirmDraftTeam()" class="px-4 py-2 rounded-lg bg-sky-400 hover:bg-sky-300 text-zinc-950 text-xs font-bold transition">
+                + Ajouter l'équipe (${wizDraftTeamMembers.length}/${wizTeamSize})
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 min-h-[28px] items-center">
+              ${wizDraftTeamMembers.length === 0 ? `<span class="text-[11px] text-zinc-500">Cliquez sur ${wizTeamSize} joueur(s) ci-dessous pour former une équipe :</span>` : wizDraftTeamMembers.map(pid => {
+                const p = getPlayer(pid);
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-400/20 border border-sky-400/40 text-xs text-sky-200">${escapeHtml(p ? p.name : '?')} <button type="button" onclick="wizToggleDraftMember('${pid}')" class="text-rose-300 font-bold">×</button></span>`;
+              }).join('')}
+            </div>
+            <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-2 border-t border-zinc-800/80">
+              ${avail.length === 0 ? `<span class="text-xs text-zinc-500">Plus de joueurs disponibles.</span>` : avail.map(p => `
+                <button type="button" onclick="wizToggleDraftMember('${p.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition">+ ${escapeHtml(p.name)}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Created Teams List -->
+          <div class="space-y-1.5 max-h-40 overflow-y-auto">
+            ${wizTeams.map((tm, idx) => `
+              <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-sky-400/10 border border-sky-400/30 text-xs">
+                <div class="min-w-0">
+                  <strong class="text-sky-400 mr-1.5">#${idx + 1}</strong>
+                  <span class="font-bold text-white">${escapeHtml(tm.name)}</span>
+                  <span class="text-zinc-400 ml-2">(${tm.playerIds.map(pid => escapeHtml(getPlayer(pid)?.name || '?')).join(', ')})</span>
+                </div>
+                <button type="button" onclick="wizRemoveTeam('${tm.id}')" class="text-rose-400 hover:text-rose-300 font-bold px-1">×</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    function wizAddSolo(id) { if (!wizSoloPlayers.includes(id)) wizSoloPlayers.push(id); renderWizardParticipantsArea(); }
+    function wizRemoveSolo(id) { wizSoloPlayers = wizSoloPlayers.filter(x => x !== id); renderWizardParticipantsArea(); }
+    function shuffleWizardEntries() {
+      for (let i = wizSoloPlayers.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [wizSoloPlayers[i], wizSoloPlayers[j]] = [wizSoloPlayers[j], wizSoloPlayers[i]];
+      }
+      renderWizardParticipantsArea();
+    }
+
+    function wizToggleDraftMember(pid) {
+      if (wizDraftTeamMembers.includes(pid)) {
+        wizDraftTeamMembers = wizDraftTeamMembers.filter(x => x !== pid);
+      } else {
+        if (wizDraftTeamMembers.length >= wizTeamSize) {
+          showToast(`Maximum ${wizTeamSize} joueurs par équipe.`, 'info');
+          return;
+        }
+        wizDraftTeamMembers.push(pid);
+      }
+      renderWizardParticipantsArea();
+    }
+
+    function confirmDraftTeam() {
+      if (wizDraftTeamMembers.length !== wizTeamSize) {
+        showToast(`Sélectionnez exactement ${wizTeamSize} joueurs pour cette équipe.`, 'error');
+        return;
+      }
+      const inp = document.getElementById('wf-team-name');
+      const customName = inp ? inp.value.trim() : '';
+      const autoName = wizDraftTeamMembers.map(pid => getPlayer(pid)?.name || '?').join(' & ');
+      wizTeams.push({
+        id: generateId('tm'),
+        name: customName || autoName,
+        playerIds: [...wizDraftTeamMembers]
+      });
+      wizDraftTeamMembers = [];
+      renderWizardParticipantsArea();
+    }
+
+    function wizRemoveTeam(id) {
+      wizTeams = wizTeams.filter(t => t.id !== id);
+      renderWizardParticipantsArea();
+    }
+
+    function generateRandomTeams() {
+      const assignedIds = new Set(wizTeams.flatMap(t => t.playerIds));
+      const pool = state.players.filter(p => !assignedIds.has(p.id)).map(p => p.id);
+      if (pool.length < wizTeamSize) {
+        showToast(`Pas assez de joueurs disponibles pour former une équipe de ${wizTeamSize}.`, 'error');
+        return;
+      }
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      let created = 0;
+      while (pool.length >= wizTeamSize) {
+        const members = pool.splice(0, wizTeamSize);
+        const autoName = members.map(pid => getPlayer(pid)?.name || '?').join(' & ');
+        wizTeams.push({ id: generateId('tm'), name: autoName, playerIds: members });
+        created++;
+      }
+      wizDraftTeamMembers = [];
+      renderWizardParticipantsArea();
+      showToast(`${created} équipe(s) générée(s) aléatoirement !`);
+    }
+
+    async function quickCreatePlayerInWizard() {
+      const inp = document.getElementById('wf-quick-player');
+      const name = inp.value.trim();
+      if (!name) return;
+      const item = {
+        id: generateId('plr'),
+        name, bio: '', avatarUrl: '',
+        avatarEmoji: AVATAR_EMOJIS[Math.floor(Math.random() * AVATAR_EMOJIS.length)],
+        avatarColor: ACCENT_COLORS[Math.floor(Math.random() * ACCENT_COLORS.length)],
+        createdAt: Date.now()
+      };
+      await saveDoc('players', item);
+      if (wizTeamSize === 1) wizSoloPlayers.push(item.id);
+      else if (wizDraftTeamMembers.length < wizTeamSize) wizDraftTeamMembers.push(item.id);
+      inp.value = '';
+      renderWizardParticipantsArea();
+      showToast(`Joueur "${name}" créé !`);
+    }
+
+    async function quickCreateGameInWizard() {
+      const inp = document.getElementById('wf-quick-game');
+      const name = inp.value.trim();
+      if (!name) return;
+      const item = {
+        id: generateId('gam'),
+        name, category: 'Autre', imageUrl: '',
+        emoji: GAME_EMOJIS[Math.floor(Math.random() * GAME_EMOJIS.length)],
+        color: ACCENT_COLORS[Math.floor(Math.random() * ACCENT_COLORS.length)],
+        createdAt: Date.now()
+      };
+      await saveDoc('games', item);
+      const sel = document.getElementById('wf-game');
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = `${item.emoji} ${item.name}`;
+      sel.appendChild(opt);
+      sel.value = item.id;
+      inp.value = '';
+      showToast(`Jeu "${name}" créé !`);
+    }
+
+    // 8.4 SCORE ENTRY MODAL
+    function openScoreModal(tournamentId, matchId) {
+      const t = getTournament(tournamentId);
+      if (!t) return;
+      const m = t.matches.find(x => x.id === matchId);
+      if (!m) return;
+      const e1 = getEntry(t, m.p1Id);
+      const e2 = getEntry(t, m.p2Id);
+      const canDraw = t.allowDraws && (m.stage === 'rr' || m.stage === 'swiss' || m.stage === 'group');
+
+      openModal(`
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="font-display text-lg font-bold text-white">Saisir le score du match</h3>
+            <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="space-y-4">
+            ${[
+              { entry: e1, id: 'sc-1', val: m.score1 || 0 },
+              { entry: e2, id: 'sc-2', val: m.score2 || 0 }
+            ].map(row => `
+              <div class="flex items-center justify-between p-4 rounded-xl bg-zinc-950 border border-zinc-800">
+                <div class="flex items-center gap-3 min-w-0">
+                  ${renderEntryAvatars(row.entry, 'w-9 h-9 text-base')}
+                  <span class="font-semibold text-white truncate">${escapeHtml(row.entry ? row.entry.name : '?')}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="stepScore('${row.id}', -1)" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-bold">-</button>
+                  <input type="number" id="${row.id}" value="${row.val}" min="0" class="w-14 text-center py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-display font-bold text-lg text-white" />
+                  <button type="button" onclick="stepScore('${row.id}', 1)" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-bold">+</button>
+                </div>
+              </div>
+            `).join('')}
+
+            <div class="flex flex-wrap justify-end gap-2.5 pt-4 border-t border-zinc-800">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium">Annuler</button>
+              ${canDraw ? `<button type="button" onclick="submitMatchScore('${t.id}', '${m.id}', 'DRAW')" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold">Match Nul</button>` : ''}
+              <button type="button" onclick="submitMatchScore('${t.id}', '${m.id}')" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold">Valider</button>
+            </div>
+          </div>
+        </div>
+      `, 'max-w-md');
+    }
+
+    function stepScore(id, delta) {
+      const el = document.getElementById(id);
+      el.value = Math.max(0, Number(el.value || 0) + delta);
+    }
+
+    async function submitMatchScore(tournamentId, matchId, forceDraw = null) {
+      const t = getTournament(tournamentId);
+      if (!t) return;
+      const m = t.matches.find(x => x.id === matchId);
+      if (!m) return;
+
+      const s1 = Number(document.getElementById('sc-1').value || 0);
+      const s2 = Number(document.getElementById('sc-2').value || 0);
+
+      let winnerId = null, loserId = null;
+      if (forceDraw === 'DRAW') winnerId = 'DRAW';
+      else if (s1 === s2) {
+        if (t.allowDraws && (m.stage === 'rr' || m.stage === 'swiss' || m.stage === 'group')) winnerId = 'DRAW';
+        else { showToast('Le score ne peut pas être à égalité.', 'error'); return; }
+      } else if (s1 > s2) { winnerId = m.p1Id; loserId = m.p2Id; }
+      else { winnerId = m.p2Id; loserId = m.p1Id; }
+
+      m.score1 = s1; m.score2 = s2; m.winnerId = winnerId; m.status = 'completed';
+
+      if (winnerId !== 'DRAW') {
+        propagateResult(t.matches, m, winnerId, loserId);
+        if (t.format === 'double_elim' && m.id === 'GF-1' && winnerId === m.p2Id) {
+          const gf2 = t.matches.find(x => x.id === 'GF-2');
+          if (gf2) { gf2.p1Id = m.p1Id; gf2.p2Id = m.p2Id; gf2.status = 'ready'; }
+        }
+        resolveAllByes(t.matches);
+      }
+
+      checkTournamentAutoComplete(t);
+      await saveDoc('tournaments', t);
+      closeModal();
+      render();
+    }
+
+    async function advanceSwissRound(tournamentId) {
+      const t = getTournament(tournamentId);
+      if (!t) return;
+      t.currentSwissRound++;
+      const entryIds = getTournamentEntries(t).map(e => e.id);
+      t.matches = t.matches.concat(generateSwissRound(entryIds, t.matches, t.currentSwissRound));
+      await saveDoc('tournaments', t);
+      showToast(`Ronde ${t.currentSwissRound} générée !`);
+      render();
+    }
+
+    async function startGroupsPlayoffs(tournamentId) {
+      const t = getTournament(tournamentId);
+      if (!t) return;
+      const entryIds = getTournamentEntries(t).map(e => e.id);
+      const groupCount = Number(t.groupCount || 2);
+      const totalQuals = Number(t.playoffQualifiers || (groupCount === 1 ? Math.min(4, entryIds.length) : groupCount * 2));
+      const groups = Array.from({ length: groupCount }, () => []);
+      entryIds.forEach((id, idx) => groups[idx % groupCount].push(id));
+
+      const tables = groups.map((gEntries, gIdx) => {
+        const gMatches = t.matches.filter(m => m.stage === 'group' && m.groupIndex === gIdx);
+        return computeLeagueTable(gEntries, gMatches);
+      });
+
+      const qualifiers = [];
+      if (groupCount === 1) {
+        // Single group: Top K directly seeded (1st vs 4th, 2nd vs 3rd via standard seed order)
+        tables[0].slice(0, totalQuals).forEach(r => qualifiers.push(r.entryId));
+      } else {
+        const perGroup = Math.max(1, Math.floor(totalQuals / groupCount));
+        for (let rank = 0; rank < perGroup; rank++) {
+          const orderedTables = rank % 2 === 0 ? tables : [...tables].reverse();
+          orderedTables.forEach(tb => { if (tb[rank]) qualifiers.push(tb[rank].entryId); });
+        }
+      }
+
+      t.matches = t.matches.concat(generateSingleElimMatches(qualifiers, t.thirdPlaceMatch, 'PO'));
+      t.playoffsStarted = true;
+      await saveDoc('tournaments', t);
+      showToast('Phase Finale générée !');
+      render();
+    }
+
+    async function forceCompleteTournament(tournamentId) {
+      const t = getTournament(tournamentId);
+      if (!t) return;
+      t.status = 'completed';
+      t.completedAt = Date.now();
+      t.standings = computeFinalStandings(t);
+      await saveDoc('tournaments', t);
+      showToast('Tournoi validé et terminé !');
+      render();
+    }
+
+    function confirmDelete(colName, id, label, redirectRoute) {
+      openModal(`
+        <div class="p-6">
+          <h3 class="font-display text-lg font-bold text-white mb-2">Confirmer la suppression</h3>
+          <p class="text-sm text-zinc-400 mb-6">Supprimer définitivement <strong class="text-white">${escapeHtml(label)}</strong> ?</p>
+          <div class="flex justify-end gap-2.5">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium">Annuler</button>
+            <button onclick="executeDelete('${colName}', '${id}', '${redirectRoute}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">Supprimer</button>
+          </div>
+        </div>
+      `, 'max-w-md');
+    }
+
+    async function executeDelete(colName, id, redirectRoute) {
+      await removeDoc(colName, id);
+      closeModal();
+      showToast('Élément supprimé.', 'info');
+      navigate(redirectRoute);
+    }
+
+    function openSettingsModal() {
+      openModal(`
+        <div class="p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display text-xl font-bold text-white">Paramètres & Données</h3>
+            <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="space-y-3">
+            <button onclick="loadDemoData();closeModal()" class="w-full p-4 rounded-xl bg-sky-400/10 hover:bg-sky-400/20 border border-sky-400/30 text-left flex items-center justify-between transition">
+              <div>
+                <div class="font-semibold text-sky-300 text-sm">Charger des données démo</div>
+                <div class="text-xs text-zinc-400 mt-0.5">Ajoute jeux, joueurs, 1 tournoi 1v1, 1 tournoi 2v2 et 1 tournoi Poule Unique.</div>
+              </div>
+              <i data-lucide="sparkles" class="w-5 h-5 text-sky-400"></i>
+            </button>
+            <button onclick="exportDataJson()" class="w-full p-4 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-left flex items-center justify-between transition">
+              <div>
+                <div class="font-semibold text-white text-sm">Exporter la base (JSON)</div>
+                <div class="text-xs text-zinc-400 mt-0.5">Sauvegarde complète de vos joueurs, jeux et tournois.</div>
+              </div>
+              <i data-lucide="download" class="w-5 h-5 text-emerald-400"></i>
+            </button>
+            <label class="w-full p-4 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-left flex items-center justify-between cursor-pointer transition">
+              <div>
+                <div class="font-semibold text-white text-sm">Importer une sauvegarde (JSON)</div>
+                <div class="text-xs text-zinc-400 mt-0.5">Restaure un fichier JSON SMALL BRACKETS.</div>
+              </div>
+              <i data-lucide="upload" class="w-5 h-5 text-amber-400"></i>
+              <input type="file" accept=".json" onchange="importDataJson(event)" class="hidden" />
+            </label>
+            <button onclick="resetAllData()" class="w-full p-4 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-left flex items-center justify-between transition">
+              <div>
+                <div class="font-semibold text-rose-300 text-sm">Réinitialiser toutes les données</div>
+                <div class="text-xs text-zinc-400 mt-0.5">Efface tous les joueurs, jeux et tournois.</div>
+              </div>
+              <i data-lucide="trash-2" class="w-5 h-5 text-rose-400"></i>
+            </button>
+          </div>
+        </div>
+      `, 'max-w-lg');
+    }
+
+    function exportDataJson() {
+      const payload = { players: state.players, games: state.games, tournaments: state.tournaments, exportedAt: Date.now() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `small-brackets-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      URL.revokeObjectURL(url);
+      showToast('Sauvegarde JSON téléchargée !');
+    }
+
+    async function importDataJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        for (const g of (data.games || [])) await saveDoc('games', g);
+        for (const p of (data.players || [])) await saveDoc('players', p);
+        for (const t of (data.tournaments || [])) await saveDoc('tournaments', t);
+        closeModal(); showToast('Importation réussie !'); render();
+      } catch { showToast('Fichier JSON invalide.', 'error'); }
+    }
+
+    async function resetAllData() {
+      for (const t of [...state.tournaments]) await removeDoc('tournaments', t.id);
+      for (const p of [...state.players]) await removeDoc('players', p.id);
+      for (const g of [...state.games]) await removeDoc('games', g.id);
+      closeModal(); showToast('Données réinitialisées.', 'info'); navigate('dashboard');
+    }
+
+    // =========================================================================
+    // 9. DEMO DATA (1v1 COMPLETED, 2v2 TEAM, 1 SINGLE GROUP + PLAYOFFS)
+    // =========================================================================
+    async function loadDemoData() {
+      const now = Date.now();
+      const demoGames = [
+        { id: 'gam_smash', name: 'Super Smash Bros Ultimate', category: 'Combat', emoji: '🥊', color: '#38bdf8', imageUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=600&q=75', createdAt: now - 9000000 },
+        { id: 'gam_rl', name: 'Rocket League', category: 'Sport', emoji: '🚗', color: '#60a5fa', imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=600&q=75', createdAt: now - 8000000 },
+        { id: 'gam_mk8', name: 'Mario Kart 8 Deluxe', category: 'Course', emoji: '🏎️', color: '#34d399', imageUrl: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=600&q=75', createdAt: now - 7000000 }
+      ];
+
+      const demoPlayers = [
+        { id: 'plr_1', name: 'Kuro', bio: 'Main Joker • Invaincu', avatarEmoji: '🦊', avatarColor: '#38bdf8', avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=75', createdAt: now - 6000000 },
+        { id: 'plr_2', name: 'Valkyrie', bio: 'Spécialiste 2v2', avatarEmoji: '⚡', avatarColor: '#60a5fa', avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=75', createdAt: now - 5900000 },
+        { id: 'plr_3', name: 'Drako', bio: 'Joueur multi-gaming', avatarEmoji: '🐉', avatarColor: '#34d399', avatarUrl: '', createdAt: now - 5800000 },
+        { id: 'plr_4', name: 'Nova', bio: 'Roi du drift', avatarEmoji: '🚀', avatarColor: '#fbbf24', avatarUrl: '', createdAt: now - 5700000 },
+        { id: 'plr_5', name: 'Zenith', bio: 'Stratège & capitaine', avatarEmoji: '👑', avatarColor: '#22d3ee', avatarUrl: '', createdAt: now - 5600000 },
+        { id: 'plr_6', name: 'Spectre', bio: 'Tryharder du dimanche', avatarEmoji: '👾', avatarColor: '#fb923c', avatarUrl: '', createdAt: now - 5500000 },
+        { id: 'plr_7', name: 'Blaze', bio: 'Agressif en 1v1', avatarEmoji: '🔥', avatarColor: '#f43f5e', avatarUrl: '', createdAt: now - 5400000 },
+        { id: 'plr_8', name: 'Tornado', bio: 'Outsider dangereux', avatarEmoji: '🦅', avatarColor: '#38bdf8', avatarUrl: '', createdAt: now - 5300000 }
+      ];
+
+      // 1) Completed 1v1 Single Elimination
+      const pIds = demoPlayers.map(p => p.id);
+      const t1Teams = demoPlayers.map(p => ({ id: p.id, name: p.name, playerIds: [p.id] }));
+      const t1Matches = generateSingleElimMatches(pIds, true, 'SE');
+      const sim = (matches, mId, s1, s2) => {
+        const m = matches.find(x => x.id === mId);
+        if (!m) return;
+        m.score1 = s1; m.score2 = s2; m.winnerId = s1 > s2 ? m.p1Id : m.p2Id; m.status = 'completed';
+        propagateResult(matches, m, m.winnerId, s1 > s2 ? m.p2Id : m.p1Id);
+      };
+      sim(t1Matches, 'SE-R1-M0', 2, 0); sim(t1Matches, 'SE-R1-M1', 2, 1);
+      sim(t1Matches, 'SE-R1-M2', 2, 0); sim(t1Matches, 'SE-R1-M3', 1, 2);
+      sim(t1Matches, 'SE-R2-M0', 2, 1); sim(t1Matches, 'SE-R2-M1', 2, 0);
+      sim(t1Matches, 'SE-R3-M0', 3, 1); sim(t1Matches, 'SE-3RD', 2, 1);
+
+      const t1 = {
+        id: 'trn_demo_1', name: 'Smash Winter Cup #1', gameId: 'gam_smash', format: 'single_elim',
+        teamSize: 1, status: 'completed', bestOf: 'BO3', thirdPlaceMatch: true, allowDraws: false,
+        participants: pIds, teams: t1Teams, matches: t1Matches, standings: [],
+        createdAt: now - 3600000 * 48, completedAt: now - 3600000 * 44
+      };
+      t1.standings = computeFinalStandings(t1);
+
+      // 2) Ongoing 2v2 Team Double Elimination
+      const t2Teams = [
+        { id: 'tm_a', name: 'Sky Wolves', playerIds: ['plr_1', 'plr_2'] },
+        { id: 'tm_b', name: 'Dragon Force', playerIds: ['plr_3', 'plr_4'] },
+        { id: 'tm_c', name: 'Cyber Squad', playerIds: ['plr_5', 'plr_6'] },
+        { id: 'tm_d', name: 'Blaze Storm', playerIds: ['plr_7', 'plr_8'] }
+      ];
+      const t2Matches = generateDoubleElimMatches(t2Teams.map(x => x.id));
+      const t2 = {
+        id: 'trn_demo_2', name: 'Rocket League 2v2 Arena', gameId: 'gam_rl', format: 'double_elim',
+        teamSize: 2, status: 'ongoing', bestOf: 'BO3', thirdPlaceMatch: false, allowDraws: false,
+        participants: t2Teams.map(x => x.id), teams: t2Teams, matches: t2Matches, standings: [],
+        createdAt: now - 3600000 * 5, completedAt: null
+      };
+
+      // 3) Ongoing 1 Single Group + Playoffs
+      const t3Ids = pIds.slice(0, 5);
+      const t3Teams = demoPlayers.slice(0, 5).map(p => ({ id: p.id, name: p.name, playerIds: [p.id] }));
+      const t3Matches = generateGroupsMatches(t3Ids, 1).matches;
+      const t3 = {
+        id: 'trn_demo_3', name: 'Mario Kart Poule Unique', gameId: 'gam_mk8', format: 'groups_playoffs',
+        teamSize: 1, status: 'ongoing', bestOf: 'BO1', thirdPlaceMatch: true, allowDraws: false,
+        groupCount: 1, playoffQualifiers: 4, playoffsStarted: false,
+        participants: t3Ids, teams: t3Teams, matches: t3Matches, standings: [],
+        createdAt: now - 3600000 * 2, completedAt: null
+      };
+
+      for (const g of demoGames) await saveDoc('games', g);
+      for (const p of demoPlayers) await saveDoc('players', p);
+      await saveDoc('tournaments', t1);
+      await saveDoc('tournaments', t2);
+      await saveDoc('tournaments', t3);
+
+      showToast('Données démo chargées (1v1, 2v2 & Poule Unique) !');
+      render();
+    }
+
+    // Expose to window
+    Object.assign(window, {
+      navigate, toggleMobileMenu, openModal, closeModal,
+      openPlayerModal, openGameModal, openTournamentWizard, openScoreModal, openSettingsModal,
+      selectPicker, handleLocalImageUpload, onWizardTeamSizeChange, updateWizardOptions,
+      wizAddSolo, wizRemoveSolo, shuffleWizardEntries, wizToggleDraftMember, confirmDraftTeam,
+      wizRemoveTeam, generateRandomTeams, quickCreatePlayerInWizard, quickCreateGameInWizard,
+      stepScore, submitMatchScore, advanceSwissRound, startGroupsPlayoffs, forceCompleteTournament,
+      confirmDelete, executeDelete, loadDemoData, exportDataJson, importDataJson, resetAllData,
+      state, render
+    });
+
+    window.onload = () => initFirebase();
+  </script>
+</body>
+</html>
