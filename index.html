@@ -305,7 +305,14 @@
           if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
             await signInWithCustomToken(auth, __initial_auth_token);
           } else {
-            await signInAnonymously(auth);
+            await new Promise((resolve) => {
+              const unsub = auth.onAuthStateChanged((user) => {
+                if (user && !user.isAnonymous) {
+                  if (unsub) unsub();
+                  resolve(user);
+                }
+              });
+            });
           }
 
           onAuthStateChanged(auth, (user) => {
