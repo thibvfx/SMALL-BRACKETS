@@ -772,6 +772,7 @@
         winMethods: {},
         favoriteWinMethod: null,
         customStatsTotals: {},
+        customStatsByGame: {},
         bestRank: null,
         placements: { '1': 0, '2': 0, '3': 0, '4': 0, 'other': 0 },
         gamesPlayedIds: new Set(),
@@ -818,11 +819,29 @@
 
           const myCustom = isP1 ? (details.stats1 || {}) : (details.stats2 || {});
           cfg.customStats.forEach(cs => {
-            if (cs.type === 'number' && myCustom[cs.key] !== undefined && myCustom[cs.key] !== '') {
-              const num = Number(myCustom[cs.key]);
+            const rawVal = myCustom[cs.key];
+            if (rawVal === undefined || rawVal === '') return;
+
+            if (!stats.customStatsByGame[t.gameId]) {
+              stats.customStatsByGame[t.gameId] = { numbers: {}, texts: {} };
+            }
+            const gBucket = stats.customStatsByGame[t.gameId];
+
+            if (cs.type === 'number') {
+              const num = Number(rawVal);
               if (!Number.isNaN(num)) {
                 if (!stats.customStatsTotals[cs.label]) stats.customStatsTotals[cs.label] = 0;
                 stats.customStatsTotals[cs.label] += num;
+
+                if (!gBucket.numbers[cs.label]) gBucket.numbers[cs.label] = { total: 0, count: 0 };
+                gBucket.numbers[cs.label].total += num;
+                gBucket.numbers[cs.label].count += 1;
+              }
+            } else {
+              const txt = String(rawVal).trim();
+              if (txt) {
+                if (!gBucket.texts[cs.label]) gBucket.texts[cs.label] = {};
+                gBucket.texts[cs.label][txt] = (gBucket.texts[cs.label][txt] || 0) + 1;
               }
             }
           });
@@ -2608,7 +2627,41 @@
       const stats = computePlayerStats(id, state.playerProfileGameFilter, state.playerProfileModeFilter);
       const playedGames = Array.from(globalStats.gamesPlayedIds).map(gid => getGame(gid)).filter(Boolean);
       const maxPlace = Math.max(1, stats.placements['1'], stats.placements['2'], stats.placements['3'], stats.placements['4'], stats.placements['other']);
-      const customEntries = Object.entries(stats.customStatsTotals);
+
+      // Statistiques personnalisées séparées par jeu
+      const customStatsByGameList = Object.entries(stats.customStatsByGame)
+        .map(([gid, bucket]) => ({
+          gameId: gid,
+          game: getGame(gid),
+          numbers: Object.entries(bucket.numbers || {}),
+          texts: Object.entries(bucket.texts || {}).map(([label, counts]) => {
+            const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+            return { label, topValue: top ? top[0] : '—', topCount: top ? top[1] : 0 };
+          })
+        }))
+        .filter(item => item.numbers.length > 0 || item.texts.length > 0);
+
+      // Historique détaillé des matchs trié et regroupé par jeu
+      const matchesByGameMap = {};
+      stats.matchHistory.forEach(m => {
+        const gid = m.gameId || 'unknown';
+        if (!matchesByGameMap[gid]) matchesByGameMap[gid] = [];
+        matchesByGameMap[gid].push(m);
+      });
+      const matchesByGameList = Object.entries(matchesByGameMap)
+        .map(([gid, list]) => {
+          const sorted = [...list].sort((a, b) => (b.date || 0) - (a.date || 0));
+          return {
+            gameId: gid,
+            game: getGame(gid),
+            matches: sorted,
+            wins: sorted.filter(x => x.result === 'win').length,
+            losses: sorted.filter(x => x.result === 'loss').length,
+            draws: sorted.filter(x => x.result === 'draw').length,
+            latestDate: sorted[0]?.date || 0
+          };
+        })
+        .sort((a, b) => b.latestDate - a.latestDate);
 
       return `
         <div class="space-y-6">
@@ -2659,7 +2712,7 @@
             </div>
           </div>
 
-          <!-- Primary & Secondary KPIs -->
+          <!-- KPIs -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div class="surface-card rounded-2xl p-4">
               <div class="text-xs text-zinc-400 mb-1">Tournois remportés</div>
@@ -2683,16 +2736,42 @@
             </div>
           </div>
 
-          ${customEntries.length > 0 ? `
-            <div class="surface-card rounded-2xl p-5">
-              <h3 class="font-display font-bold text-white mb-3 flex items-center gap-2">
-                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i> Cumul des statistiques personnalisées
+          <!-- Statistiques personnalisées séparées par jeu -->
+          ${customStatsByGameList.length > 0 ? `
+            <div class="surface-card rounded-2xl p-5 space-y-4">
+              <h3 class="font-display font-bold text-white flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i> Statistiques personnalisées par jeu
               </h3>
-              <div class="flex flex-wrap gap-3">
-                ${customEntries.map(([label, val]) => `
-                  <div class="px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800">
-                    <div class="text-[11px] text-zinc-400">${escapeHtml(label)}</div>
-                    <div class="font-display font-bold text-lg text-sky-400">${val}</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${customStatsByGameList.map(grp => `
+                  <div class="rounded-xl bg-zinc-950/75 border border-zinc-800 p-4 space-y-3">
+                    <div onclick="${grp.game ? `navigate('game_detail', '${grp.game.id}')` : ''}" class="flex items-center justify-between gap-2 pb-2.5 border-b border-zinc-800/80 cursor-pointer group">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        ${renderGameIcon(grp.game, 'w-8 h-8 text-base')}
+                        <span class="font-display font-bold text-sm text-white group-hover:text-sky-400 truncate transition">${escapeHtml(grp.game ? grp.game.name : 'Jeu')}</span>
+                      </div>
+                      ${grp.game ? `<span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-sky-400 shrink-0">${escapeHtml(grp.game.category || 'ESPORT')}</span>` : ''}
+                    </div>
+                    <div class="flex flex-wrap gap-2.5">
+                      ${grp.numbers.map(([label, obj]) => `
+                        <div class="px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800">
+                          <div class="text-[11px] text-zinc-400">${escapeHtml(label)}</div>
+                          <div class="font-display font-bold text-lg text-sky-400 leading-tight">
+                            ${obj.total}
+                            ${obj.count > 1 ? `<span class="text-[11px] font-normal text-zinc-500 ml-1">(moy. ${(obj.total / obj.count).toFixed(1)})</span>` : ''}
+                          </div>
+                        </div>
+                      `).join('')}
+                      ${grp.texts.map(item => `
+                        <div class="px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800">
+                          <div class="text-[11px] text-zinc-400">${escapeHtml(item.label)} (favori)</div>
+                          <div class="font-display font-bold text-sm text-emerald-400 mt-0.5">
+                            ${escapeHtml(item.topValue)}
+                            <span class="text-[11px] font-normal text-zinc-500 ml-1">(${item.topCount}x)</span>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
                   </div>
                 `).join('')}
               </div>
@@ -2759,37 +2838,59 @@
             </div>
           </div>
 
-          <div class="surface-card rounded-2xl p-5">
-            <div class="flex items-center justify-between mb-4">
+          <!-- Historique détaillé des matchs trié et regroupé par jeu -->
+          <div class="surface-card rounded-2xl p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="font-display font-bold text-white flex items-center gap-2">
-                <i data-lucide="swords" class="w-4 h-4 text-emerald-400"></i> Historique détaillé des matchs
+                <i data-lucide="swords" class="w-4 h-4 text-emerald-400"></i> Historique détaillé des matchs (par jeu)
               </h3>
               <span class="text-xs text-zinc-500">Cliquez sur un match pour voir/éditer ses stats</span>
             </div>
-            ${stats.matchHistory.length === 0 ? `<p class="text-sm text-zinc-500 text-center py-6">Aucun match joué.</p>` : `
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                ${stats.matchHistory.slice(0, 16).map(m => {
-                  const badge = m.result === 'win'
-                    ? '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-xs font-bold">Victoire</span>'
-                    : m.result === 'draw'
-                    ? '<span class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 text-xs font-bold">Nul</span>'
-                    : '<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 text-xs font-bold">Défaite</span>';
-                  return `
-                    <div onclick="openScoreModal('${m.tournamentId}', '${m.matchId}')" class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 hover:border-sky-400/60 border border-zinc-800/90 cursor-pointer transition">
-                      <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                          ${badge}
-                          <span class="text-xs text-zinc-500">vs</span>
-                          <span class="font-semibold text-sm text-white truncate">${escapeHtml(m.opponentName)}</span>
-                        </div>
-                        <div class="text-[11px] text-zinc-400 mt-1 truncate">
-                          ${escapeHtml(m.tournamentName)} ${m.winMethod ? `• ⚡ ${escapeHtml(m.winMethod)}` : ''} ${m.spread > 0 ? `• Écart ${m.spread}` : ''}
-                        </div>
+
+            ${matchesByGameList.length === 0 ? `<p class="text-sm text-zinc-500 text-center py-6">Aucun match joué.</p>` : `
+              <div class="space-y-5">
+                ${matchesByGameList.map(grp => `
+                  <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800/90">
+                      <div onclick="${grp.game ? `navigate('game_detail', '${grp.game.id}')` : ''}" class="flex items-center gap-2.5 cursor-pointer group">
+                        ${renderGameIcon(grp.game, 'w-8 h-8 text-base')}
+                        <span class="font-display font-bold text-white group-hover:text-sky-400 transition">${escapeHtml(grp.game ? grp.game.name : 'Jeu inconnu')}</span>
+                        ${grp.game ? `<span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400">${escapeHtml(grp.game.category || 'ESPORT')}</span>` : ''}
                       </div>
-                      <span class="font-display font-bold text-sm text-white bg-zinc-900 border border-zinc-800 px-2.5 py-0.5 rounded-lg shrink-0">${m.myScore} - ${m.oppScore}</span>
+                      <div class="flex items-center gap-2 text-xs">
+                        <span class="text-zinc-400">${grp.matches.length} match${grp.matches.length > 1 ? 's' : ''}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 font-semibold">
+                          <span class="text-emerald-400">${grp.wins}V</span> - <span class="text-rose-400">${grp.losses}D</span>${grp.draws > 0 ? ` - <span class="text-zinc-400">${grp.draws}N</span>` : ''}
+                        </span>
+                      </div>
                     </div>
-                  `;
-                }).join('')}
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      ${grp.matches.map(m => {
+                        const badge = m.result === 'win'
+                          ? '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-xs font-bold">Victoire</span>'
+                          : m.result === 'draw'
+                          ? '<span class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 text-xs font-bold">Nul</span>'
+                          : '<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 text-xs font-bold">Défaite</span>';
+                        return `
+                          <div onclick="openScoreModal('${m.tournamentId}', '${m.matchId}')" class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 hover:border-sky-400/60 border border-zinc-800/90 cursor-pointer transition">
+                            <div class="min-w-0">
+                              <div class="flex items-center gap-2">
+                                ${badge}
+                                <span class="text-xs text-zinc-500">vs</span>
+                                <span class="font-semibold text-sm text-white truncate">${escapeHtml(m.opponentName)}</span>
+                              </div>
+                              <div class="text-[11px] text-zinc-400 mt-1 truncate">
+                                ${escapeHtml(m.tournamentName)} ${m.winMethod ? `• ⚡ ${escapeHtml(m.winMethod)}` : ''} ${m.spread > 0 ? `• Écart ${m.spread}` : ''}
+                              </div>
+                            </div>
+                            <span class="font-display font-bold text-sm text-white bg-zinc-900 border border-zinc-800 px-2.5 py-0.5 rounded-lg shrink-0">${m.myScore} - ${m.oppScore}</span>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `).join('')}
               </div>
             `}
           </div>
