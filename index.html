@@ -2,26 +2,24 @@
 <html lang="fr" class="dark">
 <head>
   <script>
-  window.__app_id = "small-brackets";
-  window.__firebase_config = JSON.stringify({
-    apiKey: "AIzaSyAMMt7s9_DWTVaWBke5PruiHu-5c7Tocu0",
-    authDomain: "small-brackets.firebaseapp.com",
-    projectId: "small-brackets",
-    storageBucket: "small-brackets.firebasestorage.app",
-    messagingSenderId: "929864550889",
-    appId: "1:929864550889:web:8d1981c1bdcaf9f97c6378",
-    measurementId: "G-S1D59QBEPG"
-  });
-</script> 
-  
+    window.__app_id = "small-brackets";
+    window.__firebase_config = JSON.stringify({
+      apiKey: "AIzaSyAMMt7s9_DWTVaWBke5PruiHu-5c7Tocu0",
+      authDomain: "small-brackets.firebaseapp.com",
+      projectId: "small-brackets",
+      storageBucket: "small-brackets.firebasestorage.app",
+      messagingSenderId: "929864550889",
+      appId: "1:929864550889:web:8d1981c1bdcaf9f97c6378",
+      measurementId: "G-S1D59QBEPG"
+    });
+  </script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SMALL BRACKETS — Tournois, Équipes, Profils & Jeux</title>
-  <!-- Google Fonts: Inter & Space Grotesk -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -43,7 +41,6 @@
       }
     };
   </script>
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     body {
@@ -55,7 +52,6 @@
     .font-display {
       font-family: 'Space Grotesk', sans-serif;
     }
-    /* Custom Scrollbar - Neutral Dark */
     ::-webkit-scrollbar {
       width: 7px;
       height: 7px;
@@ -70,12 +66,10 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #3f3f46;
     }
-    /* Surface Card */
     .surface-card {
       background: #141417;
       border: 1px solid #27272a;
     }
-    /* Vertical Portrait Card */
     .portrait-card {
       position: relative;
       overflow: hidden;
@@ -93,7 +87,6 @@
     .portrait-card:hover .portrait-bg {
       transform: scale(1.07);
     }
-    /* Bracket Layout & Sky Blue Connectors */
     .bracket-scroll {
       overflow-x: auto;
       padding-bottom: 16px;
@@ -102,7 +95,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-around;
-      min-width: 245px;
+      min-width: 255px;
       position: relative;
     }
     .bracket-match-wrapper {
@@ -132,17 +125,16 @@
 <body class="min-h-screen flex flex-col md:flex-row selection:bg-sky-400/25 selection:text-sky-200">
 
   <!-- Écran de connexion privé SMALL BRACKETS -->
-<div id="sb-auth-overlay" style="position:fixed;inset:0;z-index:99999;background:#09090b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#f4f4f5;padding:16px;">
-  <form id="sb-auth-form" style="background:#141417;border:1px solid #27272a;padding:32px;border-radius:16px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
-    <h2 style="margin:0 0 6px;font-size:22px;color:#38bdf8;letter-spacing:1px;">SMALL BRACKETS</h2>
-    <p style="margin:0 0 20px;font-size:13px;color:#a1a1aa;">Accès privé — connectez-vous pour accéder aux tournois.</p>
-    <input id="sb-email" type="email" placeholder="Adresse e-mail" required style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:12px;border-radius:8px;border:1px solid #27272a;background:#09090b;color:#fff;" />
-    <input id="sb-password" type="password" placeholder="Mot de passe" required style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:16px;border-radius:8px;border:1px solid #27272a;background:#09090b;color:#fff;" />
-    <button type="submit" style="width:100%;padding:12px;border:none;border-radius:8px;background:#38bdf8;color:#09090b;font-weight:700;cursor:pointer;">Se connecter</button>
-    <p id="sb-auth-error" style="margin:12px 0 0;font-size:13px;color:#f87171;display:none;"></p>
-  </form>
-</div>
-
+  <div id="sb-auth-overlay" style="position:fixed;inset:0;z-index:99999;background:#09090b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#f4f4f5;padding:16px;">
+    <form id="sb-auth-form" style="background:#141417;border:1px solid #27272a;padding:32px;border-radius:16px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+      <h2 style="margin:0 0 6px;font-size:22px;color:#38bdf8;letter-spacing:1px;">SMALL BRACKETS</h2>
+      <p style="margin:0 0 20px;font-size:13px;color:#a1a1aa;">Accès privé — connectez-vous pour accéder aux tournois.</p>
+      <input id="sb-email" type="email" placeholder="Adresse e-mail" required style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:12px;border-radius:8px;border:1px solid #27272a;background:#09090b;color:#fff;" />
+      <input id="sb-password" type="password" placeholder="Mot de passe" required style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:16px;border-radius:8px;border:1px solid #27272a;background:#09090b;color:#fff;" />
+      <button type="submit" style="width:100%;padding:12px;border:none;border-radius:8px;background:#38bdf8;color:#09090b;font-weight:700;cursor:pointer;">Se connecter</button>
+      <p id="sb-auth-error" style="margin:12px 0 0;font-size:13px;color:#f87171;display:none;"></p>
+    </form>
+  </div>
 
   <!-- MOBILE HEADER -->
   <header class="md:hidden flex items-center justify-between px-4 py-3 bg-[#111113] border-b border-zinc-800 sticky top-0 z-40">
@@ -168,7 +160,6 @@
   <!-- SIDEBAR NAVIGATION -->
   <aside id="sidebar" class="fixed md:sticky top-0 left-0 h-screen w-64 bg-[#111113] border-r border-zinc-800/90 flex flex-col justify-between z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-200 shrink-0">
     <div class="p-5">
-      <!-- Brand -->
       <div class="flex items-center gap-3 mb-7 cursor-pointer group" onclick="navigate('dashboard')">
         <div class="w-10 h-10 rounded-xl bg-sky-400/15 border border-sky-400/40 flex items-center justify-center shadow-lg shadow-sky-500/10 group-hover:scale-105 transition">
           <i data-lucide="trophy" class="w-5 h-5 text-sky-400"></i>
@@ -179,13 +170,11 @@
         </div>
       </div>
 
-      <!-- Quick CTA -->
       <button onclick="openTournamentWizard()" class="w-full mb-6 py-2.5 px-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-sky-500/15 transition active:scale-[0.98]">
         <i data-lucide="plus-circle" class="w-4 h-4"></i>
         Nouveau Tournoi
       </button>
 
-      <!-- Main Nav -->
       <nav class="space-y-1.5" id="sidebar-nav">
         <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
           <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
@@ -209,7 +198,6 @@
       </nav>
     </div>
 
-    <!-- Bottom Sidebar: Sync status & Settings -->
     <div class="p-4 border-t border-zinc-800/90 space-y-2">
       <div id="sync-status" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800/80 text-xs text-zinc-400">
         <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="sync-dot"></span>
@@ -218,6 +206,10 @@
       <button onclick="openSettingsModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-900 transition">
         <i data-lucide="settings" class="w-4 h-4"></i>
         Paramètres & Données
+      </button>
+      <button onclick="logoutFirebase()" class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition">
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+        Déconnexion
       </button>
     </div>
   </aside>
@@ -235,46 +227,110 @@
   <!-- MODAL CONTAINER -->
   <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
     <div id="modal-box" class="bg-[#18181b] border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-2xl my-8 overflow-hidden animate-fade">
-      <!-- Dynamic modal content -->
     </div>
   </div>
 
   <!-- TOAST NOTIFICATIONS -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- FIREBASE & APPLICATION SCRIPT -->
+  <!-- UNIFIED FIREBASE & APPLICATION SCRIPT -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
-    // 1. GLOBAL STATE & FIREBASE SETUP
+    // 1. GLOBAL STATE, CATEGORIES, NATIONALITIES & PRESETS
     // =========================================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'small-brackets-app';
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'small-brackets';
     let db = null;
     let auth = null;
     let currentUser = null;
     let useFirestore = false;
+    let unsubscribes = [];
+
+    const CORE_CATEGORIES = ['ESPORT', 'SPORT', 'JEUX DE SOCIÉTÉ'];
+
+    const CATEGORY_META = {
+      'ESPORT': { emoji: '🎮', color: '#38bdf8', desc: 'Jeux vidéo compétitifs, Versus, FPS, MOBA, Course' },
+      'SPORT': { emoji: '🏅', color: '#34d399', desc: 'Sports physiques, raquettes, ballon, athlétisme' },
+      'JEUX DE SOCIÉTÉ': { emoji: '🎲', color: '#fbbf24', desc: 'Plateau, cartes, stratégie, adresse & réflexion' }
+    };
+
+    const NATIONALITIES = [
+      { flag: '', label: 'Aucun' },
+      { flag: '🇫🇷', label: 'France' },
+      { flag: '🇧🇪', label: 'Belgique' },
+      { flag: '🇨🇭', label: 'Suisse' },
+      { flag: '🇨🇦', label: 'Canada' },
+      { flag: '🇺🇸', label: 'États-Unis' },
+      { flag: '🇬🇧', label: 'Royaume-Uni' },
+      { flag: '🇪🇸', label: 'Espagne' },
+      { flag: '🇮🇹', label: 'Italie' },
+      { flag: '🇩🇪', label: 'Allemagne' },
+      { flag: '🇵🇹', label: 'Portugal' },
+      { flag: '🇳🇱', label: 'Pays-Bas' },
+      { flag: '🇵🇱', label: 'Pologne' },
+      { flag: '🇲🇦', label: 'Maroc' },
+      { flag: '🇩🇿', label: 'Algérie' },
+      { flag: '🇹🇳', label: 'Tunisie' },
+      { flag: '🇯🇵', label: 'Japon' },
+      { flag: '🇰🇷', label: 'Corée du Sud' },
+      { flag: '🇧🇷', label: 'Brésil' },
+      { flag: '🇦🇷', label: 'Argentine' },
+      { flag: '🇸🇪', label: 'Suède' },
+      { flag: '🌍', label: 'Monde' }
+    ];
+
+    const GAME_STAT_PRESETS = {
+      esport: {
+        label: 'Esport / Combat',
+        scoreUnit: 'Manches',
+        winMethods: ['Score / Manches', 'KO / Sweep', 'Temps écoulé', 'Clutch / OverTime', 'Forfait'],
+        customStats: [
+          { key: 'kos', label: 'KOs / Kills', type: 'number' },
+          { key: 'perso', label: 'Personnage / Pick', type: 'text' }
+        ]
+      },
+      sport: {
+        label: 'Sport / Ballon / Raquette',
+        scoreUnit: 'Buts / Points',
+        winMethods: ['Temps réglementaire', 'Prolongation', 'Tirs au but / Tie-break', 'KO / Soumission', 'Forfait'],
+        customStats: [
+          { key: 'tirs', label: 'Tirs / Coups gagnants', type: 'number' },
+          { key: 'fautes', label: 'Fautes / Erreurs', type: 'number' }
+        ]
+      },
+      board: {
+        label: 'Jeu de société / Stratégie',
+        scoreUnit: 'Points',
+        winMethods: ['Points', 'Échec et mat', 'Objectif secret', 'Domination', 'Abandon'],
+        customStats: [
+          { key: 'bonus', label: 'Points bonus', type: 'number' },
+          { key: 'tours', label: 'Tours / Manches jouées', type: 'number' }
+        ]
+      }
+    };
 
     const state = {
       players: [],
       games: [],
       tournaments: [],
+      customCategories: [],
       route: 'dashboard',
       routeId: null,
-      playerFilter: { search: '', gameId: 'all', sort: 'titles' },
+      tournamentDetailTab: 'bracket', // 'bracket' | 'stats'
+      playerFilter: { search: '', gameId: 'all', nationality: 'all', sort: 'titles' },
       playerProfileGameFilter: 'all',
-      playerProfileModeFilter: 'all', // 'all' | 'solo' | 'team'
+      playerProfileModeFilter: 'all',
       gameFilter: { search: '', category: 'all', sort: 'tournaments' },
       gameDetailFilter: { status: 'all', format: 'all' },
-      tournamentFilter: { search: '', gameId: 'all', format: 'all', status: 'all' },
+      tournamentFilter: { search: '', gameId: 'all', format: 'all', status: 'all' }
     };
 
-    const GAME_CATEGORIES = ['Combat', 'FPS', 'Sport', 'Course', 'Stratégie', 'Party', 'Cartes', 'MOBA', 'Autre'];
     const ACCENT_COLORS = ['#38bdf8', '#60a5fa', '#22d3ee', '#34d399', '#fbbf24', '#fb923c', '#f43f5e', '#a1a1aa'];
     const AVATAR_EMOJIS = ['🎮', '🦊', '🐉', '⚡', '🔥', '👑', '👾', '🤖', '🦁', '🦅', '🐺', '💀', '🎯', '🚀', '⚔️', '💎'];
-    const GAME_EMOJIS = ['🥊', '⚽', '🏎️', '🔫', '♟️', '🃏', '🎉', '⚔️', '🏀', '🎾', '🕹️', '🏆'];
+    const GAME_EMOJIS = ['🥊', '⚽', '🏎️', '🔫', '♟️', '🃏', '🎉', '⚔️', '🏀', '🎾', '🎲', '🏆', '🏓', '🎯'];
 
     const FORMAT_LABELS = {
       single_elim: 'Élimination Directe',
@@ -292,42 +348,95 @@
       groups_playoffs: 'Poules + Playoffs'
     };
 
+    function getAllCategories() {
+      const set = new Set(CORE_CATEGORIES);
+      (state.customCategories || []).forEach(c => {
+        if (c && c.trim()) set.add(c.trim());
+      });
+      (state.games || []).forEach(g => {
+        if (g.category && g.category.trim()) set.add(g.category.trim());
+      });
+      return Array.from(set);
+    }
+
+    function getCategoryMeta(cat) {
+      if (CATEGORY_META[cat]) return CATEGORY_META[cat];
+      return { emoji: '🏷️', color: '#38bdf8', desc: 'Catégorie personnalisée' };
+    }
+
+    function getGameMatchConfig(game) {
+      const fallback = {
+        scoreUnit: 'Points',
+        winMethods: ['Score', 'Prolongation', 'Forfait'],
+        customStats: []
+      };
+      if (!game || !game.matchConfig) return fallback;
+      return {
+        scoreUnit: game.matchConfig.scoreUnit || 'Points',
+        winMethods: Array.isArray(game.matchConfig.winMethods) && game.matchConfig.winMethods.length > 0
+          ? game.matchConfig.winMethods
+          : fallback.winMethods,
+        customStats: Array.isArray(game.matchConfig.customStats) ? game.matchConfig.customStats : []
+      };
+    }
+
+    function getMatchSpread(m) {
+      if (!m || m.status !== 'completed') return 0;
+      return Math.abs(Number(m.score1 || 0) - Number(m.score2 || 0));
+    }
+
+    // =========================================================================
+    // 2. UNIFIED FIREBASE AUTH + FIRESTORE SYNC
+    // =========================================================================
     async function initFirebase() {
       const dot = document.getElementById('sync-dot');
       const txt = document.getElementById('sync-text');
+      const overlay = document.getElementById('sb-auth-overlay');
+      const form = document.getElementById('sb-auth-form');
+      const errBox = document.getElementById('sb-auth-error');
+
       try {
         if (typeof __firebase_config !== 'undefined' && __firebase_config) {
           const firebaseConfig = JSON.parse(__firebase_config);
-          const app = initializeApp(firebaseConfig);
+          const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
           db = getFirestore(app);
           auth = getAuth(app);
 
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await new Promise((resolve) => {
-              const unsub = auth.onAuthStateChanged((user) => {
-                if (user && !user.isAnonymous) {
-                  if (unsub) unsub();
-                  resolve(user);
-                }
-              });
-            });
-          }
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errBox.style.display = 'none';
+            const email = document.getElementById('sb-email').value.trim();
+            const password = document.getElementById('sb-password').value;
+            try {
+              await signInWithEmailAndPassword(auth, email, password);
+            } catch (err) {
+              console.error('Login error:', err);
+              errBox.textContent = 'Identifiants incorrects ou accès refusé.';
+              errBox.style.display = 'block';
+            }
+          });
 
           onAuthStateChanged(auth, (user) => {
             currentUser = user;
-            if (user) {
+            if (user && !user.isAnonymous) {
+              overlay.style.display = 'none';
               useFirestore = true;
               dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
               txt.textContent = 'Synchronisé (Cloud)';
               subscribeCollections();
+            } else {
+              overlay.style.display = 'flex';
+              useFirestore = false;
+              clearSubscriptions();
+              dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+              txt.textContent = 'En attente de connexion';
             }
           });
         } else {
+          overlay.style.display = 'none';
           useFirestore = false;
           dot.className = 'w-2 h-2 rounded-full bg-sky-400';
-          txt.textContent = 'Mode Session Locale';
+          txt.textContent = 'Mode Local';
           render();
         }
       } catch (err) {
@@ -339,7 +448,20 @@
       }
     }
 
+    function clearSubscriptions() {
+      unsubscribes.forEach(fn => { try { fn(); } catch {} });
+      unsubscribes = [];
+    }
+
+    async function logoutFirebase() {
+      if (auth) {
+        await signOut(auth);
+        showToast('Déconnecté.', 'info');
+      }
+    }
+
     function subscribeCollections() {
+      clearSubscriptions();
       if (!currentUser || !db) return;
       const cols = [
         { name: 'players', key: 'players' },
@@ -348,7 +470,7 @@
       ];
       cols.forEach(({ name, key }) => {
         const colRef = collection(db, 'artifacts', appId, 'public', 'data', name);
-        onSnapshot(
+        const unsub = onSnapshot(
           colRef,
           (snapshot) => {
             state[key] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -357,10 +479,55 @@
           },
           (error) => {
             console.error(`Firestore error on ${name}:`, error);
-            showToast(`Erreur de synchronisation (${name})`, 'error');
+            showToast(`Erreur sync (${name})`, 'error');
           }
         );
+        unsubscribes.push(unsub);
       });
+
+      // Subscribe custom categories settings doc
+      const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global');
+      const unsubSettings = onSnapshot(
+        settingsRef,
+        (snap) => {
+          if (snap.exists() && Array.isArray(snap.data().customCategories)) {
+            state.customCategories = snap.data().customCategories;
+            render();
+          }
+        },
+        (error) => console.warn('Settings sync info:', error)
+      );
+      unsubscribes.push(unsubSettings);
+    }
+
+    async function saveCustomCategory(catName) {
+      const clean = (catName || '').trim().toUpperCase();
+      if (!clean) return null;
+      if (!CORE_CATEGORIES.includes(clean) && !state.customCategories.includes(clean)) {
+        state.customCategories.push(clean);
+        if (useFirestore && currentUser && db) {
+          try {
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global');
+            await setDoc(ref, { customCategories: state.customCategories }, { merge: true });
+          } catch (err) {
+            console.error('Save category error:', err);
+          }
+        }
+      }
+      return clean;
+    }
+
+    async function removeCustomCategory(catName) {
+      state.customCategories = state.customCategories.filter(c => c !== catName);
+      if (useFirestore && currentUser && db) {
+        try {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global');
+          await setDoc(ref, { customCategories: state.customCategories }, { merge: true });
+        } catch (err) {
+          console.error('Remove category error:', err);
+        }
+      }
+      render();
     }
 
     async function saveDoc(colName, item) {
@@ -397,7 +564,7 @@
     }
 
     // =========================================================================
-    // 2. UTILITIES & IMAGE COMPRESSION
+    // 3. UTILITIES & UI HELPERS
     // =========================================================================
     function generateId(prefix = 'id') {
       return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -418,19 +585,10 @@
       return new Date(ts).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
-    function getPlayer(id) {
-      return state.players.find(p => p.id === id) || null;
-    }
+    function getPlayer(id) { return state.players.find(p => p.id === id) || null; }
+    function getGame(id) { return state.games.find(g => g.id === id) || null; }
+    function getTournament(id) { return state.tournaments.find(t => t.id === id) || null; }
 
-    function getGame(id) {
-      return state.games.find(g => g.id === id) || null;
-    }
-
-    function getTournament(id) {
-      return state.tournaments.find(t => t.id === id) || null;
-    }
-
-    // Compress local image file to lightweight base64 JPEG (max 480px) for Firestore
     function handleLocalImageUpload(event, targetInputId, previewId) {
       const file = event.target.files[0];
       if (!file) return;
@@ -439,23 +597,17 @@
         const img = new Image();
         img.onload = () => {
           const maxDim = 480;
-          let w = img.width;
-          let h = img.height;
+          let w = img.width, h = img.height;
           if (w > h && w > maxDim) { h = Math.round(h * (maxDim / w)); w = maxDim; }
           else if (h > maxDim) { w = Math.round(w * (maxDim / h)); h = maxDim; }
           const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
           const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
           const inp = document.getElementById(targetInputId);
           if (inp) inp.value = dataUrl;
           const prev = document.getElementById(previewId);
-          if (prev) {
-            prev.src = dataUrl;
-            prev.classList.remove('hidden');
-          }
+          if (prev) { prev.src = dataUrl; prev.classList.remove('hidden'); }
           showToast('Image importée et optimisée !');
         };
         img.src = e.target.result;
@@ -463,7 +615,6 @@
       reader.readAsDataURL(file);
     }
 
-    // Normalized tournament entries (works seamlessly for 1v1 AND 2v2/3v3/NvN)
     function getTournamentEntries(t) {
       if (t.teams && t.teams.length > 0) return t.teams;
       return (t.participants || []).map(pid => {
@@ -474,13 +625,24 @@
 
     function getEntry(t, entryId) {
       if (!entryId || entryId === 'BYE') return null;
-      const entries = getTournamentEntries(t);
-      return entries.find(e => e.id === entryId) || null;
+      return getTournamentEntries(t).find(e => e.id === entryId) || null;
     }
 
     function getTeamSizeLabel(teamSize) {
       const s = Number(teamSize || 1);
       return `${s}v${s}`;
+    }
+
+    function renderFlag(player, extraClass = '') {
+      if (!player || !player.nationality) return '';
+      return `<span class="inline-block leading-none select-none ${extraClass}" title="Nationalité">${escapeHtml(player.nationality)}</span>`;
+    }
+
+    function renderEntryFlags(entry) {
+      if (!entry) return '';
+      const flags = [...new Set((entry.playerIds || []).map(pid => getPlayer(pid)?.nationality).filter(Boolean))];
+      if (flags.length === 0) return '';
+      return `<span class="inline-flex items-center gap-0.5 text-xs leading-none shrink-0">${flags.slice(0, 3).map(f => escapeHtml(f)).join('')}</span>`;
     }
 
     function renderAvatar(player, sizeClass = 'w-10 h-10 text-lg') {
@@ -558,13 +720,8 @@
       const sb = document.getElementById('sidebar');
       const ov = document.getElementById('mobile-overlay');
       const isOpen = !sb.classList.contains('-translate-x-full');
-      if (isOpen) {
-        sb.classList.add('-translate-x-full');
-        ov.classList.add('hidden');
-      } else {
-        sb.classList.remove('-translate-x-full');
-        ov.classList.remove('hidden');
-      }
+      sb.classList.toggle('-translate-x-full', isOpen);
+      ov.classList.toggle('hidden', isOpen);
     }
 
     function updateSidebarBadges() {
@@ -583,6 +740,9 @@
         state.playerProfileGameFilter = 'all';
         state.playerProfileModeFilter = 'all';
       }
+      if (route === 'tournament_detail') {
+        state.tournamentDetailTab = 'bracket';
+      }
       const sb = document.getElementById('sidebar');
       if (window.innerWidth < 768 && !sb.classList.contains('-translate-x-full')) {
         toggleMobileMenu();
@@ -592,7 +752,7 @@
     }
 
     // =========================================================================
-    // 3. STATISTICS ENGINE (SUPPORTS SOLO & TEAM TOURNAMENTS)
+    // 4. ADVANCED STATISTICS ENGINE (PLAYERS, TOURNAMENTS, GAMES, MATCHES)
     // =========================================================================
     function computePlayerStats(playerId, gameIdFilter = 'all', modeFilter = 'all') {
       const stats = {
@@ -603,6 +763,15 @@
         losses: 0,
         draws: 0,
         winRate: 0,
+        pointsFor: 0,
+        pointsAgainst: 0,
+        pointDiff: 0,
+        avgWinSpread: 0,
+        maxWinSpread: 0,
+        mvpCount: 0,
+        winMethods: {},
+        favoriteWinMethod: null,
+        customStatsTotals: {},
         bestRank: null,
         placements: { '1': 0, '2': 0, '3': 0, '4': 0, 'other': 0 },
         gamesPlayedIds: new Set(),
@@ -610,6 +779,7 @@
         matchHistory: []
       };
 
+      let totalWinSpread = 0;
       const sortedTournaments = [...state.tournaments].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
       for (const t of sortedTournaments) {
@@ -618,13 +788,14 @@
         if (!myEntry) continue;
 
         stats.gamesPlayedIds.add(t.gameId);
-
         const isTeam = Number(t.teamSize || 1) > 1;
         if (gameIdFilter !== 'all' && t.gameId !== gameIdFilter) continue;
         if (modeFilter === 'solo' && isTeam) continue;
         if (modeFilter === 'team' && !isTeam) continue;
 
         stats.tournamentsPlayed++;
+        const game = getGame(t.gameId);
+        const cfg = getGameMatchConfig(game);
 
         let tWins = 0, tLosses = 0, tDraws = 0;
         for (const m of (t.matches || [])) {
@@ -635,20 +806,44 @@
           const isP1 = m.p1Id === myEntry.id;
           const oppEntryId = isP1 ? m.p2Id : m.p1Id;
           const oppEntry = getEntry(t, oppEntryId);
-          const myScore = isP1 ? m.score1 : m.score2;
-          const oppScore = isP1 ? m.score2 : m.score1;
+          const myScore = Number(isP1 ? m.score1 : m.score2) || 0;
+          const oppScore = Number(isP1 ? m.score2 : m.score1) || 0;
+          const spread = Math.abs(myScore - oppScore);
+          const details = m.details || {};
+
+          stats.pointsFor += myScore;
+          stats.pointsAgainst += oppScore;
+
+          if (details.mvpPlayerId === playerId) stats.mvpCount++;
+
+          const myCustom = isP1 ? (details.stats1 || {}) : (details.stats2 || {});
+          cfg.customStats.forEach(cs => {
+            if (cs.type === 'number' && myCustom[cs.key] !== undefined && myCustom[cs.key] !== '') {
+              const num = Number(myCustom[cs.key]);
+              if (!Number.isNaN(num)) {
+                if (!stats.customStatsTotals[cs.label]) stats.customStatsTotals[cs.label] = 0;
+                stats.customStatsTotals[cs.label] += num;
+              }
+            }
+          });
 
           let res = 'loss';
           if (m.winnerId === 'DRAW') {
             res = 'draw'; tDraws++; stats.draws++;
           } else if (m.winnerId === myEntry.id) {
             res = 'win'; tWins++; stats.wins++;
+            totalWinSpread += spread;
+            if (spread > stats.maxWinSpread) stats.maxWinSpread = spread;
+            if (details.winMethod) {
+              stats.winMethods[details.winMethod] = (stats.winMethods[details.winMethod] || 0) + 1;
+            }
           } else {
             res = 'loss'; tLosses++; stats.losses++;
           }
 
           stats.matchHistory.push({
             tournamentId: t.id,
+            matchId: m.id,
             tournamentName: t.name,
             gameId: t.gameId,
             teamSize: t.teamSize || 1,
@@ -657,8 +852,11 @@
             opponentPlayerId: !isTeam && oppEntry ? oppEntry.playerIds[0] : null,
             myScore,
             oppScore,
+            spread,
+            winMethod: details.winMethod || '',
+            notes: details.notes || '',
             result: res,
-            date: t.completedAt || t.createdAt
+            date: details.playedAt || t.completedAt || t.createdAt
           });
         }
 
@@ -690,7 +888,186 @@
 
       const totalDecided = stats.wins + stats.losses + stats.draws;
       stats.winRate = totalDecided > 0 ? Math.round((stats.wins / totalDecided) * 100) : 0;
+      stats.pointDiff = stats.pointsFor - stats.pointsAgainst;
+      stats.avgWinSpread = stats.wins > 0 ? Number((totalWinSpread / stats.wins).toFixed(1)) : 0;
+
+      const sortedMethods = Object.entries(stats.winMethods).sort((a, b) => b[1] - a[1]);
+      if (sortedMethods.length > 0) stats.favoriteWinMethod = sortedMethods[0][0];
+
       return stats;
+    }
+
+    function computeTournamentStats(t) {
+      const game = getGame(t.gameId);
+      const cfg = getGameMatchConfig(game);
+      const playable = (t.matches || []).filter(m => m.status !== 'bye');
+      const completed = playable.filter(m => m.status === 'completed');
+
+      let totalScore = 0;
+      let totalSpread = 0;
+      let biggestBlowout = null;
+      let closestMatch = null;
+      let highestScoringMatch = null;
+      const winMethods = {};
+      const mvpCounts = {};
+      const entryPerf = {};
+      const customStatsAgg = {}; // key -> { label, byEntry: { entryId: total } }
+
+      getTournamentEntries(t).forEach(e => {
+        entryPerf[e.id] = { entry: e, played: 0, wins: 0, losses: 0, draws: 0, sf: 0, sa: 0, diff: 0, winRate: 0 };
+      });
+
+      cfg.customStats.filter(cs => cs.type === 'number').forEach(cs => {
+        customStatsAgg[cs.key] = { key: cs.key, label: cs.label, total: 0, byEntry: {} };
+      });
+
+      completed.forEach(m => {
+        const s1 = Number(m.score1 || 0);
+        const s2 = Number(m.score2 || 0);
+        const sum = s1 + s2;
+        const spread = Math.abs(s1 - s2);
+        const details = m.details || {};
+
+        totalScore += sum;
+        totalSpread += spread;
+
+        if (!biggestBlowout || spread > biggestBlowout.spread) {
+          biggestBlowout = { match: m, spread, s1, s2 };
+        }
+        if (!closestMatch || spread < closestMatch.spread) {
+          closestMatch = { match: m, spread, s1, s2 };
+        }
+        if (!highestScoringMatch || sum > highestScoringMatch.sum) {
+          highestScoringMatch = { match: m, sum, s1, s2 };
+        }
+
+        const method = details.winMethod || (m.winnerId === 'DRAW' ? 'Égalité' : 'Standard');
+        winMethods[method] = (winMethods[method] || 0) + 1;
+
+        if (details.mvpPlayerId) {
+          mvpCounts[details.mvpPlayerId] = (mvpCounts[details.mvpPlayerId] || 0) + 1;
+        }
+
+        if (entryPerf[m.p1Id] && entryPerf[m.p2Id]) {
+          const p1 = entryPerf[m.p1Id];
+          const p2 = entryPerf[m.p2Id];
+          p1.played++; p2.played++;
+          p1.sf += s1; p1.sa += s2; p1.diff = p1.sf - p1.sa;
+          p2.sf += s2; p2.sa += s1; p2.diff = p2.sf - p2.sa;
+          if (m.winnerId === 'DRAW') { p1.draws++; p2.draws++; }
+          else if (m.winnerId === m.p1Id) { p1.wins++; p2.losses++; }
+          else if (m.winnerId === m.p2Id) { p2.wins++; p1.losses++; }
+        }
+
+        // Aggregate game-specific numeric stats
+        Object.values(customStatsAgg).forEach(agg => {
+          const v1 = Number((details.stats1 || {})[agg.key]);
+          const v2 = Number((details.stats2 || {})[agg.key]);
+          if (!Number.isNaN(v1) && (details.stats1 || {})[agg.key] !== '' && (details.stats1 || {})[agg.key] !== undefined) {
+            agg.total += v1;
+            agg.byEntry[m.p1Id] = (agg.byEntry[m.p1Id] || 0) + v1;
+          }
+          if (!Number.isNaN(v2) && (details.stats2 || {})[agg.key] !== '' && (details.stats2 || {})[agg.key] !== undefined) {
+            agg.total += v2;
+            agg.byEntry[m.p2Id] = (agg.byEntry[m.p2Id] || 0) + v2;
+          }
+        });
+      });
+
+      const perfList = Object.values(entryPerf).map(p => ({
+        ...p,
+        avgFor: p.played > 0 ? Number((p.sf / p.played).toFixed(1)) : 0,
+        avgAgainst: p.played > 0 ? Number((p.sa / p.played).toFixed(1)) : 0,
+        winRate: p.played > 0 ? Math.round((p.wins / p.played) * 100) : 0
+      }));
+
+      const playedOnly = perfList.filter(p => p.played > 0);
+      const bestAttack = [...playedOnly].sort((a, b) => b.sf - a.sf || b.avgFor - a.avgFor)[0] || null;
+      const bestDefense = [...playedOnly].sort((a, b) => a.avgAgainst - b.avgAgainst || b.played - a.played)[0] || null;
+      const bestDiff = [...playedOnly].sort((a, b) => b.diff - a.diff || b.wins - a.wins)[0] || null;
+
+      const topMvps = Object.entries(mvpCounts)
+        .map(([pid, count]) => ({ player: getPlayer(pid), count }))
+        .filter(x => x.player)
+        .sort((a, b) => b.count - a.count);
+
+      const customLeaders = Object.values(customStatsAgg).map(agg => {
+        const leaders = Object.entries(agg.byEntry)
+          .map(([eid, val]) => ({ entry: getEntry(t, eid), value: val }))
+          .filter(x => x.entry)
+          .sort((a, b) => b.value - a.value);
+        return { key: agg.key, label: agg.label, total: agg.total, leaders };
+      });
+
+      return {
+        scoreUnit: cfg.scoreUnit,
+        totalMatches: playable.length,
+        completedMatches: completed.length,
+        completionPct: playable.length > 0 ? Math.round((completed.length / playable.length) * 100) : 0,
+        totalScore,
+        avgScorePerMatch: completed.length > 0 ? Number((totalScore / completed.length).toFixed(1)) : 0,
+        avgSpread: completed.length > 0 ? Number((totalSpread / completed.length).toFixed(1)) : 0,
+        biggestBlowout,
+        closestMatch,
+        highestScoringMatch,
+        winMethods: Object.entries(winMethods).sort((a, b) => b[1] - a[1]),
+        perfList: perfList.sort((a, b) => b.wins - a.wins || b.diff - a.diff || b.sf - a.sf),
+        bestAttack,
+        bestDefense,
+        bestDiff,
+        topMvps,
+        customLeaders
+      };
+    }
+
+    function computeGameStats(gameId) {
+      const game = getGame(gameId);
+      const cfg = getGameMatchConfig(game);
+      const gTournaments = state.tournaments.filter(t => t.gameId === gameId);
+      let completedMatches = 0;
+      let totalScore = 0;
+      let totalSpread = 0;
+      let maxSpread = 0;
+      const winMethods = {};
+      const customTotals = {};
+
+      cfg.customStats.filter(cs => cs.type === 'number').forEach(cs => {
+        customTotals[cs.key] = { label: cs.label, total: 0 };
+      });
+
+      gTournaments.forEach(t => {
+        (t.matches || []).forEach(m => {
+          if (m.status !== 'completed' || m.p1Id === 'BYE' || m.p2Id === 'BYE') return;
+          completedMatches++;
+          const s1 = Number(m.score1 || 0);
+          const s2 = Number(m.score2 || 0);
+          const spread = Math.abs(s1 - s2);
+          totalScore += s1 + s2;
+          totalSpread += spread;
+          if (spread > maxSpread) maxSpread = spread;
+          const d = m.details || {};
+          if (d.winMethod) winMethods[d.winMethod] = (winMethods[d.winMethod] || 0) + 1;
+          Object.keys(customTotals).forEach(k => {
+            const v1 = Number((d.stats1 || {})[k]);
+            const v2 = Number((d.stats2 || {})[k]);
+            if (!Number.isNaN(v1)) customTotals[k].total += v1;
+            if (!Number.isNaN(v2)) customTotals[k].total += v2;
+          });
+        });
+      });
+
+      const sortedMethods = Object.entries(winMethods).sort((a, b) => b[1] - a[1]);
+      return {
+        scoreUnit: cfg.scoreUnit,
+        tournamentsCount: gTournaments.length,
+        completedMatches,
+        totalScore,
+        avgSpread: completedMatches > 0 ? Number((totalSpread / completedMatches).toFixed(1)) : 0,
+        maxSpread,
+        topWinMethod: sortedMethods[0] ? sortedMethods[0][0] : '—',
+        winMethods: sortedMethods,
+        customTotals: Object.values(customTotals)
+      };
     }
 
     function getGameLeaderboard(gameId) {
@@ -707,9 +1084,8 @@
       });
       return set.size;
     }
-
     // =========================================================================
-    // 4. TOURNAMENT ALGORITHMS (ALL 5 FORMATS + 1 GROUP + BUCHHOLZ + DOUBLE LEG)
+    // 5. TOURNAMENT ALGORITHMS & STANDINGS
     // =========================================================================
     function getSeedOrder(size) {
       let rounds = [0, 1];
@@ -742,14 +1118,11 @@
             stage: prefix === 'PO' ? 'playoff' : 'upper',
             round: r,
             matchIndex: i,
-            p1Id: null,
-            p2Id: null,
-            score1: 0,
-            score2: 0,
-            winnerId: null,
-            status: 'pending',
-            nextWinMatchId,
-            nextWinSlot,
+            p1Id: null, p2Id: null,
+            score1: 0, score2: 0,
+            winnerId: null, status: 'pending',
+            details: {},
+            nextWinMatchId, nextWinSlot,
             nextLoseMatchId: isSemi ? `${prefix}-3RD` : null,
             nextLoseSlot: isSemi ? (i === 0 ? 'p1Id' : 'p2Id') : null
           });
@@ -762,16 +1135,12 @@
           stage: 'third_place',
           round: totalRounds,
           matchIndex: 1,
-          p1Id: null,
-          p2Id: null,
-          score1: 0,
-          score2: 0,
-          winnerId: null,
-          status: 'pending',
-          nextWinMatchId: null,
-          nextWinSlot: null,
-          nextLoseMatchId: null,
-          nextLoseSlot: null
+          p1Id: null, p2Id: null,
+          score1: 0, score2: 0,
+          winnerId: null, status: 'pending',
+          details: {},
+          nextWinMatchId: null, nextWinSlot: null,
+          nextLoseMatchId: null, nextLoseSlot: null
         });
       }
 
@@ -803,8 +1172,7 @@
           const nextWinMatchId = isFinal ? 'GF-1' : `U-R${r + 1}-M${Math.floor(i / 2)}`;
           const nextWinSlot = isFinal ? 'p1Id' : (i % 2 === 0 ? 'p1Id' : 'p2Id');
 
-          let nextLoseMatchId = null;
-          let nextLoseSlot = null;
+          let nextLoseMatchId = null, nextLoseSlot = null;
           if (r === 1) {
             nextLoseMatchId = `L-R1-M${Math.floor(i / 2)}`;
             nextLoseSlot = i % 2 === 0 ? 'p1Id' : 'p2Id';
@@ -818,7 +1186,7 @@
 
           matches.push({
             id, stage: 'upper', round: r, matchIndex: i,
-            p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending',
+            p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending', details: {},
             nextWinMatchId, nextWinSlot, nextLoseMatchId, nextLoseSlot
           });
         }
@@ -832,22 +1200,21 @@
 
         for (let i = 0; i < count; i++) {
           const id = `L-R${lr}-M${i}`;
-          let nextWinMatchId = null;
-          let nextWinSlot = null;
+          let nextWinMatchId = null, nextWinSlot = null;
           if (isLast) { nextWinMatchId = 'GF-1'; nextWinSlot = 'p2Id'; }
           else if (isOdd) { nextWinMatchId = `L-R${lr + 1}-M${i}`; nextWinSlot = 'p1Id'; }
           else { nextWinMatchId = `L-R${lr + 1}-M${Math.floor(i / 2)}`; nextWinSlot = i % 2 === 0 ? 'p1Id' : 'p2Id'; }
 
           matches.push({
             id, stage: 'lower', round: lr, matchIndex: i,
-            p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending',
+            p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending', details: {},
             nextWinMatchId, nextWinSlot, nextLoseMatchId: null, nextLoseSlot: null
           });
         }
       }
 
-      matches.push({ id: 'GF-1', stage: 'final', round: 1, matchIndex: 0, p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending' });
-      matches.push({ id: 'GF-2', stage: 'final', round: 2, matchIndex: 0, p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending' });
+      matches.push({ id: 'GF-1', stage: 'final', round: 1, matchIndex: 0, p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending', details: {} });
+      matches.push({ id: 'GF-2', stage: 'final', round: 2, matchIndex: 0, p1Id: null, p2Id: null, score1: 0, score2: 0, winnerId: null, status: 'pending', details: {} });
 
       const r1Matches = matches.filter(m => m.stage === 'upper' && m.round === 1);
       for (let i = 0; i < r1Matches.length; i++) {
@@ -862,8 +1229,7 @@
     }
 
     function resolveAllByes(matches) {
-      let changed = true;
-      let safety = 0;
+      let changed = true, safety = 0;
       while (changed && safety < 50) {
         changed = false;
         safety++;
@@ -924,7 +1290,7 @@
             matches.push({
               id: `${prefix}-R${r + 1}-M${mIdx}`,
               stage, groupIndex, round: r + 1, matchIndex: mIdx,
-              p1Id: p1, p2Id: p2, score1: 0, score2: 0, winnerId: null, status: 'ready'
+              p1Id: p1, p2Id: p2, score1: 0, score2: 0, winnerId: null, status: 'ready', details: {}
             });
             mIdx++;
           }
@@ -940,7 +1306,7 @@
           matches.push({
             id: `${prefix}-R${m.round + rounds}-M${m.matchIndex}`,
             stage, groupIndex, round: m.round + rounds, matchIndex: m.matchIndex,
-            p1Id: m.p2Id, p2Id: m.p1Id, score1: 0, score2: 0, winnerId: null, status: 'ready'
+            p1Id: m.p2Id, p2Id: m.p1Id, score1: 0, score2: 0, winnerId: null, status: 'ready', details: {}
           });
         }
       }
@@ -973,7 +1339,6 @@
           t2.wins++; t1.losses++; t2.points += 3;
         }
       }
-      // Compute Buchholz tiebreaker (sum of opponents' points)
       Object.values(table).forEach(row => {
         row.buchholz = row.opponents.reduce((acc, oppId) => acc + (table[oppId] ? table[oppId].points : 0), 0);
       });
@@ -1022,7 +1387,7 @@
           paired.add(p1); paired.add(p2);
           newMatches.push({
             id: `SW-R${roundNum}-M${mIdx}`, stage: 'swiss', round: roundNum, matchIndex: mIdx,
-            p1Id: p1, p2Id: p2, score1: 0, score2: 0, winnerId: null, status: 'ready'
+            p1Id: p1, p2Id: p2, score1: 0, score2: 0, winnerId: null, status: 'ready', details: {}
           });
           mIdx++;
         }
@@ -1031,7 +1396,7 @@
       if (byeEntry) {
         newMatches.push({
           id: `SW-R${roundNum}-BYE`, stage: 'swiss', round: roundNum, matchIndex: mIdx,
-          p1Id: byeEntry, p2Id: 'BYE', score1: 1, score2: 0, winnerId: byeEntry, status: 'bye'
+          p1Id: byeEntry, p2Id: 'BYE', score1: 1, score2: 0, winnerId: byeEntry, status: 'bye', details: {}
         });
       }
       return newMatches;
@@ -1048,9 +1413,6 @@
       return { matches, groups, groupCount: safeCount };
     }
 
-    // =========================================================================
-    // 5. FINAL STANDINGS CALCULATION
-    // =========================================================================
     function computeFinalStandings(t) {
       const standings = [];
       const placed = new Set();
@@ -1168,7 +1530,7 @@
         const finalM = upper.find(m => m.round === maxR);
         const thirdM = t.matches.find(m => m.stage === 'third_place');
         if (finalM && finalM.status === 'completed' && (!thirdM || thirdM.status === 'completed')) {
-          t.status = 'completed'; t.completedAt = Date.now(); t.standings = computeFinalStandings(t);
+          t.status = 'completed'; t.completedAt = t.completedAt || Date.now(); t.standings = computeFinalStandings(t);
           showToast(`🏆 Tournoi "${t.name}" terminé !`, 'success');
         }
       } else if (t.format === 'double_elim') {
@@ -1176,18 +1538,18 @@
         const gf2 = t.matches.find(m => m.id === 'GF-2');
         if (gf1 && gf1.status === 'completed') {
           if (gf1.winnerId === gf1.p1Id || (gf2 && gf2.status === 'completed')) {
-            t.status = 'completed'; t.completedAt = Date.now(); t.standings = computeFinalStandings(t);
+            t.status = 'completed'; t.completedAt = t.completedAt || Date.now(); t.standings = computeFinalStandings(t);
             showToast(`🏆 Tournoi "${t.name}" terminé !`, 'success');
           }
         }
       } else if (t.format === 'round_robin') {
         if (t.matches.length > 0 && t.matches.every(m => m.status === 'completed' || m.status === 'bye')) {
-          t.status = 'completed'; t.completedAt = Date.now(); t.standings = computeFinalStandings(t);
+          t.status = 'completed'; t.completedAt = t.completedAt || Date.now(); t.standings = computeFinalStandings(t);
           showToast(`🏆 Championnat "${t.name}" terminé !`, 'success');
         }
       } else if (t.format === 'swiss') {
         if (t.matches.every(m => m.status === 'completed' || m.status === 'bye') && t.currentSwissRound >= t.swissRounds) {
-          t.status = 'completed'; t.completedAt = Date.now(); t.standings = computeFinalStandings(t);
+          t.status = 'completed'; t.completedAt = t.completedAt || Date.now(); t.standings = computeFinalStandings(t);
           showToast(`🏆 Tournoi Suisse "${t.name}" terminé !`, 'success');
         }
       } else if (t.format === 'groups_playoffs' && t.playoffsStarted) {
@@ -1196,21 +1558,20 @@
         const finalM = poUpper.find(m => m.round === maxR);
         const thirdM = t.matches.find(m => m.stage === 'third_place');
         if (finalM && finalM.status === 'completed' && (!thirdM || thirdM.status === 'completed')) {
-          t.status = 'completed'; t.completedAt = Date.now(); t.standings = computeFinalStandings(t);
+          t.status = 'completed'; t.completedAt = t.completedAt || Date.now(); t.standings = computeFinalStandings(t);
           showToast(`🏆 Tournoi "${t.name}" terminé !`, 'success');
         }
       }
     }
 
     // =========================================================================
-    // 6. REUSABLE VERTICAL PORTRAIT CARDS (PLAYERS & GAMES)
+    // 6. REUSABLE VERTICAL PORTRAIT CARDS (WITH FLAGS & GAME STATS CONFIG)
     // =========================================================================
     function renderPlayerPortraitCard(player, stats, rankIndex = null) {
       const color = player.avatarColor || '#38bdf8';
       const hasImg = !!player.avatarUrl;
       return `
-        <div onclick="navigate('player_detail', '${player.id}')" class="portrait-card rounded-2xl h-[340px] cursor-pointer group flex flex-col justify-between">
-          <!-- Full-bleed background -->
+        <div onclick="navigate('player_detail', '${player.id}')" class="portrait-card rounded-2xl h-[350px] cursor-pointer group flex flex-col justify-between">
           ${hasImg ? `
             <img src="${escapeHtml(player.avatarUrl)}" alt="${escapeHtml(player.name)}" onerror="this.style.display='none'" class="portrait-bg absolute inset-0 w-full h-full object-cover" />
           ` : `
@@ -1218,14 +1579,15 @@
               <span class="text-7xl opacity-85 drop-shadow-2xl select-none">${escapeHtml(player.avatarEmoji || '🎮')}</span>
             </div>
           `}
-          <!-- Top & Bottom Gradients for readability -->
           <div class="absolute inset-0 bg-gradient-to-b from-black/75 via-black/15 to-black/95 pointer-events-none"></div>
 
-          <!-- Top: Name & Trophy Badge -->
           <div class="relative z-10 p-4 flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <h3 class="font-display font-bold text-lg text-white truncate drop-shadow group-hover:text-sky-300 transition">${escapeHtml(player.name)}</h3>
-              ${player.bio ? `<p class="text-[11px] text-zinc-300/90 truncate">${escapeHtml(player.bio)}</p>` : ''}
+              <div class="flex items-center gap-1.5">
+                ${renderFlag(player, 'text-lg shrink-0')}
+                <h3 class="font-display font-bold text-lg text-white truncate drop-shadow group-hover:text-sky-300 transition">${escapeHtml(player.name)}</h3>
+              </div>
+              ${player.bio ? `<p class="text-[11px] text-zinc-300/90 truncate mt-0.5">${escapeHtml(player.bio)}</p>` : ''}
             </div>
             ${rankIndex !== null ? `
               <span class="shrink-0 px-2 py-0.5 rounded-lg text-xs font-display font-bold bg-black/60 backdrop-blur-md border border-white/10 ${rankIndex === 0 ? 'text-amber-300' : rankIndex === 1 ? 'text-zinc-200' : rankIndex === 2 ? 'text-orange-300' : 'text-zinc-400'}">#${rankIndex + 1}</span>
@@ -1234,7 +1596,6 @@
             ` : ''}
           </div>
 
-          <!-- Bottom: Stats Overlay -->
           <div class="relative z-10 p-4 pt-6 space-y-2.5">
             <div class="grid grid-cols-3 gap-1.5 text-center">
               <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 py-1.5 px-1">
@@ -1246,12 +1607,12 @@
                 <div class="font-display font-bold text-emerald-400 text-sm">${stats.winRate}%</div>
               </div>
               <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 py-1.5 px-1">
-                <div class="text-[10px] text-zinc-400 uppercase tracking-wider">Podiums</div>
-                <div class="font-display font-bold text-sky-400 text-sm">${stats.podiums}</div>
+                <div class="text-[10px] text-zinc-400 uppercase tracking-wider">Écart moy.</div>
+                <div class="font-display font-bold text-sky-400 text-sm">+${stats.avgWinSpread}</div>
               </div>
             </div>
             <div class="flex items-center justify-between text-[11px] text-zinc-300 px-1">
-              <span>${stats.wins}V - ${stats.losses}D</span>
+              <span>${stats.wins}V - ${stats.losses}D ${stats.mvpCount > 0 ? `• ⭐ ${stats.mvpCount}` : ''}</span>
               <span>${stats.gamesPlayedIds.size} jeu${stats.gamesPlayedIds.size > 1 ? 'x' : ''}</span>
             </div>
           </div>
@@ -1265,10 +1626,10 @@
       const gTournaments = state.tournaments.filter(t => t.gameId === game.id);
       const ongoingCount = gTournaments.filter(t => t.status === 'ongoing').length;
       const playersCount = getGameUniquePlayersCount(game.id);
+      const cfg = getGameMatchConfig(game);
 
       return `
-        <div onclick="navigate('game_detail', '${game.id}')" class="portrait-card rounded-2xl h-[340px] cursor-pointer group flex flex-col justify-between">
-          <!-- Full-bleed background -->
+        <div onclick="navigate('game_detail', '${game.id}')" class="portrait-card rounded-2xl h-[350px] cursor-pointer group flex flex-col justify-between">
           ${hasImg ? `
             <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" onerror="this.style.display='none'" class="portrait-bg absolute inset-0 w-full h-full object-cover" />
           ` : `
@@ -1278,13 +1639,11 @@
           `}
           <div class="absolute inset-0 bg-gradient-to-b from-black/75 via-black/15 to-black/95 pointer-events-none"></div>
 
-          <!-- Top: Game Title & Category -->
           <div class="relative z-10 p-4 flex items-start justify-between gap-2">
             <h3 class="font-display font-bold text-lg text-white leading-snug line-clamp-2 drop-shadow group-hover:text-sky-300 transition">${escapeHtml(game.name)}</h3>
-            <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-black/60 backdrop-blur-md border border-white/15 text-sky-300">${escapeHtml(game.category || 'Autre')}</span>
+            <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-black/60 backdrop-blur-md border border-white/15 text-sky-300">${escapeHtml(game.category || 'ESPORT')}</span>
           </div>
 
-          <!-- Bottom: Game Stats -->
           <div class="relative z-10 p-4 pt-6 space-y-2.5">
             <div class="grid grid-cols-3 gap-1.5 text-center">
               <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 py-1.5 px-1">
@@ -1301,8 +1660,8 @@
               </div>
             </div>
             <div class="flex items-center justify-between text-[11px] text-zinc-300 px-1">
-              <span>${escapeHtml(game.emoji || '🎮')} ${escapeHtml(game.category || 'Autre')}</span>
-              <span class="text-sky-400 font-medium group-hover:translate-x-0.5 transition">Ouvrir →</span>
+              <span class="truncate">${escapeHtml(cfg.scoreUnit)} • ${cfg.customStats.length} stat${cfg.customStats.length > 1 ? 's' : ''}</span>
+              <span class="text-sky-400 font-medium group-hover:translate-x-0.5 transition shrink-0">Ouvrir →</span>
             </div>
           </div>
         </div>
@@ -1342,6 +1701,7 @@
     function renderDashboard() {
       const activeTournaments = state.tournaments.filter(t => t.status === 'ongoing');
       const completedTournaments = state.tournaments.filter(t => t.status === 'completed');
+      const totalMatchesPlayed = state.tournaments.reduce((acc, t) => acc + (t.matches || []).filter(m => m.status === 'completed').length, 0);
       const isEmpty = state.players.length === 0 && state.games.length === 0 && state.tournaments.length === 0;
 
       const topPlayers = state.players
@@ -1358,7 +1718,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Tableau de bord</h2>
-              <p class="text-zinc-400 text-sm mt-1">Organisez vos tournois Solo ou Équipes, suivez vos joueurs et votre catalogue de jeux.</p>
+              <p class="text-zinc-400 text-sm mt-1">Tournois Esport, Sport & Jeux de Société avec stats détaillées par match.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
               <button onclick="openPlayerModal()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-sm font-medium flex items-center gap-2 border border-zinc-800 transition">
@@ -1377,7 +1737,7 @@
             <div class="surface-card rounded-2xl p-8 text-center border-sky-400/30 bg-gradient-to-b from-sky-400/10 to-transparent">
               <div class="w-16 h-16 rounded-2xl bg-sky-400/15 border border-sky-400/35 flex items-center justify-center mx-auto mb-4 text-3xl">🏆</div>
               <h3 class="font-display text-xl font-bold text-white mb-2">Bienvenue sur SMALL BRACKETS !</h3>
-              <p class="text-zinc-400 text-sm max-w-lg mx-auto mb-6">Chargez nos données de démonstration (incluant 1v1, 2v2 en équipe et 1 seule poule + Playoffs) ou créez votre premier tournoi.</p>
+              <p class="text-zinc-400 text-sm max-w-lg mx-auto mb-6">Chargez les données de démonstration (ESPORT, SPORT, JEUX DE SOCIÉTÉ, drapeaux et stats de matchs détaillées) ou créez votre premier tournoi.</p>
               <div class="flex flex-wrap items-center justify-center gap-3">
                 <button onclick="loadDemoData()" class="px-5 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-bold text-sm flex items-center gap-2 shadow-lg shadow-sky-500/20 transition">
                   <i data-lucide="sparkles" class="w-4 h-4"></i> Charger des données démo
@@ -1389,7 +1749,6 @@
             </div>
           ` : ''}
 
-          <!-- KPI Cards -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div onclick="navigate('tournaments')" class="surface-card rounded-2xl p-5 cursor-pointer hover:border-sky-400/50 transition">
               <div class="flex items-center justify-between mb-3">
@@ -1413,19 +1772,18 @@
                 <div class="w-8 h-8 rounded-lg bg-amber-400/15 text-amber-400 flex items-center justify-center"><i data-lucide="gamepad-2" class="w-4 h-4"></i></div>
               </div>
               <div class="font-display text-3xl font-bold text-white">${state.games.length}</div>
-              <div class="text-xs text-zinc-500 mt-1">Jeux personnalisés</div>
+              <div class="text-xs text-zinc-500 mt-1">${getAllCategories().length} catégories</div>
             </div>
             <div onclick="navigate('tournaments')" class="surface-card rounded-2xl p-5 cursor-pointer hover:border-sky-400/50 transition">
               <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Total Tournois</span>
-                <div class="w-8 h-8 rounded-lg bg-sky-400/15 text-sky-400 flex items-center justify-center"><i data-lucide="trophy" class="w-4 h-4"></i></div>
+                <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Matchs joués</span>
+                <div class="w-8 h-8 rounded-lg bg-sky-400/15 text-sky-400 flex items-center justify-center"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></div>
               </div>
-              <div class="font-display text-3xl font-bold text-white">${state.tournaments.length}</div>
-              <div class="text-xs text-zinc-500 mt-1">Solo & Équipes</div>
+              <div class="font-display text-3xl font-bold text-white">${totalMatchesPlayed}</div>
+              <div class="text-xs text-zinc-500 mt-1">Sur ${state.tournaments.length} tournoi(s)</div>
             </div>
           </div>
 
-          <!-- Active Tournaments -->
           <div class="space-y-4">
             <div class="flex items-center justify-between">
               <h3 class="font-display text-lg font-bold text-white flex items-center gap-2">
@@ -1444,7 +1802,6 @@
             `}
           </div>
 
-          <!-- Featured Players (Vertical Cards) -->
           ${topPlayers.length > 0 ? `
             <div class="space-y-4">
               <div class="flex items-center justify-between">
@@ -1459,7 +1816,6 @@
             </div>
           ` : ''}
 
-          <!-- Featured Games (Vertical Cards) -->
           ${topGames.length > 0 ? `
             <div class="space-y-4">
               <div class="flex items-center justify-between">
@@ -1510,7 +1866,7 @@
           <div class="pt-3 border-t border-zinc-800/90 flex items-center justify-between text-xs">
             ${winEntry ? `
               <div class="flex items-center gap-1.5 text-amber-300 font-semibold truncate">
-                <span>🏆</span><span class="text-white truncate">${escapeHtml(winEntry.name)}</span>
+                <span>🏆</span>${renderEntryFlags(winEntry)}<span class="text-white truncate">${escapeHtml(winEntry.name)}</span>
               </div>
             ` : `
               <span class="text-zinc-400">Progression : <strong class="text-zinc-200">${doneCount}/${totalPlayable}</strong></span>
@@ -1537,7 +1893,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Tournois</h2>
-              <p class="text-zinc-400 text-sm mt-1">Créez des tournois 1v1, 2v2, 3v3+ dans tous les formats.</p>
+              <p class="text-zinc-400 text-sm mt-1">Créez des tournois 1v1, 2v2, 3v3+ avec suivi statistique complet par match.</p>
             </div>
             <button onclick="openTournamentWizard()" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition self-start sm:self-auto">
               <i data-lucide="plus" class="w-4 h-4"></i> Nouveau Tournoi
@@ -1579,7 +1935,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // VIEW 3: TOURNAMENT DETAIL & INTERACTIVE BRACKET
+    // VIEW 3: TOURNAMENT DETAIL + ADVANCED STATS TAB
     // -------------------------------------------------------------------------
     function renderTournamentDetail(id) {
       const t = getTournament(id);
@@ -1588,6 +1944,7 @@
       const game = getGame(t.gameId);
       const entries = getTournamentEntries(t);
       const teamSize = Number(t.teamSize || 1);
+      const tStats = computeTournamentStats(t);
 
       const swissCurrentMatches = t.format === 'swiss' ? t.matches.filter(m => m.round === t.currentSwissRound) : [];
       const canNextSwiss = t.format === 'swiss' && t.status === 'ongoing' && t.currentSwissRound < t.swissRounds && swissCurrentMatches.every(m => m.status === 'completed' || m.status === 'bye');
@@ -1603,6 +1960,11 @@
               <i data-lucide="arrow-left" class="w-4 h-4"></i> Retour aux tournois
             </button>
             <div class="flex flex-wrap items-center gap-2">
+              ${game ? `
+                <button onclick="openGameModal('${game.id}')" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-sky-300 text-xs font-medium border border-zinc-800 flex items-center gap-1.5 transition">
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Config stats du jeu
+                </button>
+              ` : ''}
               ${canNextSwiss ? `
                 <button onclick="advanceSwissRound('${t.id}')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-bold flex items-center gap-2 transition">
                   <i data-lucide="play" class="w-4 h-4"></i> Générer Ronde ${t.currentSwissRound + 1}
@@ -1625,37 +1987,239 @@
           </div>
 
           <!-- Header Banner -->
-          <div class="surface-card rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div class="flex items-center gap-4">
-              <div class="cursor-pointer" onclick="${game ? `navigate('game_detail', '${game.id}')` : ''}">
-                ${renderGameIcon(game, 'w-14 h-14 text-3xl')}
-              </div>
-              <div>
-                <div class="flex flex-wrap items-center gap-2 mb-1">
-                  <span onclick="${game ? `navigate('game_detail', '${game.id}')` : ''}" class="text-xs font-semibold text-sky-400 hover:underline cursor-pointer">${escapeHtml(game ? game.name : 'Jeu')}</span>
-                  <span class="text-zinc-600">•</span>
-                  <span class="text-xs text-zinc-400">${FORMAT_LABELS[t.format]}</span>
-                  <span class="px-2 py-0.5 rounded bg-sky-400/15 text-sky-300 text-[11px] font-bold">${getTeamSizeLabel(teamSize)}</span>
-                  ${t.bestOf ? `<span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 text-[11px] font-semibold">${t.bestOf}</span>` : ''}
+          <div class="surface-card rounded-2xl p-6 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="cursor-pointer" onclick="${game ? `navigate('game_detail', '${game.id}')` : ''}">
+                  ${renderGameIcon(game, 'w-14 h-14 text-3xl')}
                 </div>
-                <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">${escapeHtml(t.name)}</h2>
-                <div class="text-xs text-zinc-400 mt-1">${entries.length} ${teamSize > 1 ? 'équipes' : 'participants'} • Créé le ${formatDate(t.createdAt)}</div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span onclick="${game ? `navigate('game_detail', '${game.id}')` : ''}" class="text-xs font-semibold text-sky-400 hover:underline cursor-pointer">${escapeHtml(game ? game.name : 'Jeu')}</span>
+                    <span class="text-zinc-600">•</span>
+                    <span class="text-xs text-zinc-400">${FORMAT_LABELS[t.format]}</span>
+                    <span class="px-2 py-0.5 rounded bg-sky-400/15 text-sky-300 text-[11px] font-bold">${getTeamSizeLabel(teamSize)}</span>
+                    ${t.bestOf ? `<span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 text-[11px] font-semibold">${t.bestOf}</span>` : ''}
+                  </div>
+                  <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">${escapeHtml(t.name)}</h2>
+                  <div class="text-xs text-zinc-400 mt-1">${entries.length} ${teamSize > 1 ? 'équipes' : 'participants'} • Créé le ${formatDate(t.createdAt)} • Unité : <strong class="text-zinc-200">${escapeHtml(tStats.scoreUnit)}</strong></div>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold self-start md:self-auto ${t.status === 'completed' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-sky-400/15 text-sky-300 border border-sky-400/30'}">
+                <span class="w-2 h-2 rounded-full ${t.status === 'completed' ? 'bg-emerald-400' : 'bg-sky-400 animate-pulse'}"></span>
+                ${t.status === 'completed' ? 'Tournoi Terminé' : 'En cours'}
+              </span>
+            </div>
+
+            <!-- Mini KPI Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-zinc-800/80">
+              <div class="rounded-xl bg-zinc-950/70 border border-zinc-800/80 p-3">
+                <div class="text-[11px] text-zinc-400">Avancement</div>
+                <div class="font-display font-bold text-lg text-white">${tStats.completedMatches}/${tStats.totalMatches} <span class="text-xs text-sky-400">(${tStats.completionPct}%)</span></div>
+              </div>
+              <div class="rounded-xl bg-zinc-950/70 border border-zinc-800/80 p-3">
+                <div class="text-[11px] text-zinc-400">Total ${escapeHtml(tStats.scoreUnit)}</div>
+                <div class="font-display font-bold text-lg text-white">${tStats.totalScore} <span class="text-xs text-zinc-400">(moy. ${tStats.avgScorePerMatch})</span></div>
+              </div>
+              <div class="rounded-xl bg-zinc-950/70 border border-zinc-800/80 p-3">
+                <div class="text-[11px] text-zinc-400">Écart moyen / match</div>
+                <div class="font-display font-bold text-lg text-emerald-400">±${tStats.avgSpread}</div>
+              </div>
+              <div class="rounded-xl bg-zinc-950/70 border border-zinc-800/80 p-3">
+                <div class="text-[11px] text-zinc-400">Plus gros écart</div>
+                <div class="font-display font-bold text-lg text-amber-400">${tStats.biggestBlowout ? `+${tStats.biggestBlowout.spread}` : '—'}</div>
               </div>
             </div>
-            <span class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold self-start md:self-auto ${t.status === 'completed' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-sky-400/15 text-sky-300 border border-sky-400/30'}">
-              <span class="w-2 h-2 rounded-full ${t.status === 'completed' ? 'bg-emerald-400' : 'bg-sky-400 animate-pulse'}"></span>
-              ${t.status === 'completed' ? 'Tournoi Terminé' : 'En cours'}
-            </span>
+
+            <!-- Tabs: Bracket vs Advanced Stats -->
+            <div class="flex items-center gap-2 pt-2">
+              <button onclick="state.tournamentDetailTab='bracket';render()" class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${state.tournamentDetailTab === 'bracket' ? 'bg-sky-400 text-zinc-950' : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800'}">
+                <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Arbre & Matchs
+              </button>
+              <button onclick="state.tournamentDetailTab='stats';render()" class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${state.tournamentDetailTab === 'stats' ? 'bg-sky-400 text-zinc-950' : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800'}">
+                <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Statistiques du tournoi
+              </button>
+            </div>
           </div>
 
           ${t.status === 'completed' && t.standings && t.standings.length > 0 ? renderPodiumSection(t) : ''}
 
-          <div>
-            ${t.format === 'single_elim' ? renderSingleElimView(t) : ''}
-            ${t.format === 'double_elim' ? renderDoubleElimView(t) : ''}
-            ${t.format === 'round_robin' ? renderLeagueView(t, 'rr') : ''}
-            ${t.format === 'swiss' ? renderLeagueView(t, 'swiss') : ''}
-            ${t.format === 'groups_playoffs' ? renderGroupsPlayoffsView(t) : ''}
+          ${state.tournamentDetailTab === 'stats' ? renderTournamentStatsTab(t, tStats) : `
+            <div>
+              ${t.format === 'single_elim' ? renderSingleElimView(t) : ''}
+              ${t.format === 'double_elim' ? renderDoubleElimView(t) : ''}
+              ${t.format === 'round_robin' ? renderLeagueView(t, 'rr') : ''}
+              ${t.format === 'swiss' ? renderLeagueView(t, 'swiss') : ''}
+              ${t.format === 'groups_playoffs' ? renderGroupsPlayoffsView(t) : ''}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderTournamentStatsTab(t, s) {
+      const formatMatchRef = (obj) => {
+        if (!obj || !obj.match) return '<span class="text-zinc-500">Aucun match terminé</span>';
+        const m = obj.match;
+        const e1 = getEntry(t, m.p1Id);
+        const e2 = getEntry(t, m.p2Id);
+        return `
+          <div onclick="openScoreModal('${t.id}', '${m.id}')" class="cursor-pointer group">
+            <div class="font-semibold text-sm text-white group-hover:text-sky-300 transition">${escapeHtml(e1 ? e1.name : '?')} <span class="text-sky-400 font-display mx-1">${m.score1} - ${m.score2}</span> ${escapeHtml(e2 ? e2.name : '?')}</div>
+            ${m.details && m.details.winMethod ? `<div class="text-[11px] text-zinc-400 mt-0.5">${escapeHtml(m.details.winMethod)}</div>` : ''}
+          </div>
+        `;
+      };
+
+      const maxMethodCount = s.winMethods.length > 0 ? s.winMethods[0][1] : 1;
+
+      return `
+        <div class="space-y-6">
+          <!-- Highlights -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="surface-card rounded-2xl p-5 border-amber-500/25">
+              <div class="text-xs font-semibold text-amber-400 uppercase tracking-wider mb-2">💥 Plus gros écart (+${s.biggestBlowout ? s.biggestBlowout.spread : 0})</div>
+              ${formatMatchRef(s.biggestBlowout)}
+            </div>
+            <div class="surface-card rounded-2xl p-5 border-sky-400/25">
+              <div class="text-xs font-semibold text-sky-400 uppercase tracking-wider mb-2">🔥 Match le plus serré (écart ${s.closestMatch ? s.closestMatch.spread : 0})</div>
+              ${formatMatchRef(s.closestMatch)}
+            </div>
+            <div class="surface-card rounded-2xl p-5 border-emerald-500/25">
+              <div class="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2">⚡ Match le plus prolifique (${s.highestScoringMatch ? s.highestScoringMatch.sum : 0} ${escapeHtml(s.scoreUnit)})</div>
+              ${formatMatchRef(s.highestScoringMatch)}
+            </div>
+          </div>
+
+          <!-- Best Attack / Defense / Diff / MVPs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="surface-card rounded-2xl p-5">
+              <div class="text-xs text-zinc-400 mb-1">⚔️ Meilleure attaque</div>
+              ${s.bestAttack ? `
+                <div class="font-display font-bold text-lg text-white truncate">${renderEntryFlags(s.bestAttack.entry)} ${escapeHtml(s.bestAttack.entry.name)}</div>
+                <div class="text-xs text-emerald-400 mt-1">${s.bestAttack.sf} ${escapeHtml(s.scoreUnit)} (moy. ${s.bestAttack.avgFor}/m)</div>
+              ` : '<div class="text-sm text-zinc-500">—</div>'}
+            </div>
+            <div class="surface-card rounded-2xl p-5">
+              <div class="text-xs text-zinc-400 mb-1">🛡️ Meilleure défense</div>
+              ${s.bestDefense ? `
+                <div class="font-display font-bold text-lg text-white truncate">${renderEntryFlags(s.bestDefense.entry)} ${escapeHtml(s.bestDefense.entry.name)}</div>
+                <div class="text-xs text-sky-400 mt-1">${s.bestDefense.avgAgainst} encaissés/match (${s.bestDefense.sa} total)</div>
+              ` : '<div class="text-sm text-zinc-500">—</div>'}
+            </div>
+            <div class="surface-card rounded-2xl p-5">
+              <div class="text-xs text-zinc-400 mb-1">📈 Meilleur différentiel</div>
+              ${s.bestDiff ? `
+                <div class="font-display font-bold text-lg text-white truncate">${renderEntryFlags(s.bestDiff.entry)} ${escapeHtml(s.bestDiff.entry.name)}</div>
+                <div class="text-xs text-amber-400 mt-1">${s.bestDiff.diff > 0 ? '+' + s.bestDiff.diff : s.bestDiff.diff} (${s.bestDiff.wins}V - ${s.bestDiff.losses}D)</div>
+              ` : '<div class="text-sm text-zinc-500">—</div>'}
+            </div>
+            <div class="surface-card rounded-2xl p-5">
+              <div class="text-xs text-zinc-400 mb-1">⭐ Top MVP du tournoi</div>
+              ${s.topMvps.length > 0 ? `
+                <div onclick="navigate('player_detail', '${s.topMvps[0].player.id}')" class="font-display font-bold text-lg text-white hover:text-sky-400 cursor-pointer truncate">${renderFlag(s.topMvps[0].player)} ${escapeHtml(s.topMvps[0].player.name)}</div>
+                <div class="text-xs text-amber-300 mt-1">${s.topMvps[0].count} titre(s) de MVP</div>
+              ` : '<div class="text-xs text-zinc-500">Aucun MVP désigné</div>'}
+            </div>
+          </div>
+
+          <!-- Win Methods + Custom Game Stats Leaders -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="surface-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">
+                <i data-lucide="award" class="w-4 h-4 text-sky-400"></i> Manières de gagner
+              </h3>
+              ${s.winMethods.length === 0 ? `<p class="text-sm text-zinc-500 text-center py-6">Aucun match terminé pour le moment.</p>` : `
+                <div class="space-y-3">
+                  ${s.winMethods.map(([method, count]) => `
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <span class="text-zinc-200 font-medium">${escapeHtml(method)}</span>
+                        <span class="text-sky-400 font-bold">${count} (${Math.round((count / Math.max(1, s.completedMatches)) * 100)}%)</span>
+                      </div>
+                      <div class="w-full h-2 rounded-full bg-zinc-900 overflow-hidden">
+                        <div class="h-full bg-sky-400 rounded-full" style="width:${Math.max(8, (count / maxMethodCount) * 100)}%"></div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <div class="surface-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i> Stats personnalisées du jeu
+              </h3>
+              ${s.customLeaders.length === 0 ? `
+                <p class="text-xs text-zinc-500 text-center py-6">Aucune statistique numérique personnalisée configurée pour ce jeu. Utilisez « Config stats du jeu » en haut pour en ajouter.</p>
+              ` : `
+                <div class="space-y-4">
+                  ${s.customLeaders.map(cl => `
+                    <div class="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
+                      <div class="flex items-center justify-between text-xs mb-2">
+                        <span class="font-bold text-white">${escapeHtml(cl.label)}</span>
+                        <span class="text-zinc-400">Total tournoi : <strong class="text-emerald-400">${cl.total}</strong></span>
+                      </div>
+                      ${cl.leaders.length === 0 ? `<div class="text-[11px] text-zinc-500">Pas encore saisi dans les matchs.</div>` : `
+                        <div class="flex flex-wrap gap-2">
+                          ${cl.leaders.slice(0, 4).map((l, idx) => `
+                            <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-200">
+                              <strong class="${idx === 0 ? 'text-amber-400' : 'text-zinc-400'}">#${idx + 1}</strong> ${escapeHtml(l.entry.name)} : <strong class="text-sky-400">${l.value}</strong>
+                            </span>
+                          `).join('')}
+                        </div>
+                      `}
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- Full Participant Stats Table -->
+          <div class="surface-card rounded-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+              <h3 class="font-display font-bold text-white">Tableau statistique complet</h3>
+              <span class="text-xs text-zinc-400">Cliquez sur un match dans l'arbre pour modifier ses stats</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase text-zinc-400 bg-zinc-950/80 border-b border-zinc-800">
+                  <tr>
+                    <th class="px-4 py-3">Participant</th>
+                    <th class="px-3 py-3 text-center">J</th>
+                    <th class="px-3 py-3 text-center">V</th>
+                    <th class="px-3 py-3 text-center">D</th>
+                    <th class="px-3 py-3 text-center">Win%</th>
+                    <th class="px-3 py-3 text-center">Pour</th>
+                    <th class="px-3 py-3 text-center">Contre</th>
+                    <th class="px-3 py-3 text-center">Diff</th>
+                    <th class="px-4 py-3 text-right">Moy./Match</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/70">
+                  ${s.perfList.map(p => `
+                    <tr class="hover:bg-zinc-900/60 transition">
+                      <td class="px-4 py-3">
+                        <div class="flex items-center gap-2">
+                          ${renderEntryAvatars(p.entry, 'w-7 h-7 text-xs')}
+                          ${renderEntryFlags(p.entry)}
+                          <span class="font-medium text-white">${escapeHtml(p.entry.name)}</span>
+                        </div>
+                      </td>
+                      <td class="px-3 py-3 text-center text-zinc-300">${p.played}</td>
+                      <td class="px-3 py-3 text-center text-emerald-400 font-semibold">${p.wins}</td>
+                      <td class="px-3 py-3 text-center text-rose-400">${p.losses}</td>
+                      <td class="px-3 py-3 text-center text-sky-400 font-bold">${p.winRate}%</td>
+                      <td class="px-3 py-3 text-center text-zinc-200">${p.sf}</td>
+                      <td class="px-3 py-3 text-center text-zinc-400">${p.sa}</td>
+                      <td class="px-3 py-3 text-center font-semibold ${p.diff > 0 ? 'text-emerald-400' : p.diff < 0 ? 'text-rose-400' : 'text-zinc-400'}">${p.diff > 0 ? '+' + p.diff : p.diff}</td>
+                      <td class="px-4 py-3 text-right font-display font-bold text-white">${p.avgFor}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       `;
@@ -1679,9 +2243,9 @@
                   ${renderEntryAvatars(entry, 'w-11 h-11 text-lg')}
                   <div class="min-w-0">
                     <div class="text-xs font-bold uppercase tracking-wider text-zinc-300">${medals[idx]}</div>
-                    <div class="font-display font-bold text-lg text-white truncate">${escapeHtml(entry ? entry.name : 'Inconnu')}</div>
+                    <div class="font-display font-bold text-lg text-white truncate flex items-center gap-1.5">${renderEntryFlags(entry)}<span>${escapeHtml(entry ? entry.name : 'Inconnu')}</span></div>
                     <div class="flex flex-wrap gap-1 mt-0.5">
-                      ${members.map(m => `<button onclick="navigate('player_detail', '${m.id}')" class="text-[11px] text-sky-400 hover:underline">${escapeHtml(m.name)}</button>`).join('<span class="text-zinc-600 text-[11px]">•</span>')}
+                      ${members.map(m => `<button onclick="navigate('player_detail', '${m.id}')" class="text-[11px] text-sky-400 hover:underline">${renderFlag(m)} ${escapeHtml(m.name)}</button>`).join('<span class="text-zinc-600 text-[11px]">•</span>')}
                     </div>
                   </div>
                 </div>
@@ -1692,7 +2256,7 @@
             <div class="flex flex-wrap gap-2 pt-3 border-t border-zinc-800">
               ${t.standings.slice(3).map(s => {
                 const entry = getEntry(t, s.entryId || s.playerId);
-                return `<span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs"><strong class="text-zinc-400">#${s.label}</strong><span class="text-zinc-200">${escapeHtml(entry ? entry.name : '?')}</span></span>`;
+                return `<span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs"><strong class="text-zinc-400">#${s.label}</strong>${renderEntryFlags(entry)}<span class="text-zinc-200">${escapeHtml(entry ? entry.name : '?')}</span></span>`;
               }).join('')}
             </div>
           ` : ''}
@@ -1708,6 +2272,9 @@
       const p2Win = m.status === 'completed' && m.winnerId === m.p2Id;
       const isBye = m.status === 'bye';
       const isTeam = Number(t.teamSize || 1) > 1;
+      const details = m.details || {};
+      const spread = getMatchSpread(m);
+      const hasExtra = !!(details.winMethod || details.mvpPlayerId || details.duration || details.notes || (details.stats1 && Object.keys(details.stats1).length > 0));
 
       const renderSlot = (entryId, entry, isWin, score) => {
         const members = entry ? (entry.playerIds || []).map(pid => getPlayer(pid)).filter(Boolean) : [];
@@ -1716,6 +2283,7 @@
             <div class="flex items-center gap-2 min-w-0">
               ${entryId === 'BYE' ? `<span class="text-zinc-500 italic text-xs">BYE</span>` : entry ? `
                 ${renderEntryAvatars(entry, 'w-5 h-5 text-[10px]')}
+                ${renderEntryFlags(entry)}
                 <div class="min-w-0">
                   <div class="truncate font-medium ${isWin ? 'text-emerald-300 font-semibold' : 'text-zinc-200'}">${escapeHtml(entry.name)}</div>
                   ${isTeam ? `<div class="text-[10px] text-zinc-400 truncate">${members.map(x => escapeHtml(x.name)).join(', ')}</div>` : ''}
@@ -1731,6 +2299,15 @@
         <div onclick="${isPlayable ? `openScoreModal('${t.id}', '${m.id}')` : ''}" class="w-full rounded-xl bg-[#18181b] border ${isPlayable ? 'border-zinc-700/90 hover:border-sky-400 cursor-pointer' : 'border-zinc-800/80 opacity-75'} overflow-hidden shadow-md transition ${compact ? 'text-xs' : 'text-sm'}">
           <div class="border-b border-zinc-800/90">${renderSlot(m.p1Id, e1, p1Win, m.score1)}</div>
           <div>${renderSlot(m.p2Id, e2, p2Win, m.score2)}</div>
+          ${m.status === 'completed' ? `
+            <div class="px-2.5 py-1 bg-zinc-950/80 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-[10px] text-zinc-400">
+              <span class="truncate">${details.winMethod ? `⚡ ${escapeHtml(details.winMethod)}` : 'Détails & stats'}</span>
+              <span class="shrink-0 flex items-center gap-1.5">
+                ${spread > 0 ? `<span class="text-sky-400 font-semibold">±${spread}</span>` : ''}
+                ${hasExtra ? `<span class="text-emerald-400" title="Stats enregistrées">●</span>` : ''}
+              </span>
+            </div>
+          ` : ''}
         </div>
       `;
     }
@@ -1777,7 +2354,7 @@
       const third = t.matches.find(m => m.stage === 'third_place');
       return `
         <div class="space-y-6">
-          ${renderBracketTree(t, upper, 'Arbre d\'Élimination Directe')}
+          ${renderBracketTree(t, upper, "Arbre d'Élimination Directe")}
           ${third ? `
             <div class="surface-card rounded-2xl p-5 max-w-sm">
               <h4 class="font-display font-bold text-orange-300 text-sm mb-3">🥉 Match pour la 3e place (Petite Finale)</h4>
@@ -1859,6 +2436,7 @@
                       <td class="px-4 py-3">
                         <div class="flex items-center gap-2.5">
                           ${renderEntryAvatars(entry, 'w-7 h-7 text-xs')}
+                          ${renderEntryFlags(entry)}
                           <div>
                             <div class="font-medium text-white ${!isTeam && members[0] ? 'cursor-pointer hover:text-sky-400' : ''}" onclick="${!isTeam && members[0] ? `navigate('player_detail', '${members[0].id}')` : ''}">${escapeHtml(entry ? entry.name : '?')}</div>
                             ${isTeam ? `<div class="text-[11px] text-zinc-400 flex flex-wrap gap-1">${members.map(m => `<button onclick="navigate('player_detail', '${m.id}')" class="hover:text-sky-400 hover:underline">${escapeHtml(m.name)}</button>`).join(', ')}</div>` : ''}
@@ -1953,17 +2531,19 @@
     }
 
     // -------------------------------------------------------------------------
-    // VIEW 4: PLAYERS DIRECTORY (VERTICAL PORTRAIT CARDS)
+    // VIEW 4: PLAYERS DIRECTORY (WITH NATIONALITY FILTER)
     // -------------------------------------------------------------------------
     function renderPlayersList() {
       const f = state.playerFilter;
       let list = state.players.map(p => ({ player: p, stats: computePlayerStats(p.id, f.gameId, 'all') }));
+      const presentFlags = [...new Set(state.players.map(p => p.nationality).filter(Boolean))];
 
       if (f.search) {
         const q = f.search.toLowerCase();
         list = list.filter(x => x.player.name.toLowerCase().includes(q) || (x.player.bio || '').toLowerCase().includes(q));
       }
       if (f.gameId !== 'all') list = list.filter(x => x.stats.tournamentsPlayed > 0);
+      if (f.nationality !== 'all') list = list.filter(x => x.player.nationality === f.nationality);
 
       if (f.sort === 'titles') list.sort((a, b) => b.stats.titles - a.stats.titles || b.stats.wins - a.stats.wins);
       else if (f.sort === 'winRate') list.sort((a, b) => b.stats.winRate - a.stats.winRate || b.stats.wins - a.stats.wins);
@@ -1975,14 +2555,14 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Joueurs</h2>
-              <p class="text-zinc-400 text-sm mt-1">Profils permanents avec statistiques Solo & Équipes sur tous les jeux.</p>
+              <p class="text-zinc-400 text-sm mt-1">Profils permanents avec nationalités et statistiques détaillées Solo & Équipes.</p>
             </div>
             <button onclick="openPlayerModal()" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition self-start sm:self-auto">
               <i data-lucide="user-plus" class="w-4 h-4"></i> Nouveau Joueur
             </button>
           </div>
 
-          <div class="surface-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="surface-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="relative">
               <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input type="text" value="${escapeHtml(f.search)}" oninput="state.playerFilter.search=this.value;render()" placeholder="Rechercher un joueur..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
@@ -1991,10 +2571,14 @@
               <option value="all" ${f.gameId === 'all' ? 'selected' : ''}>Tous les jeux</option>
               ${state.games.map(g => `<option value="${g.id}" ${f.gameId === g.id ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}
             </select>
+            <select onchange="state.playerFilter.nationality=this.value;render()" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="all" ${f.nationality === 'all' ? 'selected' : ''}>Toutes nationalités</option>
+              ${presentFlags.map(fl => `<option value="${escapeHtml(fl)}" ${f.nationality === fl ? 'selected' : ''}>${escapeHtml(fl)}</option>`).join('')}
+            </select>
             <select onchange="state.playerFilter.sort=this.value;render()" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
-              <option value="titles" ${f.sort === 'titles' ? 'selected' : ''}>Trier par : Tournois remportés</option>
-              <option value="winRate" ${f.sort === 'winRate' ? 'selected' : ''}>Trier par : Taux de victoire</option>
-              <option value="wins" ${f.sort === 'wins' ? 'selected' : ''}>Trier par : Matchs gagnés</option>
+              <option value="titles" ${f.sort === 'titles' ? 'selected' : ''}>Trier par : Titres</option>
+              <option value="winRate" ${f.sort === 'winRate' ? 'selected' : ''}>Trier par : Winrate</option>
+              <option value="wins" ${f.sort === 'wins' ? 'selected' : ''}>Trier par : Victoires</option>
               <option value="name" ${f.sort === 'name' ? 'selected' : ''}>Trier par : Nom (A-Z)</option>
             </select>
           </div>
@@ -2014,7 +2598,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // VIEW 5: DEDICATED PLAYER PROFILE PAGE
+    // VIEW 5: DEDICATED PLAYER PROFILE PAGE (ENRICHED STATS)
     // -------------------------------------------------------------------------
     function renderPlayerDetail(id) {
       const player = getPlayer(id);
@@ -2024,6 +2608,7 @@
       const stats = computePlayerStats(id, state.playerProfileGameFilter, state.playerProfileModeFilter);
       const playedGames = Array.from(globalStats.gamesPlayedIds).map(gid => getGame(gid)).filter(Boolean);
       const maxPlace = Math.max(1, stats.placements['1'], stats.placements['2'], stats.placements['3'], stats.placements['4'], stats.placements['other']);
+      const customEntries = Object.entries(stats.customStatsTotals);
 
       return `
         <div class="space-y-6">
@@ -2041,30 +2626,27 @@
             </div>
           </div>
 
-          <!-- Profile Banner with Photo Background -->
           <div class="surface-card rounded-2xl p-6 relative overflow-hidden">
             ${player.avatarUrl ? `<img src="${escapeHtml(player.avatarUrl)}" class="absolute inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none" />` : ''}
             <div class="absolute inset-0 bg-gradient-to-r from-[#141417] via-[#141417]/85 to-transparent pointer-events-none"></div>
             <div class="relative flex flex-col sm:flex-row sm:items-center gap-5">
               ${renderAvatar(player, 'w-20 h-20 text-4xl')}
               <div class="flex-1 min-w-0">
-                <h2 class="font-display text-3xl font-bold text-white">${escapeHtml(player.name)}</h2>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  ${renderFlag(player, 'text-3xl')}
+                  <h2 class="font-display text-3xl font-bold text-white">${escapeHtml(player.name)}</h2>
+                  ${stats.mvpCount > 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">⭐ ${stats.mvpCount} MVP</span>` : ''}
+                </div>
                 <p class="text-zinc-300 text-sm mt-1">${escapeHtml(player.bio || 'Compétiteur SMALL BRACKETS')}</p>
                 <div class="text-xs text-zinc-500 mt-2">Membre depuis le ${formatDate(player.createdAt)}</div>
               </div>
-              <!-- Solo / Team filter -->
               <div class="flex items-center gap-1 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800 self-start">
-                ${[
-                  { k: 'all', l: 'Tous' },
-                  { k: 'solo', l: 'Solo (1v1)' },
-                  { k: 'team', l: 'Équipes' }
-                ].map(m => `
+                ${[{ k: 'all', l: 'Tous' }, { k: 'solo', l: 'Solo (1v1)' }, { k: 'team', l: 'Équipes' }].map(m => `
                   <button onclick="state.playerProfileModeFilter='${m.k}';render()" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.playerProfileModeFilter === m.k ? 'bg-sky-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}">${m.l}</button>
                 `).join('')}
               </div>
             </div>
 
-            <!-- Dynamic Game Filter Pills -->
             <div class="relative flex flex-wrap items-center gap-2 mt-6 pt-5 border-t border-zinc-800/90">
               <button onclick="state.playerProfileGameFilter='all';render()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${state.playerProfileGameFilter === 'all' ? 'bg-sky-400 text-zinc-950' : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white'}">
                 Tous les jeux (${globalStats.tournamentsPlayed})
@@ -2077,31 +2659,46 @@
             </div>
           </div>
 
-          <!-- KPI Grid -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          <!-- Primary & Secondary KPIs -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div class="surface-card rounded-2xl p-4">
               <div class="text-xs text-zinc-400 mb-1">Tournois remportés</div>
               <div class="font-display text-2xl font-bold text-amber-400">🏆 ${stats.titles}</div>
-            </div>
-            <div class="surface-card rounded-2xl p-4">
-              <div class="text-xs text-zinc-400 mb-1">Podiums (Top 3)</div>
-              <div class="font-display text-2xl font-bold text-sky-400">🏅 ${stats.podiums}</div>
-            </div>
-            <div class="surface-card rounded-2xl p-4">
-              <div class="text-xs text-zinc-400 mb-1">Meilleure position</div>
-              <div class="font-display text-2xl font-bold text-white">${stats.bestRank ? (stats.bestRank === 1 ? '1er' : stats.bestRank + 'e') : '—'}</div>
+              <div class="text-[11px] text-zinc-500 mt-0.5">${stats.podiums} podium(s)</div>
             </div>
             <div class="surface-card rounded-2xl p-4">
               <div class="text-xs text-zinc-400 mb-1">Matchs (V / D)</div>
               <div class="font-display text-2xl font-bold text-white"><span class="text-emerald-400">${stats.wins}</span> / <span class="text-rose-400">${stats.losses}</span></div>
+              <div class="text-[11px] text-emerald-400 mt-0.5">${stats.winRate}% de victoires</div>
             </div>
-            <div class="surface-card rounded-2xl p-4 col-span-2 sm:col-span-1">
-              <div class="text-xs text-zinc-400 mb-1">Taux de victoire</div>
-              <div class="font-display text-2xl font-bold text-emerald-400">${stats.winRate}%</div>
+            <div class="surface-card rounded-2xl p-4">
+              <div class="text-xs text-zinc-400 mb-1">Différentiel & Écart</div>
+              <div class="font-display text-2xl font-bold ${stats.pointDiff >= 0 ? 'text-sky-400' : 'text-rose-400'}">${stats.pointDiff > 0 ? '+' + stats.pointDiff : stats.pointDiff}</div>
+              <div class="text-[11px] text-zinc-500 mt-0.5">Écart moy. victoire : +${stats.avgWinSpread} (max +${stats.maxWinSpread})</div>
+            </div>
+            <div class="surface-card rounded-2xl p-4">
+              <div class="text-xs text-zinc-400 mb-1">Manière favorite</div>
+              <div class="font-display text-lg font-bold text-white truncate">${escapeHtml(stats.favoriteWinMethod || '—')}</div>
+              <div class="text-[11px] text-zinc-500 mt-0.5">Meilleur rang : ${stats.bestRank ? (stats.bestRank === 1 ? '1er' : stats.bestRank + 'e') : '—'}</div>
             </div>
           </div>
 
-          <!-- Placements + Tournament History -->
+          ${customEntries.length > 0 ? `
+            <div class="surface-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-white mb-3 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i> Cumul des statistiques personnalisées
+              </h3>
+              <div class="flex flex-wrap gap-3">
+                ${customEntries.map(([label, val]) => `
+                  <div class="px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800">
+                    <div class="text-[11px] text-zinc-400">${escapeHtml(label)}</div>
+                    <div class="font-display font-bold text-lg text-sky-400">${val}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="surface-card rounded-2xl p-5">
               <h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">
@@ -2162,26 +2759,32 @@
             </div>
           </div>
 
-          <!-- Recent Match History -->
           <div class="surface-card rounded-2xl p-5">
-            <h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">
-              <i data-lucide="swords" class="w-4 h-4 text-emerald-400"></i> Historique récent des matchs
-            </h3>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-display font-bold text-white flex items-center gap-2">
+                <i data-lucide="swords" class="w-4 h-4 text-emerald-400"></i> Historique détaillé des matchs
+              </h3>
+              <span class="text-xs text-zinc-500">Cliquez sur un match pour voir/éditer ses stats</span>
+            </div>
             ${stats.matchHistory.length === 0 ? `<p class="text-sm text-zinc-500 text-center py-6">Aucun match joué.</p>` : `
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                ${stats.matchHistory.slice(0, 12).map(m => {
+                ${stats.matchHistory.slice(0, 16).map(m => {
                   const badge = m.result === 'win'
                     ? '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-xs font-bold">Victoire</span>'
                     : m.result === 'draw'
                     ? '<span class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 text-xs font-bold">Nul</span>'
                     : '<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 text-xs font-bold">Défaite</span>';
                   return `
-                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/90">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        ${badge}
-                        <span class="text-[11px] px-1.5 py-0.5 rounded bg-zinc-900 text-sky-400 font-semibold">${getTeamSizeLabel(m.teamSize)}</span>
-                        <span class="text-xs text-zinc-500">vs</span>
-                        <span onclick="${m.opponentPlayerId ? `navigate('player_detail', '${m.opponentPlayerId}')` : ''}" class="font-semibold text-sm text-white truncate ${m.opponentPlayerId ? 'cursor-pointer hover:text-sky-400' : ''}">${escapeHtml(m.opponentName)}</span>
+                    <div onclick="openScoreModal('${m.tournamentId}', '${m.matchId}')" class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 hover:border-sky-400/60 border border-zinc-800/90 cursor-pointer transition">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                          ${badge}
+                          <span class="text-xs text-zinc-500">vs</span>
+                          <span class="font-semibold text-sm text-white truncate">${escapeHtml(m.opponentName)}</span>
+                        </div>
+                        <div class="text-[11px] text-zinc-400 mt-1 truncate">
+                          ${escapeHtml(m.tournamentName)} ${m.winMethod ? `• ⚡ ${escapeHtml(m.winMethod)}` : ''} ${m.spread > 0 ? `• Écart ${m.spread}` : ''}
+                        </div>
                       </div>
                       <span class="font-display font-bold text-sm text-white bg-zinc-900 border border-zinc-800 px-2.5 py-0.5 rounded-lg shrink-0">${m.myScore} - ${m.oppScore}</span>
                     </div>
@@ -2195,14 +2798,15 @@
     }
 
     // -------------------------------------------------------------------------
-    // VIEW 6: GAMES CATALOG (VERTICAL PORTRAIT CARDS)
+    // VIEW 6: GAMES CATALOG (SORTED BY ESPORT, SPORT, JEUX DE SOCIÉTÉ + CUSTOM)
     // -------------------------------------------------------------------------
     function renderGamesList() {
       const f = state.gameFilter;
+      const allCats = getAllCategories();
       let list = [...state.games];
 
       if (f.search) { const q = f.search.toLowerCase(); list = list.filter(g => g.name.toLowerCase().includes(q)); }
-      if (f.category !== 'all') list = list.filter(g => g.category === f.category);
+      if (f.category !== 'all') list = list.filter(g => (g.category || 'ESPORT') === f.category);
 
       if (f.sort === 'tournaments') {
         list.sort((a, b) => state.tournaments.filter(t => t.gameId === b.id).length - state.tournaments.filter(t => t.gameId === a.id).length || a.name.localeCompare(b.name));
@@ -2212,27 +2816,84 @@
         list.sort((a, b) => a.name.localeCompare(b.name));
       }
 
+      // Group games by category (ESPORT, SPORT, JEUX DE SOCIÉTÉ first, then custom categories)
+      const categoriesToRender = f.category === 'all' ? allCats : [f.category];
+      const sectionsHtml = categoriesToRender.map(cat => {
+        const catGames = list.filter(g => (g.category || 'ESPORT') === cat);
+        const isCore = CORE_CATEGORIES.includes(cat);
+        // Hide empty custom categories when searching, always show the 3 main sections when unfiltered
+        if (catGames.length === 0 && (!isCore || f.search)) return '';
+        const meta = getCategoryMeta(cat);
+
+        return `
+          <section class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800/90">
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl">${meta.emoji}</span>
+                <div>
+                  <h3 class="font-display text-lg font-bold text-white tracking-wide flex items-center gap-2">
+                    ${escapeHtml(cat)}
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-sky-400">${catGames.length}</span>
+                  </h3>
+                  <p class="text-xs text-zinc-500">${meta.desc}</p>
+                </div>
+              </div>
+              <button onclick="openGameModal(null, '${escapeHtml(cat)}')" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-sky-400 transition">
+                + Ajouter dans ${escapeHtml(cat)}
+              </button>
+            </div>
+
+            ${catGames.length === 0 ? `
+              <div class="rounded-2xl border border-dashed border-zinc-800 p-6 text-center text-xs text-zinc-500">
+                Aucun jeu dans <strong>${escapeHtml(cat)}</strong> pour le moment.
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                ${catGames.map(g => renderGamePortraitCard(g)).join('')}
+              </div>
+            `}
+          </section>
+        `;
+      }).join('');
+
       return `
         <div class="space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Catalogue des Jeux</h2>
-              <p class="text-zinc-400 text-sm mt-1">Ajoutez tous vos jeux avec leur jaquette et suivez leurs tournois dédiés.</p>
+              <p class="text-zinc-400 text-sm mt-1">Trié par ESPORT, SPORT, JEUX DE SOCIÉTÉ et vos catégories personnalisées.</p>
             </div>
-            <button onclick="openGameModal()" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition self-start sm:self-auto">
-              <i data-lucide="plus" class="w-4 h-4"></i> Ajouter un Jeu
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openCategoryManagerModal()" class="px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="tags" class="w-4 h-4 text-sky-400"></i> Catégories
+              </button>
+              <button onclick="openGameModal()" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Ajouter un Jeu
+              </button>
+            </div>
           </div>
 
-          <div class="surface-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Category Quick Filter Pills -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="state.gameFilter.category='all';render()" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition ${f.category === 'all' ? 'bg-sky-400 text-zinc-950' : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white'}">
+              Toutes (${state.games.length})
+            </button>
+            ${allCats.map(c => {
+              const count = state.games.filter(g => (g.category || 'ESPORT') === c).length;
+              const meta = getCategoryMeta(c);
+              return `
+                <button onclick="state.gameFilter.category='${escapeHtml(c)}';render()" class="px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${f.category === c ? 'bg-sky-400 text-zinc-950' : 'bg-zinc-900 text-zinc-300 border border-zinc-800 hover:text-white'}">
+                  <span>${meta.emoji}</span> ${escapeHtml(c)} <span class="opacity-70">(${count})</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="surface-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="relative">
               <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input type="text" value="${escapeHtml(f.search)}" oninput="state.gameFilter.search=this.value;render()" placeholder="Rechercher un jeu..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
             </div>
-            <select onchange="state.gameFilter.category=this.value;render()" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
-              <option value="all" ${f.category === 'all' ? 'selected' : ''}>Toutes les catégories</option>
-              ${GAME_CATEGORIES.map(c => `<option value="${c}" ${f.category === c ? 'selected' : ''}>${c}</option>`).join('')}
-            </select>
             <select onchange="state.gameFilter.sort=this.value;render()" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
               <option value="tournaments" ${f.sort === 'tournaments' ? 'selected' : ''}>Trier par : Nombre de tournois</option>
               <option value="name" ${f.sort === 'name' ? 'selected' : ''}>Trier par : Nom (A-Z)</option>
@@ -2240,28 +2901,21 @@
             </select>
           </div>
 
-          ${list.length === 0 ? `
-            <div class="surface-card rounded-2xl p-12 text-center text-zinc-400">
-              <i data-lucide="gamepad-2" class="w-10 h-10 mx-auto mb-3 text-zinc-600"></i>
-              <p class="text-sm">Aucun jeu trouvé.</p>
-            </div>
-          ` : `
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-              ${list.map(g => renderGamePortraitCard(g)).join('')}
-            </div>
-          `}
+          <div class="space-y-8">${sectionsHtml}</div>
         </div>
       `;
     }
 
     // -------------------------------------------------------------------------
-    // VIEW 7: DEDICATED GAME PAGE
+    // VIEW 7: DEDICATED GAME PAGE (WITH GAME STATS & MATCH CONFIG OVERVIEW)
     // -------------------------------------------------------------------------
     function renderGameDetail(id) {
       const game = getGame(id);
       if (!game) return `<div class="surface-card rounded-2xl p-10 text-center text-zinc-400">Jeu introuvable. <button onclick="navigate('games')" class="text-sky-400 underline ml-2">Retour</button></div>`;
 
       const leaderboard = getGameLeaderboard(id);
+      const gStats = computeGameStats(id);
+      const cfg = getGameMatchConfig(game);
       const gf = state.gameDetailFilter;
       let gTournaments = state.tournaments.filter(t => t.gameId === id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       if (gf.status !== 'all') gTournaments = gTournaments.filter(t => t.status === gf.status);
@@ -2274,8 +2928,8 @@
               <i data-lucide="arrow-left" class="w-4 h-4"></i> Retour au catalogue
             </button>
             <div class="flex items-center gap-2">
-              <button onclick="openGameModal('${game.id}')" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium flex items-center gap-1.5 border border-zinc-800 transition">
-                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier
+              <button onclick="openGameModal('${game.id}')" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-sky-300 text-xs font-medium flex items-center gap-1.5 border border-zinc-800 transition">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Modifier & Stats du jeu
               </button>
               <button onclick="confirmDelete('games', '${game.id}', '${escapeHtml(game.name)}', 'games')" class="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition">
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -2283,20 +2937,59 @@
             </div>
           </div>
 
-          <div class="surface-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+          <div class="surface-card rounded-2xl p-6 space-y-5 relative overflow-hidden">
             ${game.imageUrl ? `<img src="${escapeHtml(game.imageUrl)}" class="absolute inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none" />` : ''}
             <div class="absolute inset-0 bg-gradient-to-r from-[#141417] via-[#141417]/85 to-transparent pointer-events-none"></div>
-            <div class="relative flex items-center gap-4">
-              ${renderGameIcon(game, 'w-16 h-16 text-3xl')}
-              <div>
-                <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-sky-400/15 text-sky-300 border border-sky-400/30">${escapeHtml(game.category || 'Autre')}</span>
-                <h2 class="font-display text-3xl font-bold text-white mt-1">${escapeHtml(game.name)}</h2>
+            <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                ${renderGameIcon(game, 'w-16 h-16 text-3xl')}
+                <div>
+                  <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-sky-400/15 text-sky-300 border border-sky-400/30">${escapeHtml(game.category || 'ESPORT')}</span>
+                  <h2 class="font-display text-3xl font-bold text-white mt-1">${escapeHtml(game.name)}</h2>
+                  <div class="text-xs text-zinc-400 mt-1">Unité : <strong class="text-zinc-200">${escapeHtml(cfg.scoreUnit)}</strong> • ${cfg.winMethods.length} manière(s) de gagner • ${cfg.customStats.length} stat(s) perso</div>
+                </div>
+              </div>
+              <button onclick="openTournamentWizard('${game.id}')" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition self-start sm:self-auto">
+                <i data-lucide="plus" class="w-4 h-4"></i> Créer un tournoi
+              </button>
+            </div>
+
+            <!-- Game Global Stats Strip -->
+            <div class="relative grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-zinc-800/80">
+              <div class="rounded-xl bg-zinc-950/75 border border-zinc-800/80 p-3">
+                <div class="text-[11px] text-zinc-400">Matchs terminés</div>
+                <div class="font-display font-bold text-xl text-white">${gStats.completedMatches}</div>
+              </div>
+              <div class="rounded-xl bg-zinc-950/75 border border-zinc-800/80 p-3">
+                <div class="text-[11px] text-zinc-400">Total ${escapeHtml(gStats.scoreUnit)}</div>
+                <div class="font-display font-bold text-xl text-sky-400">${gStats.totalScore}</div>
+              </div>
+              <div class="rounded-xl bg-zinc-950/75 border border-zinc-800/80 p-3">
+                <div class="text-[11px] text-zinc-400">Écart moyen / Max</div>
+                <div class="font-display font-bold text-xl text-emerald-400">±${gStats.avgSpread} <span class="text-xs text-zinc-400">/ +${gStats.maxSpread}</span></div>
+              </div>
+              <div class="rounded-xl bg-zinc-950/75 border border-zinc-800/80 p-3">
+                <div class="text-[11px] text-zinc-400">Victoire la plus fréquente</div>
+                <div class="font-display font-bold text-sm text-amber-300 truncate mt-1">${escapeHtml(gStats.topWinMethod)}</div>
               </div>
             </div>
-            <button onclick="openTournamentWizard('${game.id}')" class="relative px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition self-start sm:self-auto">
-              <i data-lucide="plus" class="w-4 h-4"></i> Créer un tournoi
-            </button>
           </div>
+
+          ${gStats.customTotals.length > 0 ? `
+            <div class="surface-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-white text-sm mb-3 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i> Cumul global sur ${escapeHtml(game.name)}
+              </h3>
+              <div class="flex flex-wrap gap-3">
+                ${gStats.customTotals.map(ct => `
+                  <div class="px-4 py-2 rounded-xl bg-zinc-950 border border-zinc-800">
+                    <div class="text-[11px] text-zinc-400">${escapeHtml(ct.label)}</div>
+                    <div class="font-display font-bold text-lg text-sky-400">${ct.total}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="surface-card rounded-2xl p-5">
@@ -2310,8 +3003,8 @@
                       <span class="w-5 text-center font-display font-bold text-sm ${idx === 0 ? 'text-amber-400' : idx === 1 ? 'text-zinc-300' : idx === 2 ? 'text-orange-400' : 'text-zinc-500'}">${idx + 1}</span>
                       ${renderAvatar(item.player, 'w-9 h-9 text-base')}
                       <div class="min-w-0 flex-1">
-                        <div class="text-sm font-semibold text-white truncate">${escapeHtml(item.player.name)}</div>
-                        <div class="text-xs text-zinc-400">${item.stats.wins}V - ${item.stats.losses}D • ${item.stats.winRate}%</div>
+                        <div class="text-sm font-semibold text-white truncate flex items-center gap-1.5">${renderFlag(item.player)}<span>${escapeHtml(item.player.name)}</span></div>
+                        <div class="text-xs text-zinc-400">${item.stats.wins}V - ${item.stats.losses}D • ${item.stats.winRate}% • ±${item.stats.avgWinSpread}</div>
                       </div>
                       <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-bold">🏆 ${item.stats.titles}</span>
                     </div>
@@ -2343,14 +3036,14 @@
         </div>
       `;
     }
-
     // =========================================================================
-    // 8. MODALS (PLAYER, GAME, TOURNAMENT WIZARD WITH TEAMS & 1-GROUP, SCORE)
+    // 8. MODALS (PLAYER + FLAGS, GAME + CATEGORIES + STATS, MATCH DETAILS, WIZARD)
     // =========================================================================
     function openPlayerModal(editId = null) {
       const p = editId ? getPlayer(editId) : null;
       const selEmoji = p ? p.avatarEmoji : AVATAR_EMOJIS[Math.floor(Math.random() * AVATAR_EMOJIS.length)];
       const selColor = p ? p.avatarColor : ACCENT_COLORS[0];
+      const selFlag = p ? (p.nationality || '') : '🇫🇷';
 
       openModal(`
         <div class="p-6 max-h-[88vh] overflow-y-auto">
@@ -2359,14 +3052,33 @@
             <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
           <form id="player-form" class="space-y-4">
-            <div>
-              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Pseudo *</label>
-              <input required type="text" id="pf-name" value="${escapeHtml(p ? p.name : '')}" placeholder="Ex: ShadowFox" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Pseudo *</label>
+                <input required type="text" id="pf-name" value="${escapeHtml(p ? p.name : '')}" placeholder="Ex: ShadowFox" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Drapeau (libre)</label>
+                <input type="text" id="pf-flag" value="${escapeHtml(selFlag)}" placeholder="🇫🇷" maxlength="8" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-lg text-center text-white focus:outline-none focus:border-sky-400" />
+              </div>
             </div>
+
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Nationalité (choix rapide)</label>
+              <div class="flex flex-wrap gap-1.5">
+                ${NATIONALITIES.map(n => `
+                  <button type="button" onclick="selectNationality('${escapeHtml(n.flag)}', this)" title="${escapeHtml(n.label)}" class="px-2 py-1 rounded-lg border text-sm flex items-center gap-1 transition ${n.flag === selFlag ? 'border-sky-400 bg-sky-400/20 text-white' : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-600'}">
+                    <span>${n.flag || '—'}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
             <div>
               <label class="block text-xs font-medium text-zinc-400 mb-1.5">Bio / Tag courte</label>
-              <input type="text" id="pf-bio" value="${escapeHtml(p ? p.bio : '')}" placeholder="Ex: Main Fox • Champion local" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+              <input type="text" id="pf-bio" value="${escapeHtml(p ? p.bio : '')}" placeholder="Ex: Main Fox • Spécialiste Ping-Pong" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
             </div>
+
             <div class="space-y-2">
               <label class="block text-xs font-medium text-zinc-400">Photo de fond / Avatar (URL ou fichier local)</label>
               <div class="flex gap-2">
@@ -2378,6 +3090,7 @@
               </div>
               <img id="pf-preview" src="${escapeHtml(p && p.avatarUrl ? p.avatarUrl : '')}" class="${p && p.avatarUrl ? '' : 'hidden'} h-24 w-20 object-cover rounded-xl border border-zinc-700 mt-2" />
             </div>
+
             <div>
               <label class="block text-xs font-medium text-zinc-400 mb-1.5">Icône de secours</label>
               <div class="flex flex-wrap gap-2">
@@ -2385,6 +3098,7 @@
               </div>
               <input type="hidden" id="pf-emoji" value="${escapeHtml(selEmoji)}" />
             </div>
+
             <div>
               <label class="block text-xs font-medium text-zinc-400 mb-1.5">Couleur d'accent</label>
               <div class="flex flex-wrap gap-2">
@@ -2392,6 +3106,7 @@
               </div>
               <input type="hidden" id="pf-color" value="${escapeHtml(selColor)}" />
             </div>
+
             <div class="flex justify-end gap-2.5 pt-4 border-t border-zinc-800">
               <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium">Annuler</button>
               <button type="submit" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold">${p ? 'Enregistrer' : 'Créer le joueur'}</button>
@@ -2405,6 +3120,7 @@
         const item = {
           id: p ? p.id : generateId('plr'),
           name: document.getElementById('pf-name').value.trim(),
+          nationality: document.getElementById('pf-flag').value.trim(),
           bio: document.getElementById('pf-bio').value.trim(),
           avatarUrl: document.getElementById('pf-url').value.trim(),
           avatarEmoji: document.getElementById('pf-emoji').value,
@@ -2418,28 +3134,89 @@
       };
     }
 
-    function openGameModal(editId = null) {
+    function selectNationality(flag, btn) {
+      const inp = document.getElementById('pf-flag');
+      if (inp) inp.value = flag;
+      Array.from(btn.parentElement.children).forEach(b => {
+        b.classList.remove('border-sky-400', 'bg-sky-400/20', 'text-white');
+        b.classList.add('border-zinc-800', 'bg-zinc-950', 'text-zinc-400');
+      });
+      btn.classList.add('border-sky-400', 'bg-sky-400/20', 'text-white');
+      btn.classList.remove('border-zinc-800', 'bg-zinc-950', 'text-zinc-400');
+    }
+
+    // 8.2 GAME MODAL (CUSTOM CATEGORY CREATOR + PER-GAME MATCH STATS CONFIG)
+    let draftGameCustomStats = [];
+
+    function openGameModal(editId = null, preselectedCat = null) {
       const g = editId ? getGame(editId) : null;
       const selEmoji = g ? g.emoji : GAME_EMOJIS[0];
       const selColor = g ? g.color : ACCENT_COLORS[0];
+      const selCat = g ? (g.category || 'ESPORT') : (preselectedCat || 'ESPORT');
+      const cfg = g ? getGameMatchConfig(g) : GAME_STAT_PRESETS.esport;
+      draftGameCustomStats = (cfg.customStats || []).map(cs => ({ ...cs }));
+
+      const cats = getAllCategories();
 
       openModal(`
         <div class="p-6 max-h-[88vh] overflow-y-auto">
           <div class="flex items-center justify-between mb-5">
-            <h3 class="font-display text-xl font-bold text-white">${g ? 'Modifier le jeu' : 'Ajouter un Jeu'}</h3>
+            <h3 class="font-display text-xl font-bold text-white">${g ? 'Modifier le jeu & ses stats' : 'Ajouter un Jeu'}</h3>
             <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
           <form id="game-form" class="space-y-4">
-            <div>
-              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Nom du jeu *</label>
-              <input required type="text" id="gf-name" value="${escapeHtml(g ? g.name : '')}" placeholder="Ex: Super Smash Bros Ultimate" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Nom du jeu *</label>
+                <input required type="text" id="gf-name" value="${escapeHtml(g ? g.name : '')}" placeholder="Ex: Ping-Pong, Catan, Smash..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Catégorie *</label>
+                <select id="gf-cat" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+                  ${cats.map(c => `<option value="${escapeHtml(c)}" ${selCat === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                </select>
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Catégorie / Genre</label>
-              <select id="gf-cat" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
-                ${GAME_CATEGORIES.map(c => `<option value="${c}" ${g && g.category === c ? 'selected' : ''}>${c}</option>`).join('')}
-              </select>
+
+            <!-- Inline custom category creator -->
+            <div class="flex gap-2 bg-zinc-950/70 p-2 rounded-xl border border-zinc-800">
+              <input type="text" id="gf-new-cat" placeholder="Ou créer une nouvelle catégorie (ex: RETRO, CARTES, BAR...)" class="flex-1 bg-transparent text-xs text-white px-2 focus:outline-none" />
+              <button type="button" onclick="addCustomCategoryFromGameModal()" class="px-3 py-1.5 rounded-lg bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-xs font-semibold text-sky-300 transition shrink-0">+ Créer catégorie</button>
             </div>
+
+            <!-- Per-Game Match Stats Configuration -->
+            <div class="p-4 rounded-xl bg-zinc-950/80 border border-sky-400/25 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Statistiques & Détails par match
+                </span>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="applyGamePreset('esport')" class="px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">Preset Esport</button>
+                  <button type="button" onclick="applyGamePreset('sport')" class="px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">Preset Sport</button>
+                  <button type="button" onclick="applyGamePreset('board')" class="px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">Preset Société</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-medium text-zinc-400 mb-1">Unité du score</label>
+                  <input type="text" id="gf-unit" value="${escapeHtml(cfg.scoreUnit)}" placeholder="Ex: Buts, Points, Sets, Manches..." class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-zinc-400 mb-1">Manières de gagner (séparées par virgules)</label>
+                  <input type="text" id="gf-methods" value="${escapeHtml((cfg.winMethods || []).join(', '))}" placeholder="Ex: Points, KO, Prolongation, Échec et mat..." class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <label class="text-[11px] font-medium text-zinc-400">Champs de stats personnalisés (par joueur/équipe sur chaque match)</label>
+                  <button type="button" onclick="addGameCustomStatRow()" class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300">+ Ajouter un champ</button>
+                </div>
+                <div id="gf-custom-stats-list" class="space-y-1.5"></div>
+              </div>
+            </div>
+
             <div class="space-y-2">
               <label class="block text-xs font-medium text-zinc-400">Jaquette / Image de fond (URL ou fichier local)</label>
               <div class="flex gap-2">
@@ -2451,30 +3228,49 @@
               </div>
               <img id="gf-preview" src="${escapeHtml(g && g.imageUrl ? g.imageUrl : '')}" class="${g && g.imageUrl ? '' : 'hidden'} h-24 w-20 object-cover rounded-xl border border-zinc-700 mt-2" />
             </div>
-            <div>
-              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Icône de secours</label>
-              <div class="flex flex-wrap gap-2">
-                ${GAME_EMOJIS.map(e => `<button type="button" onclick="selectPicker('gf-emoji', '${e}', this)" class="w-9 h-9 rounded-lg border text-lg flex items-center justify-center transition ${e === selEmoji ? 'border-sky-400 bg-sky-400/20' : 'border-zinc-800 bg-zinc-950 hover:border-zinc-600'}">${e}</button>`).join('')}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Icône de secours</label>
+                <div class="flex flex-wrap gap-1.5">
+                  ${GAME_EMOJIS.map(e => `<button type="button" onclick="selectPicker('gf-emoji', '${e}', this)" class="w-8 h-8 rounded-lg border text-base flex items-center justify-center transition ${e === selEmoji ? 'border-sky-400 bg-sky-400/20' : 'border-zinc-800 bg-zinc-950 hover:border-zinc-600'}">${e}</button>`).join('')}
+                </div>
+                <input type="hidden" id="gf-emoji" value="${escapeHtml(selEmoji)}" />
               </div>
-              <input type="hidden" id="gf-emoji" value="${escapeHtml(selEmoji)}" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Couleur d'accentuation</label>
-              <div class="flex flex-wrap gap-2">
-                ${ACCENT_COLORS.map(c => `<button type="button" onclick="selectPicker('gf-color', '${c}', this)" style="background:${c}" class="w-7 h-7 rounded-full border-2 transition ${c === selColor ? 'border-white scale-110' : 'border-transparent opacity-75 hover:opacity-100'}"></button>`).join('')}
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Couleur d'accentuation</label>
+                <div class="flex flex-wrap gap-2">
+                  ${ACCENT_COLORS.map(c => `<button type="button" onclick="selectPicker('gf-color', '${c}', this)" style="background:${c}" class="w-7 h-7 rounded-full border-2 transition ${c === selColor ? 'border-white scale-110' : 'border-transparent opacity-75 hover:opacity-100'}"></button>`).join('')}
+                </div>
+                <input type="hidden" id="gf-color" value="${escapeHtml(selColor)}" />
               </div>
-              <input type="hidden" id="gf-color" value="${escapeHtml(selColor)}" />
             </div>
+
             <div class="flex justify-end gap-2.5 pt-4 border-t border-zinc-800">
               <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium">Annuler</button>
               <button type="submit" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold">${g ? 'Enregistrer' : 'Ajouter le jeu'}</button>
             </div>
           </form>
         </div>
-      `, 'max-w-lg');
+      `, 'max-w-2xl');
+
+      renderGameCustomStatsEditor();
 
       document.getElementById('game-form').onsubmit = async (e) => {
         e.preventDefault();
+        syncDraftGameCustomStatsFromDom();
+        const winMethods = document.getElementById('gf-methods').value
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean);
+        const cleanStats = draftGameCustomStats
+          .filter(cs => cs.label && cs.label.trim())
+          .map(cs => ({
+            key: cs.key || cs.label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+            label: cs.label.trim(),
+            type: cs.type === 'text' ? 'text' : 'number'
+          }));
+
         const item = {
           id: g ? g.id : generateId('gam'),
           name: document.getElementById('gf-name').value.trim(),
@@ -2482,13 +3278,137 @@
           imageUrl: document.getElementById('gf-url').value.trim(),
           emoji: document.getElementById('gf-emoji').value,
           color: document.getElementById('gf-color').value,
+          matchConfig: {
+            scoreUnit: document.getElementById('gf-unit').value.trim() || 'Points',
+            winMethods: winMethods.length > 0 ? winMethods : ['Score', 'Forfait'],
+            customStats: cleanStats
+          },
           createdAt: g ? g.createdAt : Date.now()
         };
         await saveDoc('games', item);
         closeModal();
-        showToast(g ? 'Jeu mis à jour !' : `Jeu "${item.name}" ajouté !`);
+        showToast(g ? 'Jeu & stats mis à jour !' : `Jeu "${item.name}" ajouté !`);
         render();
       };
+    }
+
+    function syncDraftGameCustomStatsFromDom() {
+      const rows = document.querySelectorAll('.gf-cs-row');
+      draftGameCustomStats = Array.from(rows).map((row, i) => ({
+        key: row.getAttribute('data-key') || `stat_${i}_${Date.now().toString(36)}`,
+        label: row.querySelector('.gf-cs-label').value.trim(),
+        type: row.querySelector('.gf-cs-type').value
+      }));
+    }
+
+    function renderGameCustomStatsEditor() {
+      const box = document.getElementById('gf-custom-stats-list');
+      if (!box) return;
+      if (draftGameCustomStats.length === 0) {
+        box.innerHTML = `<div class="text-[11px] text-zinc-500 italic py-1">Aucun champ personnalisé (ex: Aces, KOs, Fautes, Personnage...).</div>`;
+        return;
+      }
+      box.innerHTML = draftGameCustomStats.map((cs, idx) => `
+        <div class="gf-cs-row flex items-center gap-2" data-key="${escapeHtml(cs.key || '')}">
+          <input type="text" value="${escapeHtml(cs.label)}" placeholder="Nom de la stat (ex: Aces, Kills, Fautes...)" class="gf-cs-label flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+          <select class="gf-cs-type px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-200">
+            <option value="number" ${cs.type !== 'text' ? 'selected' : ''}>Nombre (cumulable)</option>
+            <option value="text" ${cs.type === 'text' ? 'selected' : ''}>Texte (ex: Perso/Deck)</option>
+          </select>
+          <button type="button" onclick="removeGameCustomStatRow(${idx})" class="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold">×</button>
+        </div>
+      `).join('');
+    }
+
+    function addGameCustomStatRow() {
+      syncDraftGameCustomStatsFromDom();
+      draftGameCustomStats.push({ key: `stat_${Date.now().toString(36)}`, label: '', type: 'number' });
+      renderGameCustomStatsEditor();
+    }
+
+    function removeGameCustomStatRow(idx) {
+      syncDraftGameCustomStatsFromDom();
+      draftGameCustomStats.splice(idx, 1);
+      renderGameCustomStatsEditor();
+    }
+
+    function applyGamePreset(presetKey) {
+      const p = GAME_STAT_PRESETS[presetKey];
+      if (!p) return;
+      document.getElementById('gf-unit').value = p.scoreUnit;
+      document.getElementById('gf-methods').value = p.winMethods.join(', ');
+      draftGameCustomStats = p.customStats.map(cs => ({ ...cs }));
+      renderGameCustomStatsEditor();
+      showToast(`Preset "${p.label}" appliqué !`, 'info');
+    }
+
+    async function addCustomCategoryFromGameModal() {
+      const inp = document.getElementById('gf-new-cat');
+      const val = inp ? inp.value.trim() : '';
+      if (!val) return;
+      const saved = await saveCustomCategory(val);
+      const sel = document.getElementById('gf-cat');
+      if (sel && saved) {
+        if (!Array.from(sel.options).some(o => o.value === saved)) {
+          const opt = document.createElement('option');
+          opt.value = saved;
+          opt.textContent = saved;
+          sel.appendChild(opt);
+        }
+        sel.value = saved;
+      }
+      inp.value = '';
+      showToast(`Catégorie "${saved}" créée !`);
+    }
+
+    function openCategoryManagerModal() {
+      const custom = state.customCategories || [];
+      openModal(`
+        <div class="p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
+              <i data-lucide="tags" class="w-5 h-5 text-sky-400"></i> Gérer les catégories de jeux
+            </h3>
+            <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-semibold uppercase text-zinc-400">Catégories principales</div>
+            <div class="flex flex-wrap gap-2">
+              ${CORE_CATEGORIES.map(c => `<span class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-bold text-sky-300">${getCategoryMeta(c).emoji} ${escapeHtml(c)}</span>`).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-semibold uppercase text-zinc-400">Vos catégories personnalisées</div>
+            ${custom.length === 0 ? `<p class="text-xs text-zinc-500">Aucune catégorie personnalisée créée.</p>` : `
+              <div class="flex flex-wrap gap-2">
+                ${custom.map(c => `
+                  <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-400/10 border border-sky-400/30 text-xs font-semibold text-white">
+                    🏷️ ${escapeHtml(c)}
+                    <button type="button" onclick="removeCustomCategory('${escapeHtml(c)}');openCategoryManagerModal()" class="text-rose-400 hover:text-rose-300 font-bold">×</button>
+                  </span>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <div class="flex gap-2 pt-2 border-t border-zinc-800">
+            <input type="text" id="cm-new-cat" placeholder="Nouvelle catégorie (ex: RETRO, CARTES...)" class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+            <button type="button" onclick="addCategoryFromManager()" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold">Ajouter</button>
+          </div>
+        </div>
+      `, 'max-w-lg');
+    }
+
+    async function addCategoryFromManager() {
+      const inp = document.getElementById('cm-new-cat');
+      const val = inp ? inp.value.trim() : '';
+      if (!val) return;
+      const saved = await saveCustomCategory(val);
+      showToast(`Catégorie "${saved}" ajoutée !`);
+      openCategoryManagerModal();
+      render();
     }
 
     function selectPicker(inputId, val, btn) {
@@ -2515,7 +3435,7 @@
     // 8.3 TOURNAMENT WIZARD (SOLO + TEAMS 2v2/3v3/NvN + 1 GROUP OPTION)
     let wizTeamSize = 1;
     let wizSoloPlayers = [];
-    let wizTeams = []; // [{ id, name, playerIds: [] }]
+    let wizTeams = [];
     let wizDraftTeamMembers = [];
 
     function openTournamentWizard(preselectedGameId = null) {
@@ -2542,19 +3462,20 @@
               </div>
               <div>
                 <label class="block text-xs font-medium text-zinc-400 mb-1.5">Jeu *</label>
-                <select id="wf-game" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
-                  ${state.games.length === 0 ? '<option value="">-- Créer un jeu ci-dessous --</option>' : state.games.map(g => `<option value="${g.id}" ${g.id === defaultGame ? 'selected' : ''}>${escapeHtml(g.emoji)} ${escapeHtml(g.name)}</option>`).join('')}
+                <select id="wf-game" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+                  ${state.games.length === 0 ? '<option value="">-- Créer un jeu ci-dessous --</option>' : state.games.map(g => `<option value="${g.id}" ${g.id === defaultGame ? 'selected' : ''}>${escapeHtml(g.emoji)} ${escapeHtml(g.name)} (${escapeHtml(g.category || 'ESPORT')})</option>`).join('')}
                 </select>
               </div>
             </div>
 
-            <!-- Quick inline game creator -->
-            <div class="flex items-center gap-2 bg-zinc-950/70 p-2 rounded-xl border border-zinc-800">
-              <input type="text" id="wf-quick-game" placeholder="Ou créer un nouveau jeu rapidement..." class="flex-1 bg-transparent text-xs text-white px-2 focus:outline-none" />
+            <div class="flex flex-wrap items-center gap-2 bg-zinc-950/70 p-2 rounded-xl border border-zinc-800">
+              <input type="text" id="wf-quick-game" placeholder="Ou créer un jeu rapidement..." class="flex-1 min-w-[160px] bg-transparent text-xs text-white px-2 focus:outline-none" />
+              <select id="wf-quick-game-cat" class="px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-xs text-zinc-200">
+                ${getAllCategories().map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
+              </select>
               <button type="button" onclick="quickCreateGameInWizard()" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-emerald-400 transition">+ Créer jeu</button>
             </div>
 
-            <!-- Team Size + Format + BO -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-medium text-zinc-400 mb-1.5">Taille des équipes *</label>
@@ -2589,7 +3510,6 @@
 
             <div id="wf-format-opts" class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800 text-xs space-y-2"></div>
 
-            <!-- Dynamic Participants / Teams Area -->
             <div id="wf-participants-area" class="space-y-3"></div>
 
             <div class="flex justify-end gap-2.5 pt-4 border-t border-zinc-800">
@@ -2646,26 +3566,14 @@
 
         const tournament = {
           id: generateId('trn'),
-          name,
-          gameId,
-          format,
+          name, gameId, format,
           teamSize: wizTeamSize,
           status: 'ongoing',
-          bestOf,
-          thirdPlaceMatch: thirdPlace,
-          allowDraws,
-          doubleLeg,
-          swissRounds,
-          currentSwissRound: format === 'swiss' ? 1 : 0,
-          groupCount: finalGroupCount,
-          playoffQualifiers,
-          playoffsStarted: false,
-          participants: entryIds,
-          teams,
-          matches,
-          standings: [],
-          createdAt: Date.now(),
-          completedAt: null
+          bestOf, thirdPlaceMatch: thirdPlace, allowDraws, doubleLeg,
+          swissRounds, currentSwissRound: format === 'swiss' ? 1 : 0,
+          groupCount: finalGroupCount, playoffQualifiers, playoffsStarted: false,
+          participants: entryIds, teams, matches, standings: [],
+          createdAt: Date.now(), completedAt: null
         };
 
         await saveDoc('tournaments', tournament);
@@ -2752,7 +3660,7 @@
               <div class="max-h-40 overflow-y-auto space-y-1.5">
                 ${avail.length === 0 ? `<div class="text-xs text-zinc-500 py-3 text-center">Aucun joueur disponible.</div>` : avail.map(p => `
                   <div onclick="wizAddSolo('${p.id}')" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-sky-400/15 cursor-pointer text-xs text-zinc-200 transition">
-                    <span class="truncate">${escapeHtml(p.avatarEmoji || '🎮')} ${escapeHtml(p.name)}</span>
+                    <span class="truncate">${renderFlag(p)} ${escapeHtml(p.avatarEmoji || '🎮')} ${escapeHtml(p.name)}</span>
                     <span class="text-sky-400 font-bold">+</span>
                   </div>
                 `).join('')}
@@ -2765,7 +3673,7 @@
                   const p = getPlayer(id);
                   return `
                     <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-sky-400/10 border border-sky-400/30 text-xs text-white">
-                      <span class="truncate"><strong class="text-sky-400 mr-1">#${idx + 1}</strong> ${escapeHtml(p ? p.name : '?')}</span>
+                      <span class="truncate"><strong class="text-sky-400 mr-1">#${idx + 1}</strong> ${renderFlag(p)} ${escapeHtml(p ? p.name : '?')}</span>
                       <button type="button" onclick="wizRemoveSolo('${id}')" class="px-1 text-rose-400 hover:text-rose-300">×</button>
                     </div>
                   `;
@@ -2775,47 +3683,38 @@
           </div>
         `;
       } else {
-        // TEAM BUILDER MODE
         const assignedIds = new Set(wizTeams.flatMap(t => t.playerIds));
         const avail = state.players.filter(p => !assignedIds.has(p.id) && !wizDraftTeamMembers.includes(p.id));
         area.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <label class="text-xs font-semibold uppercase tracking-wider text-zinc-300">Composition des équipes ${getTeamSizeLabel(wizTeamSize)} (${wizTeams.length} équipes)</label>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="generateRandomTeams()" class="px-3 py-1.5 rounded-lg bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-sky-300 text-xs font-semibold flex items-center gap-1.5 transition">
-                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Générer équipes aléatoires
-              </button>
-            </div>
+            <button type="button" onclick="generateRandomTeams()" class="px-3 py-1.5 rounded-lg bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-sky-300 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Générer équipes aléatoires
+            </button>
           </div>
-
-          <!-- Quick create player -->
           <div class="flex gap-2">
             <input type="text" id="wf-quick-player" placeholder="Créer un nouveau joueur à la volée..." class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
             <button type="button" onclick="quickCreatePlayerInWizard()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-sky-400 border border-zinc-700 text-xs font-semibold transition">+ Créer joueur</button>
           </div>
-
-          <!-- Draft Team Builder -->
           <div class="p-3.5 rounded-xl bg-zinc-950/90 border border-zinc-800 space-y-3">
             <div class="flex flex-col sm:flex-row gap-2">
-              <input type="text" id="wf-team-name" placeholder="Nom de l'équipe (optionnel, auto-généré sinon)" class="flex-1 px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+              <input type="text" id="wf-team-name" placeholder="Nom de l'équipe (optionnel)" class="flex-1 px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
               <button type="button" onclick="confirmDraftTeam()" class="px-4 py-2 rounded-lg bg-sky-400 hover:bg-sky-300 text-zinc-950 text-xs font-bold transition">
                 + Ajouter l'équipe (${wizDraftTeamMembers.length}/${wizTeamSize})
               </button>
             </div>
             <div class="flex flex-wrap gap-1.5 min-h-[28px] items-center">
-              ${wizDraftTeamMembers.length === 0 ? `<span class="text-[11px] text-zinc-500">Cliquez sur ${wizTeamSize} joueur(s) ci-dessous pour former une équipe :</span>` : wizDraftTeamMembers.map(pid => {
+              ${wizDraftTeamMembers.length === 0 ? `<span class="text-[11px] text-zinc-500">Cliquez sur ${wizTeamSize} joueur(s) ci-dessous :</span>` : wizDraftTeamMembers.map(pid => {
                 const p = getPlayer(pid);
-                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-400/20 border border-sky-400/40 text-xs text-sky-200">${escapeHtml(p ? p.name : '?')} <button type="button" onclick="wizToggleDraftMember('${pid}')" class="text-rose-300 font-bold">×</button></span>`;
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-400/20 border border-sky-400/40 text-xs text-sky-200">${renderFlag(p)} ${escapeHtml(p ? p.name : '?')} <button type="button" onclick="wizToggleDraftMember('${pid}')" class="text-rose-300 font-bold">×</button></span>`;
               }).join('')}
             </div>
             <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-2 border-t border-zinc-800/80">
               ${avail.length === 0 ? `<span class="text-xs text-zinc-500">Plus de joueurs disponibles.</span>` : avail.map(p => `
-                <button type="button" onclick="wizToggleDraftMember('${p.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition">+ ${escapeHtml(p.name)}</button>
+                <button type="button" onclick="wizToggleDraftMember('${p.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition">+ ${renderFlag(p)} ${escapeHtml(p.name)}</button>
               `).join('')}
             </div>
           </div>
-
-          <!-- Created Teams List -->
           <div class="space-y-1.5 max-h-40 overflow-y-auto">
             ${wizTeams.map((tm, idx) => `
               <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-sky-400/10 border border-sky-400/30 text-xs">
@@ -2842,49 +3741,28 @@
       }
       renderWizardParticipantsArea();
     }
-
     function wizToggleDraftMember(pid) {
-      if (wizDraftTeamMembers.includes(pid)) {
-        wizDraftTeamMembers = wizDraftTeamMembers.filter(x => x !== pid);
-      } else {
-        if (wizDraftTeamMembers.length >= wizTeamSize) {
-          showToast(`Maximum ${wizTeamSize} joueurs par équipe.`, 'info');
-          return;
-        }
+      if (wizDraftTeamMembers.includes(pid)) wizDraftTeamMembers = wizDraftTeamMembers.filter(x => x !== pid);
+      else {
+        if (wizDraftTeamMembers.length >= wizTeamSize) { showToast(`Maximum ${wizTeamSize} joueurs par équipe.`, 'info'); return; }
         wizDraftTeamMembers.push(pid);
       }
       renderWizardParticipantsArea();
     }
-
     function confirmDraftTeam() {
-      if (wizDraftTeamMembers.length !== wizTeamSize) {
-        showToast(`Sélectionnez exactement ${wizTeamSize} joueurs pour cette équipe.`, 'error');
-        return;
-      }
+      if (wizDraftTeamMembers.length !== wizTeamSize) { showToast(`Sélectionnez exactement ${wizTeamSize} joueurs.`, 'error'); return; }
       const inp = document.getElementById('wf-team-name');
       const customName = inp ? inp.value.trim() : '';
       const autoName = wizDraftTeamMembers.map(pid => getPlayer(pid)?.name || '?').join(' & ');
-      wizTeams.push({
-        id: generateId('tm'),
-        name: customName || autoName,
-        playerIds: [...wizDraftTeamMembers]
-      });
+      wizTeams.push({ id: generateId('tm'), name: customName || autoName, playerIds: [...wizDraftTeamMembers] });
       wizDraftTeamMembers = [];
       renderWizardParticipantsArea();
     }
-
-    function wizRemoveTeam(id) {
-      wizTeams = wizTeams.filter(t => t.id !== id);
-      renderWizardParticipantsArea();
-    }
-
+    function wizRemoveTeam(id) { wizTeams = wizTeams.filter(t => t.id !== id); renderWizardParticipantsArea(); }
     function generateRandomTeams() {
       const assignedIds = new Set(wizTeams.flatMap(t => t.playerIds));
       const pool = state.players.filter(p => !assignedIds.has(p.id)).map(p => p.id);
-      if (pool.length < wizTeamSize) {
-        showToast(`Pas assez de joueurs disponibles pour former une équipe de ${wizTeamSize}.`, 'error');
-        return;
-      }
+      if (pool.length < wizTeamSize) { showToast(`Pas assez de joueurs pour une équipe de ${wizTeamSize}.`, 'error'); return; }
       for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -2892,13 +3770,12 @@
       let created = 0;
       while (pool.length >= wizTeamSize) {
         const members = pool.splice(0, wizTeamSize);
-        const autoName = members.map(pid => getPlayer(pid)?.name || '?').join(' & ');
-        wizTeams.push({ id: generateId('tm'), name: autoName, playerIds: members });
+        wizTeams.push({ id: generateId('tm'), name: members.map(pid => getPlayer(pid)?.name || '?').join(' & '), playerIds: members });
         created++;
       }
       wizDraftTeamMembers = [];
       renderWizardParticipantsArea();
-      showToast(`${created} équipe(s) générée(s) aléatoirement !`);
+      showToast(`${created} équipe(s) générée(s) !`);
     }
 
     async function quickCreatePlayerInWizard() {
@@ -2907,7 +3784,7 @@
       if (!name) return;
       const item = {
         id: generateId('plr'),
-        name, bio: '', avatarUrl: '',
+        name, nationality: '🇫🇷', bio: '', avatarUrl: '',
         avatarEmoji: AVATAR_EMOJIS[Math.floor(Math.random() * AVATAR_EMOJIS.length)],
         avatarColor: ACCENT_COLORS[Math.floor(Math.random() * ACCENT_COLORS.length)],
         createdAt: Date.now()
@@ -2922,73 +3799,180 @@
 
     async function quickCreateGameInWizard() {
       const inp = document.getElementById('wf-quick-game');
+      const catSel = document.getElementById('wf-quick-game-cat');
       const name = inp.value.trim();
       if (!name) return;
+      const cat = catSel ? catSel.value : 'ESPORT';
+      const preset = cat === 'SPORT' ? GAME_STAT_PRESETS.sport : cat === 'JEUX DE SOCIÉTÉ' ? GAME_STAT_PRESETS.board : GAME_STAT_PRESETS.esport;
       const item = {
         id: generateId('gam'),
-        name, category: 'Autre', imageUrl: '',
+        name, category: cat, imageUrl: '',
         emoji: GAME_EMOJIS[Math.floor(Math.random() * GAME_EMOJIS.length)],
         color: ACCENT_COLORS[Math.floor(Math.random() * ACCENT_COLORS.length)],
+        matchConfig: {
+          scoreUnit: preset.scoreUnit,
+          winMethods: [...preset.winMethods],
+          customStats: preset.customStats.map(c => ({ ...c }))
+        },
         createdAt: Date.now()
       };
       await saveDoc('games', item);
       const sel = document.getElementById('wf-game');
       const opt = document.createElement('option');
       opt.value = item.id;
-      opt.textContent = `${item.emoji} ${item.name}`;
+      opt.textContent = `${item.emoji} ${item.name} (${item.category})`;
       sel.appendChild(opt);
       sel.value = item.id;
       inp.value = '';
       showToast(`Jeu "${name}" créé !`);
     }
 
-    // 8.4 SCORE ENTRY MODAL
+    // 8.4 ENRICHED MATCH SCORE & CUSTOM STATS MODAL
     function openScoreModal(tournamentId, matchId) {
       const t = getTournament(tournamentId);
       if (!t) return;
       const m = t.matches.find(x => x.id === matchId);
       if (!m) return;
+      const game = getGame(t.gameId);
+      const cfg = getGameMatchConfig(game);
       const e1 = getEntry(t, m.p1Id);
       const e2 = getEntry(t, m.p2Id);
+      const d = m.details || {};
       const canDraw = t.allowDraws && (m.stage === 'rr' || m.stage === 'swiss' || m.stage === 'group');
 
+      // All individual players in this match for MVP picker
+      const matchPlayers = [...new Set([...(e1?.playerIds || []), ...(e2?.playerIds || [])])]
+        .map(pid => getPlayer(pid))
+        .filter(Boolean);
+
+      const isKnownMethod = !d.winMethod || cfg.winMethods.includes(d.winMethod);
+      const spreadInit = Math.abs(Number(m.score1 || 0) - Number(m.score2 || 0));
+
       openModal(`
-        <div class="p-6">
-          <div class="flex items-center justify-between mb-5">
-            <h3 class="font-display text-lg font-bold text-white">Saisir le score du match</h3>
+        <div class="p-6 max-h-[90vh] overflow-y-auto space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-display text-lg font-bold text-white">Score & Détails du match</h3>
+              <p class="text-xs text-zinc-400">${escapeHtml(game ? game.name : '')} • Unité : <strong class="text-sky-400">${escapeHtml(cfg.scoreUnit)}</strong></p>
+            </div>
             <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
-          <div class="space-y-4">
+
+          <!-- Scoreboard with Live Spread -->
+          <div class="space-y-3">
             ${[
               { entry: e1, id: 'sc-1', val: m.score1 || 0 },
               { entry: e2, id: 'sc-2', val: m.score2 || 0 }
             ].map(row => `
-              <div class="flex items-center justify-between p-4 rounded-xl bg-zinc-950 border border-zinc-800">
-                <div class="flex items-center gap-3 min-w-0">
+              <div class="flex items-center justify-between p-3.5 rounded-xl bg-zinc-950 border border-zinc-800">
+                <div class="flex items-center gap-2.5 min-w-0">
                   ${renderEntryAvatars(row.entry, 'w-9 h-9 text-base')}
+                  ${renderEntryFlags(row.entry)}
                   <span class="font-semibold text-white truncate">${escapeHtml(row.entry ? row.entry.name : '?')}</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button type="button" onclick="stepScore('${row.id}', -1)" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-bold">-</button>
-                  <input type="number" id="${row.id}" value="${row.val}" min="0" class="w-14 text-center py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-display font-bold text-lg text-white" />
+                  <input type="number" id="${row.id}" value="${row.val}" min="0" oninput="updateScoreSpreadPreview('${escapeHtml(cfg.scoreUnit)}')" class="w-16 text-center py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-display font-bold text-lg text-white" />
                   <button type="button" onclick="stepScore('${row.id}', 1)" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-bold">+</button>
                 </div>
               </div>
             `).join('')}
 
-            <div class="flex flex-wrap justify-end gap-2.5 pt-4 border-t border-zinc-800">
-              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium">Annuler</button>
-              ${canDraw ? `<button type="button" onclick="submitMatchScore('${t.id}', '${m.id}', 'DRAW')" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold">Match Nul</button>` : ''}
-              <button type="button" onclick="submitMatchScore('${t.id}', '${m.id}')" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold">Valider</button>
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-sky-400/10 border border-sky-400/25 text-xs">
+              <span class="text-zinc-300">Écart calculé :</span>
+              <span id="sc-spread-preview" class="font-display font-bold text-sky-300">±${spreadInit} ${escapeHtml(cfg.scoreUnit)}</span>
             </div>
           </div>
+
+          <!-- Win Method, MVP & Duration -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-zinc-800">
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">Manière de gagner</label>
+              <select id="md-method" onchange="document.getElementById('md-method-custom').classList.toggle('hidden', this.value !== '__custom__')" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400">
+                <option value="">-- Non précisé --</option>
+                ${cfg.winMethods.map(wm => `<option value="${escapeHtml(wm)}" ${d.winMethod === wm ? 'selected' : ''}>${escapeHtml(wm)}</option>`).join('')}
+                <option value="__custom__" ${!isKnownMethod ? 'selected' : ''}>Autre (saisie libre)...</option>
+              </select>
+              <input type="text" id="md-method-custom" value="${!isKnownMethod ? escapeHtml(d.winMethod) : ''}" placeholder="Ex: Remontada 3-0, Golden Goal..." class="${!isKnownMethod ? '' : 'hidden'} mt-1.5 w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-sky-400 text-xs text-white" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">⭐ MVP du match</label>
+              <select id="md-mvp" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400">
+                <option value="">-- Aucun --</option>
+                ${matchPlayers.map(pl => `<option value="${pl.id}" ${d.mvpPlayerId === pl.id ? 'selected' : ''}>${escapeHtml(pl.nationality || '')} ${escapeHtml(pl.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Game-specific Custom Stats per Participant -->
+          <div class="p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sky-300 uppercase tracking-wider">Stats détaillées (${escapeHtml(game ? game.name : 'Jeu')})</span>
+              ${game ? `<button type="button" onclick="openGameModal('${game.id}')" class="text-[11px] text-zinc-400 hover:text-sky-400 underline">Configurer les champs</button>` : ''}
+            </div>
+
+            ${cfg.customStats.length === 0 ? `
+              <p class="text-[11px] text-zinc-500">Aucun champ personnalisé défini pour ce jeu. Cliquez sur « Configurer les champs » pour en ajouter (KOs, Aces, Personnages, Fautes...).</p>
+            ` : `
+              <div class="space-y-2.5">
+                <div class="grid grid-cols-3 gap-2 text-[11px] font-semibold text-zinc-400 text-center">
+                  <div class="text-left">Statistique</div>
+                  <div class="truncate text-sky-300">${escapeHtml(e1 ? e1.name : 'J1')}</div>
+                  <div class="truncate text-sky-300">${escapeHtml(e2 ? e2.name : 'J2')}</div>
+                </div>
+                ${cfg.customStats.map(cs => {
+                  const v1 = (d.stats1 && d.stats1[cs.key] !== undefined) ? d.stats1[cs.key] : '';
+                  const v2 = (d.stats2 && d.stats2[cs.key] !== undefined) ? d.stats2[cs.key] : '';
+                  const inpType = cs.type === 'text' ? 'text' : 'number';
+                  return `
+                    <div class="grid grid-cols-3 gap-2 items-center">
+                      <label class="text-xs text-zinc-300 truncate">${escapeHtml(cs.label)}</label>
+                      <input type="${inpType}" data-cs-side="1" data-cs-key="${escapeHtml(cs.key)}" value="${escapeHtml(v1)}" placeholder="—" class="md-cs-inp w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white text-center focus:outline-none focus:border-sky-400" />
+                      <input type="${inpType}" data-cs-side="2" data-cs-key="${escapeHtml(cs.key)}" value="${escapeHtml(v2)}" placeholder="—" class="md-cs-inp w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white text-center focus:outline-none focus:border-sky-400" />
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Duration & Notes -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">Durée / Tours</label>
+              <input type="text" id="md-duration" value="${escapeHtml(d.duration || '')}" placeholder="Ex: 14 min / 22 tours" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-zinc-400 mb-1">Notes / Fait marquant</label>
+              <input type="text" id="md-notes" value="${escapeHtml(d.notes || '')}" placeholder="Ex: But à la dernière seconde, 3-stock..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-end gap-2.5 pt-4 border-t border-zinc-800">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium">Annuler</button>
+            ${canDraw ? `<button type="button" onclick="submitMatchScore('${t.id}', '${m.id}', 'DRAW')" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold">Match Nul</button>` : ''}
+            <button type="button" onclick="submitMatchScore('${t.id}', '${m.id}')" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold">Valider & Enregistrer</button>
+          </div>
         </div>
-      `, 'max-w-md');
+      `, 'max-w-xl');
     }
 
     function stepScore(id, delta) {
       const el = document.getElementById(id);
       el.value = Math.max(0, Number(el.value || 0) + delta);
+      const preview = document.getElementById('sc-spread-preview');
+      if (preview) {
+        const unit = preview.textContent.replace(/^±\d+\s*/, '');
+        updateScoreSpreadPreview(unit);
+      }
+    }
+
+    function updateScoreSpreadPreview(unit = 'Points') {
+      const s1 = Number(document.getElementById('sc-1')?.value || 0);
+      const s2 = Number(document.getElementById('sc-2')?.value || 0);
+      const preview = document.getElementById('sc-spread-preview');
+      if (preview) preview.textContent = `±${Math.abs(s1 - s2)} ${unit}`;
     }
 
     async function submitMatchScore(tournamentId, matchId, forceDraw = null) {
@@ -3008,7 +3992,35 @@
       } else if (s1 > s2) { winnerId = m.p1Id; loserId = m.p2Id; }
       else { winnerId = m.p2Id; loserId = m.p1Id; }
 
-      m.score1 = s1; m.score2 = s2; m.winnerId = winnerId; m.status = 'completed';
+      const methodSel = document.getElementById('md-method')?.value || '';
+      const methodCustom = document.getElementById('md-method-custom')?.value.trim() || '';
+      const winMethod = methodSel === '__custom__' ? methodCustom : methodSel;
+
+      const stats1 = {};
+      const stats2 = {};
+      document.querySelectorAll('.md-cs-inp').forEach(inp => {
+        const side = inp.getAttribute('data-cs-side');
+        const key = inp.getAttribute('data-cs-key');
+        const val = inp.value.trim();
+        if (val !== '') {
+          if (side === '1') stats1[key] = inp.type === 'number' ? Number(val) : val;
+          else stats2[key] = inp.type === 'number' ? Number(val) : val;
+        }
+      });
+
+      m.score1 = s1;
+      m.score2 = s2;
+      m.winnerId = winnerId;
+      m.status = 'completed';
+      m.details = {
+        winMethod,
+        mvpPlayerId: document.getElementById('md-mvp')?.value || '',
+        duration: document.getElementById('md-duration')?.value.trim() || '',
+        notes: document.getElementById('md-notes')?.value.trim() || '',
+        stats1,
+        stats2,
+        playedAt: (m.details && m.details.playedAt) || Date.now()
+      };
 
       if (winnerId !== 'DRAW') {
         propagateResult(t.matches, m, winnerId, loserId);
@@ -3019,9 +4031,15 @@
         resolveAllByes(t.matches);
       }
 
-      checkTournamentAutoComplete(t);
+      if (t.status === 'completed') {
+        t.standings = computeFinalStandings(t);
+      } else {
+        checkTournamentAutoComplete(t);
+      }
+
       await saveDoc('tournaments', t);
       closeModal();
+      showToast('Match & statistiques enregistrés !');
       render();
     }
 
@@ -3052,7 +4070,6 @@
 
       const qualifiers = [];
       if (groupCount === 1) {
-        // Single group: Top K directly seeded (1st vs 4th, 2nd vs 3rd via standard seed order)
         tables[0].slice(0, totalQuals).forEach(r => qualifiers.push(r.entryId));
       } else {
         const perGroup = Math.max(1, Math.floor(totalQuals / groupCount));
@@ -3108,17 +4125,24 @@
             <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
           <div class="space-y-3">
+            <button onclick="openCategoryManagerModal()" class="w-full p-4 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-left flex items-center justify-between transition">
+              <div>
+                <div class="font-semibold text-white text-sm">Gérer les catégories de jeux</div>
+                <div class="text-xs text-zinc-400 mt-0.5">ESPORT, SPORT, JEUX DE SOCIÉTÉ + catégories personnalisées.</div>
+              </div>
+              <i data-lucide="tags" class="w-5 h-5 text-sky-400"></i>
+            </button>
             <button onclick="loadDemoData();closeModal()" class="w-full p-4 rounded-xl bg-sky-400/10 hover:bg-sky-400/20 border border-sky-400/30 text-left flex items-center justify-between transition">
               <div>
                 <div class="font-semibold text-sky-300 text-sm">Charger des données démo</div>
-                <div class="text-xs text-zinc-400 mt-0.5">Ajoute jeux, joueurs, 1 tournoi 1v1, 1 tournoi 2v2 et 1 tournoi Poule Unique.</div>
+                <div class="text-xs text-zinc-400 mt-0.5">Ajoute jeux (Esport, Sport, Société), joueurs avec drapeaux et matchs détaillés.</div>
               </div>
               <i data-lucide="sparkles" class="w-5 h-5 text-sky-400"></i>
             </button>
             <button onclick="exportDataJson()" class="w-full p-4 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-left flex items-center justify-between transition">
               <div>
                 <div class="font-semibold text-white text-sm">Exporter la base (JSON)</div>
-                <div class="text-xs text-zinc-400 mt-0.5">Sauvegarde complète de vos joueurs, jeux et tournois.</div>
+                <div class="text-xs text-zinc-400 mt-0.5">Sauvegarde complète de vos joueurs, jeux, catégories et tournois.</div>
               </div>
               <i data-lucide="download" class="w-5 h-5 text-emerald-400"></i>
             </button>
@@ -3143,7 +4167,13 @@
     }
 
     function exportDataJson() {
-      const payload = { players: state.players, games: state.games, tournaments: state.tournaments, exportedAt: Date.now() };
+      const payload = {
+        players: state.players,
+        games: state.games,
+        tournaments: state.tournaments,
+        customCategories: state.customCategories,
+        exportedAt: Date.now()
+      };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -3157,6 +4187,7 @@
       if (!file) return;
       try {
         const data = JSON.parse(await file.text());
+        for (const c of (data.customCategories || [])) await saveCustomCategory(c);
         for (const g of (data.games || [])) await saveDoc('games', g);
         for (const p of (data.players || [])) await saveDoc('players', p);
         for (const t of (data.tournaments || [])) await saveDoc('tournaments', t);
@@ -3172,41 +4203,81 @@
     }
 
     // =========================================================================
-    // 9. DEMO DATA (1v1 COMPLETED, 2v2 TEAM, 1 SINGLE GROUP + PLAYOFFS)
+    // 9. DEMO DATA (ESPORT, SPORT, JEUX DE SOCIÉTÉ + FLAGS + MATCH DETAILS)
     // =========================================================================
     async function loadDemoData() {
       const now = Date.now();
       const demoGames = [
-        { id: 'gam_smash', name: 'Super Smash Bros Ultimate', category: 'Combat', emoji: '🥊', color: '#38bdf8', imageUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=600&q=75', createdAt: now - 9000000 },
-        { id: 'gam_rl', name: 'Rocket League', category: 'Sport', emoji: '🚗', color: '#60a5fa', imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=600&q=75', createdAt: now - 8000000 },
-        { id: 'gam_mk8', name: 'Mario Kart 8 Deluxe', category: 'Course', emoji: '🏎️', color: '#34d399', imageUrl: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=600&q=75', createdAt: now - 7000000 }
+        {
+          id: 'gam_smash', name: 'Super Smash Bros Ultimate', category: 'ESPORT', emoji: '🥊', color: '#38bdf8',
+          imageUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=600&q=75',
+          matchConfig: {
+            scoreUnit: 'Manches',
+            winMethods: ['Score / Manches', '3-Stock / Sweep', 'Last Hit Clutch', 'Timeout', 'Forfait'],
+            customStats: [
+              { key: 'stocks', label: 'Stocks prises', type: 'number' },
+              { key: 'perso', label: 'Personnage', type: 'text' }
+            ]
+          },
+          createdAt: now - 9000000
+        },
+        {
+          id: 'gam_pingpong', name: 'Tennis de Table', category: 'SPORT', emoji: '🏓', color: '#34d399',
+          imageUrl: 'https://images.unsplash.com/photo-1534158914592-062992fbe900?auto=format&fit=crop&w=600&q=75',
+          matchConfig: {
+            scoreUnit: 'Points',
+            winMethods: ['Sets secs', 'Belle décisive', 'Avantage 2 pts', 'Forfait'],
+            customStats: [
+              { key: 'smashes', label: 'Smashes gagnants', type: 'number' },
+              { key: 'fautes', label: 'Fautes de service', type: 'number' }
+            ]
+          },
+          createdAt: now - 8000000
+        },
+        {
+          id: 'gam_chess', name: 'Échecs Rapides', category: 'JEUX DE SOCIÉTÉ', emoji: '♟️', color: '#fbbf24',
+          imageUrl: 'https://images.unsplash.com/photo-1529699211952-734e80c4d42b?auto=format&fit=crop&w=600&q=75',
+          matchConfig: {
+            scoreUnit: 'Points',
+            winMethods: ['Échec et mat', 'Au temps', 'Abandon', 'Pat / Nulle'],
+            customStats: [
+              { key: 'precision', label: 'Précision (%)', type: 'number' },
+              { key: 'ouverture', label: 'Ouverture jouée', type: 'text' }
+            ]
+          },
+          createdAt: now - 7000000
+        }
       ];
 
       const demoPlayers = [
-        { id: 'plr_1', name: 'Kuro', bio: 'Main Joker • Invaincu', avatarEmoji: '🦊', avatarColor: '#38bdf8', avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=75', createdAt: now - 6000000 },
-        { id: 'plr_2', name: 'Valkyrie', bio: 'Spécialiste 2v2', avatarEmoji: '⚡', avatarColor: '#60a5fa', avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=75', createdAt: now - 5900000 },
-        { id: 'plr_3', name: 'Drako', bio: 'Joueur multi-gaming', avatarEmoji: '🐉', avatarColor: '#34d399', avatarUrl: '', createdAt: now - 5800000 },
-        { id: 'plr_4', name: 'Nova', bio: 'Roi du drift', avatarEmoji: '🚀', avatarColor: '#fbbf24', avatarUrl: '', createdAt: now - 5700000 },
-        { id: 'plr_5', name: 'Zenith', bio: 'Stratège & capitaine', avatarEmoji: '👑', avatarColor: '#22d3ee', avatarUrl: '', createdAt: now - 5600000 },
-        { id: 'plr_6', name: 'Spectre', bio: 'Tryharder du dimanche', avatarEmoji: '👾', avatarColor: '#fb923c', avatarUrl: '', createdAt: now - 5500000 },
-        { id: 'plr_7', name: 'Blaze', bio: 'Agressif en 1v1', avatarEmoji: '🔥', avatarColor: '#f43f5e', avatarUrl: '', createdAt: now - 5400000 },
-        { id: 'plr_8', name: 'Tornado', bio: 'Outsider dangereux', avatarEmoji: '🦅', avatarColor: '#38bdf8', avatarUrl: '', createdAt: now - 5300000 }
+        { id: 'plr_1', name: 'Kuro', nationality: '🇫🇷', bio: 'Main Joker • Invaincu', avatarEmoji: '🦊', avatarColor: '#38bdf8', avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=75', createdAt: now - 6000000 },
+        { id: 'plr_2', name: 'Valkyrie', nationality: '🇧🇪', bio: 'Spécialiste 2v2', avatarEmoji: '⚡', avatarColor: '#60a5fa', avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=75', createdAt: now - 5900000 },
+        { id: 'plr_3', name: 'Drako', nationality: '🇨🇭', bio: 'Joueur multi-gaming', avatarEmoji: '🐉', avatarColor: '#34d399', avatarUrl: '', createdAt: now - 5800000 },
+        { id: 'plr_4', name: 'Nova', nationality: '🇨🇦', bio: 'Roi du smash', avatarEmoji: '🚀', avatarColor: '#fbbf24', avatarUrl: '', createdAt: now - 5700000 },
+        { id: 'plr_5', name: 'Zenith', nationality: '🇯🇵', bio: 'Stratège & capitaine', avatarEmoji: '👑', avatarColor: '#22d3ee', avatarUrl: '', createdAt: now - 5600000 },
+        { id: 'plr_6', name: 'Spectre', nationality: '🇪🇸', bio: 'Tryharder du dimanche', avatarEmoji: '👾', avatarColor: '#fb923c', avatarUrl: '', createdAt: now - 5500000 },
+        { id: 'plr_7', name: 'Blaze', nationality: '🇲🇦', bio: 'Agressif en 1v1', avatarEmoji: '🔥', avatarColor: '#f43f5e', avatarUrl: '', createdAt: now - 5400000 },
+        { id: 'plr_8', name: 'Tornado', nationality: '🇧🇷', bio: 'Outsider dangereux', avatarEmoji: '🦅', avatarColor: '#38bdf8', avatarUrl: '', createdAt: now - 5300000 }
       ];
 
-      // 1) Completed 1v1 Single Elimination
       const pIds = demoPlayers.map(p => p.id);
       const t1Teams = demoPlayers.map(p => ({ id: p.id, name: p.name, playerIds: [p.id] }));
       const t1Matches = generateSingleElimMatches(pIds, true, 'SE');
-      const sim = (matches, mId, s1, s2) => {
+      const sim = (matches, mId, s1, s2, winMethod, st1, st2, mvpId) => {
         const m = matches.find(x => x.id === mId);
         if (!m) return;
         m.score1 = s1; m.score2 = s2; m.winnerId = s1 > s2 ? m.p1Id : m.p2Id; m.status = 'completed';
+        m.details = { winMethod, mvpPlayerId: mvpId || m.winnerId, stats1: st1 || {}, stats2: st2 || {}, playedAt: now - 3600000 * 44 };
         propagateResult(matches, m, m.winnerId, s1 > s2 ? m.p2Id : m.p1Id);
       };
-      sim(t1Matches, 'SE-R1-M0', 2, 0); sim(t1Matches, 'SE-R1-M1', 2, 1);
-      sim(t1Matches, 'SE-R1-M2', 2, 0); sim(t1Matches, 'SE-R1-M3', 1, 2);
-      sim(t1Matches, 'SE-R2-M0', 2, 1); sim(t1Matches, 'SE-R2-M1', 2, 0);
-      sim(t1Matches, 'SE-R3-M0', 3, 1); sim(t1Matches, 'SE-3RD', 2, 1);
+      sim(t1Matches, 'SE-R1-M0', 2, 0, '3-Stock / Sweep', { stocks: 6, perso: 'Joker' }, { stocks: 2, perso: 'Falco' });
+      sim(t1Matches, 'SE-R1-M1', 2, 1, 'Last Hit Clutch', { stocks: 8, perso: 'Cloud' }, { stocks: 7, perso: 'Roy' });
+      sim(t1Matches, 'SE-R1-M2', 2, 0, 'Score / Manches', { stocks: 6, perso: 'Fox' }, { stocks: 3, perso: 'Mario' });
+      sim(t1Matches, 'SE-R1-M3', 1, 2, 'Last Hit Clutch', { stocks: 7, perso: 'Steve' }, { stocks: 8, perso: 'Pikachu' });
+      sim(t1Matches, 'SE-R2-M0', 2, 1, 'Last Hit Clutch', { stocks: 8, perso: 'Joker' }, { stocks: 7, perso: 'Cloud' });
+      sim(t1Matches, 'SE-R2-M1', 2, 0, '3-Stock / Sweep', { stocks: 6, perso: 'Fox' }, { stocks: 1, perso: 'Pikachu' });
+      sim(t1Matches, 'SE-R3-M0', 3, 1, 'Score / Manches', { stocks: 11, perso: 'Joker' }, { stocks: 7, perso: 'Fox' });
+      sim(t1Matches, 'SE-3RD', 2, 1, 'Last Hit Clutch', { stocks: 8, perso: 'Cloud' }, { stocks: 7, perso: 'Pikachu' });
 
       const t1 = {
         id: 'trn_demo_1', name: 'Smash Winter Cup #1', gameId: 'gam_smash', format: 'single_elim',
@@ -3216,31 +4287,27 @@
       };
       t1.standings = computeFinalStandings(t1);
 
-      // 2) Ongoing 2v2 Team Double Elimination
       const t2Teams = [
         { id: 'tm_a', name: 'Sky Wolves', playerIds: ['plr_1', 'plr_2'] },
         { id: 'tm_b', name: 'Dragon Force', playerIds: ['plr_3', 'plr_4'] },
         { id: 'tm_c', name: 'Cyber Squad', playerIds: ['plr_5', 'plr_6'] },
         { id: 'tm_d', name: 'Blaze Storm', playerIds: ['plr_7', 'plr_8'] }
       ];
-      const t2Matches = generateDoubleElimMatches(t2Teams.map(x => x.id));
       const t2 = {
-        id: 'trn_demo_2', name: 'Rocket League 2v2 Arena', gameId: 'gam_rl', format: 'double_elim',
+        id: 'trn_demo_2', name: 'Open Ping-Pong 2v2', gameId: 'gam_pingpong', format: 'double_elim',
         teamSize: 2, status: 'ongoing', bestOf: 'BO3', thirdPlaceMatch: false, allowDraws: false,
-        participants: t2Teams.map(x => x.id), teams: t2Teams, matches: t2Matches, standings: [],
-        createdAt: now - 3600000 * 5, completedAt: null
+        participants: t2Teams.map(x => x.id), teams: t2Teams, matches: generateDoubleElimMatches(t2Teams.map(x => x.id)),
+        standings: [], createdAt: now - 3600000 * 5, completedAt: null
       };
 
-      // 3) Ongoing 1 Single Group + Playoffs
       const t3Ids = pIds.slice(0, 5);
       const t3Teams = demoPlayers.slice(0, 5).map(p => ({ id: p.id, name: p.name, playerIds: [p.id] }));
-      const t3Matches = generateGroupsMatches(t3Ids, 1).matches;
       const t3 = {
-        id: 'trn_demo_3', name: 'Mario Kart Poule Unique', gameId: 'gam_mk8', format: 'groups_playoffs',
-        teamSize: 1, status: 'ongoing', bestOf: 'BO1', thirdPlaceMatch: true, allowDraws: false,
+        id: 'trn_demo_3', name: 'Blitz Échecs — Poule Unique', gameId: 'gam_chess', format: 'groups_playoffs',
+        teamSize: 1, status: 'ongoing', bestOf: 'BO1', thirdPlaceMatch: true, allowDraws: true,
         groupCount: 1, playoffQualifiers: 4, playoffsStarted: false,
-        participants: t3Ids, teams: t3Teams, matches: t3Matches, standings: [],
-        createdAt: now - 3600000 * 2, completedAt: null
+        participants: t3Ids, teams: t3Teams, matches: generateGroupsMatches(t3Ids, 1).matches,
+        standings: [], createdAt: now - 3600000 * 2, completedAt: null
       };
 
       for (const g of demoGames) await saveDoc('games', g);
@@ -3249,69 +4316,27 @@
       await saveDoc('tournaments', t2);
       await saveDoc('tournaments', t3);
 
-      showToast('Données démo chargées (1v1, 2v2 & Poule Unique) !');
+      showToast('Données démo chargées (Esport, Sport, Société & Drapeaux) !');
       render();
     }
 
-    // Expose to window
+    // Expose handlers to window
     Object.assign(window, {
-      navigate, toggleMobileMenu, openModal, closeModal,
-      openPlayerModal, openGameModal, openTournamentWizard, openScoreModal, openSettingsModal,
+      navigate, toggleMobileMenu, openModal, closeModal, logoutFirebase,
+      openPlayerModal, selectNationality, openGameModal, openCategoryManagerModal,
+      addCustomCategoryFromGameModal, addCategoryFromManager, removeCustomCategory, saveCustomCategory,
+      applyGamePreset, addGameCustomStatRow, removeGameCustomStatRow,
+      openTournamentWizard, openScoreModal, openSettingsModal,
       selectPicker, handleLocalImageUpload, onWizardTeamSizeChange, updateWizardOptions,
       wizAddSolo, wizRemoveSolo, shuffleWizardEntries, wizToggleDraftMember, confirmDraftTeam,
       wizRemoveTeam, generateRandomTeams, quickCreatePlayerInWizard, quickCreateGameInWizard,
-      stepScore, submitMatchScore, advanceSwissRound, startGroupsPlayoffs, forceCompleteTournament,
+      stepScore, updateScoreSpreadPreview, submitMatchScore,
+      advanceSwissRound, startGroupsPlayoffs, forceCompleteTournament,
       confirmDelete, executeDelete, loadDemoData, exportDataJson, importDataJson, resetAllData,
       state, render
     });
 
     window.onload = () => initFirebase();
   </script>
-  <script type="module">
-  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-  import { getAuth, onAuthStateChanged, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyAMMt7s9_DWTVaWBke5PruiHu-5c7Tocu0",
-  authDomain: "small-brackets.firebaseapp.com",
-  projectId: "small-brackets",
-  storageBucket: "small-brackets.firebasestorage.app",
-  messagingSenderId: "929864550889",
-  appId: "1:929864550889:web:8d1981c1bdcaf9f97c6378",
-  measurementId: "G-S1D59QBEPG"
-};
-
-  window.__firebase_config = JSON.stringify(firebaseConfig);
-
-  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-
-  const overlay = document.getElementById("sb-auth-overlay");
-  const form = document.getElementById("sb-auth-form");
-  const errBox = document.getElementById("sb-auth-error");
-
-  onAuthStateChanged(auth, (user) => {
-    if (user && !user.isAnonymous) {
-      overlay.style.display = "none";
-    } else {
-      overlay.style.display = "flex";
-    }
-  });
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    errBox.style.display = "none";
-    const email = document.getElementById("sb-email").value.trim();
-    const password = document.getElementById("sb-password").value;
-    try {
-      await signInWithEmailAndPassword(auth, email, password);
-    } catch (err) {
-      errBox.textContent = "Identifiants incorrects ou domaine non autorisé.";
-      errBox.style.display = "block";
-    }
-  });
-</script>
-  
-
 </body>
 </html>
