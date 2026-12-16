@@ -2627,6 +2627,7 @@
       const stats = computePlayerStats(id, state.playerProfileGameFilter, state.playerProfileModeFilter);
       const playedGames = Array.from(globalStats.gamesPlayedIds).map(gid => getGame(gid)).filter(Boolean);
       const maxPlace = Math.max(1, stats.placements['1'], stats.placements['2'], stats.placements['3'], stats.placements['4'], stats.placements['other']);
+      const color = player.avatarColor || '#38bdf8';
 
       // Statistiques personnalisées séparées par jeu
       const customStatsByGameList = Object.entries(stats.customStatsByGame)
@@ -2679,60 +2680,102 @@
             </div>
           </div>
 
-          <div class="surface-card rounded-2xl p-6 relative overflow-hidden">
-            ${player.avatarUrl ? `<img src="${escapeHtml(player.avatarUrl)}" class="absolute inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none" />` : ''}
-            <div class="absolute inset-0 bg-gradient-to-r from-[#141417] via-[#141417]/85 to-transparent pointer-events-none"></div>
-            <div class="relative flex flex-col sm:flex-row sm:items-center gap-5">
-              ${renderAvatar(player, 'w-20 h-20 text-4xl')}
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2.5 flex-wrap">
-                  ${renderFlag(player, 'text-3xl')}
-                  <h2 class="font-display text-3xl font-bold text-white">${escapeHtml(player.name)}</h2>
-                  ${stats.mvpCount > 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">⭐ ${stats.mvpCount} MVP</span>` : ''}
+          <!-- Grand bandeau immersif + Carte Joueur portrait à gauche -->
+          <div class="surface-card rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+            ${player.avatarUrl ? `
+              <img src="${escapeHtml(player.avatarUrl)}" class="absolute inset-0 w-full h-full object-cover opacity-45 blur-[2px] scale-105 pointer-events-none" />
+            ` : `
+              <div class="absolute inset-0 opacity-40 pointer-events-none" style="background: radial-gradient(circle at 20% 50%, ${escapeHtml(color)}55 0%, transparent 65%)"></div>
+            `}
+            <div class="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#09090b]/90 via-[#141417]/75 to-[#141417]/55 pointer-events-none"></div>
+
+            <div class="relative z-10 flex flex-col md:flex-row gap-6 lg:gap-8 items-center md:items-stretch">
+              <!-- Grande carte joueur à gauche -->
+              <div class="portrait-card rounded-2xl w-60 sm:w-64 lg:w-72 h-80 sm:h-96 shrink-0 flex flex-col justify-between shadow-2xl border-white/15">
+                ${player.avatarUrl ? `
+                  <img src="${escapeHtml(player.avatarUrl)}" alt="${escapeHtml(player.name)}" onerror="this.style.display='none'" class="portrait-bg absolute inset-0 w-full h-full object-cover" />
+                ` : `
+                  <div class="portrait-bg absolute inset-0 flex items-center justify-center" style="background: radial-gradient(circle at 50% 35%, ${escapeHtml(color)}44 0%, #141417 72%)">
+                    <span class="text-8xl opacity-90 drop-shadow-2xl select-none">${escapeHtml(player.avatarEmoji || '🎮')}</span>
+                  </div>
+                `}
+                <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/90 pointer-events-none"></div>
+
+                <div class="relative z-10 p-3.5 flex items-center justify-between gap-2">
+                  ${renderFlag(player, 'text-2xl drop-shadow')}
+                  ${stats.titles > 0 ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/25 backdrop-blur-md border border-amber-400/40 text-amber-300">🏆 ${stats.titles}</span>` : ''}
                 </div>
-                <p class="text-zinc-300 text-sm mt-1">${escapeHtml(player.bio || 'Compétiteur SMALL BRACKETS')}</p>
-                <div class="text-xs text-zinc-500 mt-2">Membre depuis le ${formatDate(player.createdAt)}</div>
-              </div>
-              <div class="flex items-center gap-1 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800 self-start">
-                ${[{ k: 'all', l: 'Tous' }, { k: 'solo', l: 'Solo (1v1)' }, { k: 'team', l: 'Équipes' }].map(m => `
-                  <button onclick="state.playerProfileModeFilter='${m.k}';render()" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.playerProfileModeFilter === m.k ? 'bg-sky-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}">${m.l}</button>
-                `).join('')}
-              </div>
-            </div>
 
-            <div class="relative flex flex-wrap items-center gap-2 mt-6 pt-5 border-t border-zinc-800/90">
-              <button onclick="state.playerProfileGameFilter='all';render()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${state.playerProfileGameFilter === 'all' ? 'bg-sky-400 text-zinc-950' : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white'}">
-                Tous les jeux (${globalStats.tournamentsPlayed})
-              </button>
-              ${playedGames.map(g => `
-                <button onclick="state.playerProfileGameFilter='${g.id}';render()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${state.playerProfileGameFilter === g.id ? 'bg-sky-400 text-zinc-950' : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white'}">
-                  <span>${escapeHtml(g.emoji || '🎮')}</span> ${escapeHtml(g.name)}
-                </button>
-              `).join('')}
-            </div>
-          </div>
+                <div class="relative z-10 p-4 space-y-2">
+                  <div class="font-display font-bold text-xl text-white truncate drop-shadow">${escapeHtml(player.name)}</div>
+                  <div class="grid grid-cols-2 gap-1.5 text-center">
+                    <div class="rounded-lg bg-black/60 backdrop-blur-md border border-white/10 py-1.5 px-1">
+                      <div class="text-[10px] text-zinc-400 uppercase">Winrate</div>
+                      <div class="font-display font-bold text-emerald-400 text-sm">${stats.winRate}%</div>
+                    </div>
+                    <div class="rounded-lg bg-black/60 backdrop-blur-md border border-white/10 py-1.5 px-1">
+                      <div class="text-[10px] text-zinc-400 uppercase">Écart moy.</div>
+                      <div class="font-display font-bold text-sky-400 text-sm">+${stats.avgWinSpread}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-          <!-- KPIs -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div class="surface-card rounded-2xl p-4">
-              <div class="text-xs text-zinc-400 mb-1">Tournois remportés</div>
-              <div class="font-display text-2xl font-bold text-amber-400">🏆 ${stats.titles}</div>
-              <div class="text-[11px] text-zinc-500 mt-0.5">${stats.podiums} podium(s)</div>
-            </div>
-            <div class="surface-card rounded-2xl p-4">
-              <div class="text-xs text-zinc-400 mb-1">Matchs (V / D)</div>
-              <div class="font-display text-2xl font-bold text-white"><span class="text-emerald-400">${stats.wins}</span> / <span class="text-rose-400">${stats.losses}</span></div>
-              <div class="text-[11px] text-emerald-400 mt-0.5">${stats.winRate}% de victoires</div>
-            </div>
-            <div class="surface-card rounded-2xl p-4">
-              <div class="text-xs text-zinc-400 mb-1">Différentiel & Écart</div>
-              <div class="font-display text-2xl font-bold ${stats.pointDiff >= 0 ? 'text-sky-400' : 'text-rose-400'}">${stats.pointDiff > 0 ? '+' + stats.pointDiff : stats.pointDiff}</div>
-              <div class="text-[11px] text-zinc-500 mt-0.5">Écart moy. victoire : +${stats.avgWinSpread} (max +${stats.maxWinSpread})</div>
-            </div>
-            <div class="surface-card rounded-2xl p-4">
-              <div class="text-xs text-zinc-400 mb-1">Manière favorite</div>
-              <div class="font-display text-lg font-bold text-white truncate">${escapeHtml(stats.favoriteWinMethod || '—')}</div>
-              <div class="text-[11px] text-zinc-500 mt-0.5">Meilleur rang : ${stats.bestRank ? (stats.bestRank === 1 ? '1er' : stats.bestRank + 'e') : '—'}</div>
+              <!-- Colonne droite : Identité, KPIs & Filtres -->
+              <div class="flex-1 min-w-0 w-full flex flex-col justify-between gap-5">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                      ${renderFlag(player, 'text-3xl')}
+                      <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white drop-shadow">${escapeHtml(player.name)}</h2>
+                      ${stats.mvpCount > 0 ? `<span class="px-2.5 py-1 rounded-full bg-amber-500/20 backdrop-blur-sm border border-amber-400/40 text-amber-300 text-xs font-bold">⭐ ${stats.mvpCount} MVP</span>` : ''}
+                    </div>
+                    <p class="text-zinc-200 text-sm sm:text-base mt-2 max-w-2xl">${escapeHtml(player.bio || 'Compétiteur SMALL BRACKETS')}</p>
+                    <div class="text-xs text-zinc-300/80 mt-2">Membre depuis le ${formatDate(player.createdAt)} • ${globalStats.tournamentsPlayed} tournoi(s) joué(s)</div>
+                  </div>
+                  <div class="flex items-center gap-1 bg-black/60 backdrop-blur-md p-1 rounded-xl border border-white/10 self-start shrink-0">
+                    ${[{ k: 'all', l: 'Tous' }, { k: 'solo', l: 'Solo (1v1)' }, { k: 'team', l: 'Équipes' }].map(m => `
+                      <button onclick="state.playerProfileModeFilter='${m.k}';render()" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.playerProfileModeFilter === m.k ? 'bg-sky-400 text-zinc-950' : 'text-zinc-300 hover:text-white'}">${m.l}</button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <!-- 4 KPIs principaux -->
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 p-3.5">
+                    <div class="text-[11px] text-zinc-300 mb-0.5">Tournois remportés</div>
+                    <div class="font-display text-2xl font-bold text-amber-400">🏆 ${stats.titles}</div>
+                    <div class="text-[11px] text-zinc-400 mt-0.5">${stats.podiums} podium(s)</div>
+                  </div>
+                  <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 p-3.5">
+                    <div class="text-[11px] text-zinc-300 mb-0.5">Matchs (V / D)</div>
+                    <div class="font-display text-2xl font-bold text-white"><span class="text-emerald-400">${stats.wins}</span> / <span class="text-rose-400">${stats.losses}</span></div>
+                    <div class="text-[11px] text-emerald-400 mt-0.5">${stats.winRate}% de victoires</div>
+                  </div>
+                  <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 p-3.5">
+                    <div class="text-[11px] text-zinc-300 mb-0.5">Différentiel & Écart</div>
+                    <div class="font-display text-2xl font-bold ${stats.pointDiff >= 0 ? 'text-sky-400' : 'text-rose-400'}">${stats.pointDiff > 0 ? '+' + stats.pointDiff : stats.pointDiff}</div>
+                    <div class="text-[11px] text-zinc-400 mt-0.5">Moy. +${stats.avgWinSpread} (max +${stats.maxWinSpread})</div>
+                  </div>
+                  <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 p-3.5">
+                    <div class="text-[11px] text-zinc-300 mb-0.5">Manière favorite</div>
+                    <div class="font-display text-lg font-bold text-white truncate">${escapeHtml(stats.favoriteWinMethod || '—')}</div>
+                    <div class="text-[11px] text-zinc-400 mt-0.5">Meilleur rang : ${stats.bestRank ? (stats.bestRank === 1 ? '1er' : stats.bestRank + 'e') : '—'}</div>
+                  </div>
+                </div>
+
+                <!-- Filtres par jeu -->
+                <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-white/10">
+                  <button onclick="state.playerProfileGameFilter='all';render()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${state.playerProfileGameFilter === 'all' ? 'bg-sky-400 text-zinc-950' : 'bg-black/60 backdrop-blur-md text-zinc-300 border border-white/10 hover:text-white'}">
+                    Tous les jeux (${globalStats.tournamentsPlayed})
+                  </button>
+                  ${playedGames.map(g => `
+                    <button onclick="state.playerProfileGameFilter='${g.id}';render()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${state.playerProfileGameFilter === g.id ? 'bg-sky-400 text-zinc-950' : 'bg-black/60 backdrop-blur-md text-zinc-300 border border-white/10 hover:text-white'}">
+                      <span>${escapeHtml(g.emoji || '🎮')}</span> ${escapeHtml(g.name)}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2778,6 +2821,125 @@
             </div>
           ` : ''}
 
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="surface-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-400"></i> Répartition des positions
+              </h3>
+              <div class="space-y-3.5">
+                ${[
+                  { label: '🥇 1ère place', val: stats.placements['1'], color: 'bg-amber-400' },
+                  { label: '🥈 2ème place', val: stats.placements['2'], color: 'bg-zinc-300' },
+                  { label: '🥉 3ème place', val: stats.placements['3'], color: 'bg-orange-400' },
+                  { label: '4ème place', val: stats.placements['4'], color: 'bg-sky-400' },
+                  { label: 'Autres positions', val: stats.placements['other'], color: 'bg-zinc-600' }
+                ].map(item => `
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="text-zinc-300 font-medium">${item.label}</span>
+                      <span class="font-bold text-white">${item.val}</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-zinc-900 overflow-hidden">
+                      <div class="h-full ${item.color} rounded-full transition-all duration-300" style="width: ${item.val > 0 ? Math.max(8, (item.val / maxPlace) * 100) : 0}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-2 surface-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">
+                <i data-lucide="history" class="w-4 h-4 text-amber-400"></i> Historique des tournois
+              </h3>
+              ${stats.tournamentHistory.length === 0 ? `<p class="text-sm text-zinc-500 text-center py-8">Aucun tournoi dans cette catégorie.</p>` : `
+                <div class="space-y-2.5">
+                  ${stats.tournamentHistory.map(h => {
+                    const g = getGame(h.tournament.gameId);
+                    return `
+                      <div onclick="navigate('tournament_detail', '${h.tournament.id}')" class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 hover:bg-zinc-900 border border-zinc-800/90 cursor-pointer transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                          ${renderGameIcon(g, 'w-9 h-9 text-lg')}
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                              <span class="font-semibold text-sm text-white truncate">${escapeHtml(h.tournament.name)}</span>
+                              <span class="px-1.5 py-0.5 rounded bg-sky-400/15 text-sky-300 text-[10px] font-bold">${getTeamSizeLabel(h.teamSize)}</span>
+                            </div>
+                            <div class="text-xs text-zinc-400">
+                              ${escapeHtml(g ? g.name : '')} ${h.teamName ? `• Équipe : <span class="text-zinc-200">${escapeHtml(h.teamName)}</span>` : ''} • ${formatDate(h.tournament.createdAt)}
+                            </div>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                          <span class="text-xs font-medium text-zinc-400">${h.wins}V - ${h.losses}D</span>
+                          ${h.rank ? renderRankBadge(h.rank, h.rankLabel) : `<span class="px-2.5 py-0.5 rounded-full text-xs bg-sky-400/15 text-sky-300">En cours</span>`}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- Historique détaillé des matchs trié et regroupé par jeu -->
+          <div class="surface-card rounded-2xl p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-display font-bold text-white flex items-center gap-2">
+                <i data-lucide="swords" class="w-4 h-4 text-emerald-400"></i> Historique détaillé des matchs (par jeu)
+              </h3>
+              <span class="text-xs text-zinc-500">Cliquez sur un match pour voir/éditer ses stats</span>
+            </div>
+
+            ${matchesByGameList.length === 0 ? `<p class="text-sm text-zinc-500 text-center py-6">Aucun match joué.</p>` : `
+              <div class="space-y-5">
+                ${matchesByGameList.map(grp => `
+                  <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800/90">
+                      <div onclick="${grp.game ? `navigate('game_detail', '${grp.game.id}')` : ''}" class="flex items-center gap-2.5 cursor-pointer group">
+                        ${renderGameIcon(grp.game, 'w-8 h-8 text-base')}
+                        <span class="font-display font-bold text-white group-hover:text-sky-400 transition">${escapeHtml(grp.game ? grp.game.name : 'Jeu inconnu')}</span>
+                        ${grp.game ? `<span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400">${escapeHtml(grp.game.category || 'ESPORT')}</span>` : ''}
+                      </div>
+                      <div class="flex items-center gap-2 text-xs">
+                        <span class="text-zinc-400">${grp.matches.length} match${grp.matches.length > 1 ? 's' : ''}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 font-semibold">
+                          <span class="text-emerald-400">${grp.wins}V</span> - <span class="text-rose-400">${grp.losses}D</span>${grp.draws > 0 ? ` - <span class="text-zinc-400">${grp.draws}N</span>` : ''}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      ${grp.matches.map(m => {
+                        const badge = m.result === 'win'
+                          ? '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-xs font-bold">Victoire</span>'
+                          : m.result === 'draw'
+                          ? '<span class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 text-xs font-bold">Nul</span>'
+                          : '<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 text-xs font-bold">Défaite</span>';
+                        return `
+                          <div onclick="openScoreModal('${m.tournamentId}', '${m.matchId}')" class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 hover:border-sky-400/60 border border-zinc-800/90 cursor-pointer transition">
+                            <div class="min-w-0">
+                              <div class="flex items-center gap-2">
+                                ${badge}
+                                <span class="text-xs text-zinc-500">vs</span>
+                                <span class="font-semibold text-sm text-white truncate">${escapeHtml(m.opponentName)}</span>
+                              </div>
+                              <div class="text-[11px] text-zinc-400 mt-1 truncate">
+                                ${escapeHtml(m.tournamentName)} ${m.winMethod ? `• ⚡ ${escapeHtml(m.winMethod)}` : ''} ${m.spread > 0 ? `• Écart ${m.spread}` : ''}
+                              </div>
+                            </div>
+                            <span class="font-display font-bold text-sm text-white bg-zinc-900 border border-zinc-800 px-2.5 py-0.5 rounded-lg shrink-0">${m.myScore} - ${m.oppScore}</span>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="surface-card rounded-2xl p-5">
               <h3 class="font-display font-bold text-white mb-4 flex items-center gap-2">
@@ -3017,8 +3179,13 @@
       const leaderboard = getGameLeaderboard(id);
       const gStats = computeGameStats(id);
       const cfg = getGameMatchConfig(game);
+      const color = game.color || '#38bdf8';
+      const allGameTournaments = state.tournaments.filter(t => t.gameId === id);
+      const ongoingCount = allGameTournaments.filter(t => t.status === 'ongoing').length;
+      const playersCount = getGameUniquePlayersCount(id);
+
       const gf = state.gameDetailFilter;
-      let gTournaments = state.tournaments.filter(t => t.gameId === id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      let gTournaments = [...allGameTournaments].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       if (gf.status !== 'all') gTournaments = gTournaments.filter(t => t.status === gf.status);
       if (gf.format !== 'all') gTournaments = gTournaments.filter(t => t.format === gf.format);
 
@@ -3038,40 +3205,81 @@
             </div>
           </div>
 
-          <div class="surface-card rounded-2xl p-6 space-y-5 relative overflow-hidden">
-            ${game.imageUrl ? `<img src="${escapeHtml(game.imageUrl)}" class="absolute inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none" />` : ''}
-            <div class="absolute inset-0 bg-gradient-to-r from-[#141417] via-[#141417]/85 to-transparent pointer-events-none"></div>
-            <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div class="flex items-center gap-4">
-                ${renderGameIcon(game, 'w-16 h-16 text-3xl')}
-                <div>
-                  <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-sky-400/15 text-sky-300 border border-sky-400/30">${escapeHtml(game.category || 'ESPORT')}</span>
-                  <h2 class="font-display text-3xl font-bold text-white mt-1">${escapeHtml(game.name)}</h2>
-                  <div class="text-xs text-zinc-400 mt-1">Unité : <strong class="text-zinc-200">${escapeHtml(cfg.scoreUnit)}</strong> • ${cfg.winMethods.length} manière(s) de gagner • ${cfg.customStats.length} stat(s) perso</div>
+          <!-- Grand bandeau immersif + Carte Jeu portrait à gauche -->
+          <div class="surface-card rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+            ${game.imageUrl ? `
+              <img src="${escapeHtml(game.imageUrl)}" class="absolute inset-0 w-full h-full object-cover opacity-45 blur-[2px] scale-105 pointer-events-none" />
+            ` : `
+              <div class="absolute inset-0 opacity-40 pointer-events-none" style="background: radial-gradient(circle at 20% 50%, ${escapeHtml(color)}55 0%, transparent 65%)"></div>
+            `}
+            <div class="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#09090b]/90 via-[#141417]/75 to-[#141417]/55 pointer-events-none"></div>
+
+            <div class="relative z-10 flex flex-col md:flex-row gap-6 lg:gap-8 items-center md:items-stretch">
+              <!-- Grande carte jeu à gauche -->
+              <div class="portrait-card rounded-2xl w-60 sm:w-64 lg:w-72 h-80 sm:h-96 shrink-0 flex flex-col justify-between shadow-2xl border-white/15">
+                ${game.imageUrl ? `
+                  <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" onerror="this.style.display='none'" class="portrait-bg absolute inset-0 w-full h-full object-cover" />
+                ` : `
+                  <div class="portrait-bg absolute inset-0 flex items-center justify-center" style="background: radial-gradient(circle at 50% 35%, ${escapeHtml(color)}44 0%, #141417 72%)">
+                    <span class="text-8xl opacity-90 drop-shadow-2xl select-none">${escapeHtml(game.emoji || '🎮')}</span>
+                  </div>
+                `}
+                <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/90 pointer-events-none"></div>
+
+                <div class="relative z-10 p-3.5 flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/65 backdrop-blur-md border border-white/15 text-sky-300">${escapeHtml(game.category || 'ESPORT')}</span>
+                  ${ongoingCount > 0 ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-sky-400/20 backdrop-blur-md border border-sky-400/40 text-sky-300">${ongoingCount} en cours</span>` : ''}
+                </div>
+
+                <div class="relative z-10 p-4 space-y-2">
+                  <div class="font-display font-bold text-xl text-white leading-snug line-clamp-2 drop-shadow">${escapeHtml(game.name)}</div>
+                  <div class="grid grid-cols-2 gap-1.5 text-center">
+                    <div class="rounded-lg bg-black/60 backdrop-blur-md border border-white/10 py-1.5 px-1">
+                      <div class="text-[10px] text-zinc-400 uppercase">Tournois</div>
+                      <div class="font-display font-bold text-white text-sm">${allGameTournaments.length}</div>
+                    </div>
+                    <div class="rounded-lg bg-black/60 backdrop-blur-md border border-white/10 py-1.5 px-1">
+                      <div class="text-[10px] text-zinc-400 uppercase">Joueurs</div>
+                      <div class="font-display font-bold text-emerald-400 text-sm">${playersCount}</div>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <button onclick="openTournamentWizard('${game.id}')" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition self-start sm:self-auto">
-                <i data-lucide="plus" class="w-4 h-4"></i> Créer un tournoi
-              </button>
-            </div>
 
-            <!-- Game Global Stats Strip -->
-            <div class="relative grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-zinc-800/80">
-              <div class="rounded-xl bg-zinc-950/75 border border-zinc-800/80 p-3">
-                <div class="text-[11px] text-zinc-400">Matchs terminés</div>
-                <div class="font-display font-bold text-xl text-white">${gStats.completedMatches}</div>
-              </div>
-              <div class="rounded-xl bg-zinc-950/75 border border-zinc-800/80 p-3">
-                <div class="text-[11px] text-zinc-400">Total ${escapeHtml(gStats.scoreUnit)}</div>
-                <div class="font-display font-bold text-xl text-sky-400">${gStats.totalScore}</div>
-              </div>
-              <div class="rounded-xl bg-zinc-950/75 border border-zinc-800/80 p-3">
-                <div class="text-[11px] text-zinc-400">Écart moyen / Max</div>
-                <div class="font-display font-bold text-xl text-emerald-400">±${gStats.avgSpread} <span class="text-xs text-zinc-400">/ +${gStats.maxSpread}</span></div>
-              </div>
-              <div class="rounded-xl bg-zinc-950/75 border border-zinc-800/80 p-3">
-                <div class="text-[11px] text-zinc-400">Victoire la plus fréquente</div>
-                <div class="font-display font-bold text-sm text-amber-300 truncate mt-1">${escapeHtml(gStats.topWinMethod)}</div>
+              <!-- Colonne droite : Infos, Action & KPIs globaux -->
+              <div class="flex-1 min-w-0 w-full flex flex-col justify-between gap-5">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div class="min-w-0">
+                    <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-400/20 backdrop-blur-sm text-sky-300 border border-sky-400/35">${escapeHtml(game.category || 'ESPORT')}</span>
+                    <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white mt-2.5 drop-shadow">${escapeHtml(game.name)}</h2>
+                    <div class="text-xs sm:text-sm text-zinc-200 mt-2">
+                      Unité : <strong class="text-white">${escapeHtml(cfg.scoreUnit)}</strong> • ${cfg.winMethods.length} manière(s) de gagner • ${cfg.customStats.length} stat(s) perso
+                    </div>
+                  </div>
+                  <button onclick="openTournamentWizard('${game.id}')" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/20 transition self-start shrink-0">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Créer un tournoi
+                  </button>
+                </div>
+
+                <!-- 4 KPIs globaux du jeu -->
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 p-3.5">
+                    <div class="text-[11px] text-zinc-300">Matchs terminés</div>
+                    <div class="font-display font-bold text-2xl text-white mt-0.5">${gStats.completedMatches}</div>
+                  </div>
+                  <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 p-3.5">
+                    <div class="text-[11px] text-zinc-300">Total ${escapeHtml(gStats.scoreUnit)}</div>
+                    <div class="font-display font-bold text-2xl text-sky-400 mt-0.5">${gStats.totalScore}</div>
+                  </div>
+                  <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 p-3.5">
+                    <div class="text-[11px] text-zinc-300">Écart moyen / Max</div>
+                    <div class="font-display font-bold text-2xl text-emerald-400 mt-0.5">±${gStats.avgSpread} <span class="text-xs text-zinc-300 font-normal">/ +${gStats.maxSpread}</span></div>
+                  </div>
+                  <div class="rounded-xl bg-black/55 backdrop-blur-md border border-white/10 p-3.5">
+                    <div class="text-[11px] text-zinc-300">Victoire la plus fréquente</div>
+                    <div class="font-display font-bold text-base text-amber-300 truncate mt-1.5">${escapeHtml(gStats.topWinMethod)}</div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
