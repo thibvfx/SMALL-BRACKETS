@@ -2086,29 +2086,135 @@
     }
 
     // =========================================================================
-    // 7A. DASHBOARD VIEW
+    // 7A. DASHBOARD VIEW (JOUEURS DU MOMENT + JEUX PROPOSÉS + TOURNOIS)
     // =========================================================================
+    const DASHBOARD_SUGGESTED_GAMES = [
+      { name: 'EA Sports FC', category: 'SPORT', emoji: '⚽', color: '#10b981', preset: 'football' },
+      { name: 'Super Smash Bros', category: 'ESPORT', emoji: '🥊', color: '#f97316', preset: 'fighting' },
+      { name: 'Rocket League', category: 'ESPORT', emoji: '🚗', color: '#38bdf8', preset: 'football' },
+      { name: 'Mario Kart', category: 'ESPORT', emoji: '🏎️', color: '#f59e0b', preset: 'racing' },
+      { name: 'Échecs', category: 'SOCIÉTÉ', emoji: '♟️', color: '#eab308', preset: 'chess' },
+      { name: 'Ping-Pong', category: 'SPORT', emoji: '🏓', color: '#06b6d4', preset: 'racket' },
+      { name: 'Valorant', category: 'ESPORT', emoji: '🎯', color: '#ef4444', preset: 'fps' },
+      { name: 'Fléchettes', category: 'SOCIÉTÉ', emoji: '🎯', color: '#f43f5e', preset: 'default' }
+    ];
+
+    async function quickAddSuggestedGame(idx) {
+      const tpl = DASHBOARD_SUGGESTED_GAMES[idx];
+      if (!tpl) return;
+      const already = state.games.find(g => g.name.toLowerCase() === tpl.name.toLowerCase());
+      if (already) {
+        navigate('game_detail', already.id);
+        return;
+      }
+      const preset = (typeof GAME_STAT_PRESETS !== 'undefined' && GAME_STAT_PRESETS[tpl.preset])
+        ? GAME_STAT_PRESETS[tpl.preset]
+        : { scoreUnit: 'Points', winMethods: ['Score', 'Forfait'], customStats: [] };
+
+      const newGame = {
+        id: generateId('gam'),
+        name: tpl.name,
+        category: tpl.category,
+        imageUrl: '',
+        emoji: tpl.emoji,
+        color: tpl.color,
+        matchConfig: {
+          scoreUnit: preset.scoreUnit || 'Points',
+          winMethods: [...(preset.winMethods || ['Score', 'Forfait'])],
+          customStats: (preset.customStats || []).map(cs => ({ ...cs }))
+        },
+        createdAt: Date.now()
+      };
+      await saveDoc('games', newGame);
+      render();
+      showToast(`Jeu "${tpl.name}" ajouté à votre bibliothèque !`);
+    }
+    window.quickAddSuggestedGame = quickAddSuggestedGame;
+
+    function getDashboardHotPlayers() {
+      const now = Date.now();
+      const recentWindowMs = 30 * 24 * 60 * 60 * 1000;
+
+      return state.players.map(player => {
+        const stats = computePlayerStats(player.id);
+        const chrono = [];
+
+        state.tournaments.forEach(t => {
+          const entries = getTournamentEntries(t);
+          const myEntry = entries.find(e => (e.playerIds || []).includes(player.id));
+          if (!myEntry) return;
+          (t.matches || []).forEach((m, idx) => {
+            if (m.status !== 'completed' || m.p1Id === 'BYE' || m.p2Id === 'BYE') return;
+            if (m.p1Id !== myEntry.id && m.p2Id !== myEntry.id) return;
+            const res = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === myEntry.id ? 'win' : 'loss');
+            const ts = (m.details && m.details.playedAt) || ((t.createdAt || 0) + idx);
+            chrono.push({ res, ts });
+          });
+        });
+
+        chrono.sort((a, b) => a.ts - b.ts);
+        const recentForm = chrono.slice(-5).map(x => x.res);
+        const recentWins = recentForm.filter(r => r === 'win').length;
+        const activeRecently = chrono.some(x => (now - x.ts) < recentWindowMs);
+
+        // Score de forme du moment : forme récente + titres + MVP + win rate + volume
+        const hotScore =
+          (recentWins * 18) +
+          (stats.titles * 25) +
+          (stats.mvpCount * 15) +
+          (stats.podiums * 8) +
+          (stats.winRate * 0.4) +
+          (stats.wins * 2) +
+          (activeRecently ? 10 : 0);
+
+        return { player, stats, recentForm, recentWins, hotScore };
+      }).sort((a, b) =>
+        b.hotScore - a.hotScore ||
+        b.stats.titles - a.stats.titles ||
+        b.stats.wins - a.stats.wins ||
+        b.stats.winRate - a.stats.winRate
+      );
+    }
+
     function renderDashboard() {
-      const ongoing = state.tournaments.filter(t => t.status === 'ongoing');
-      const completed = state.tournaments.filter(t => t.status === 'completed');
+      const ongoing = state.tournaments
+        .filter(t => t.status === 'ongoing')
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const completed = state.tournaments
+        .filter(t => t.status === 'completed')
+        .sort((a, b) => (b.completedAt || b.createdAt || 0) - (a.completedAt || a.createdAt || 0));
+
       const totalMatchesCompleted = state.tournaments.reduce((acc, t) =>
         acc + (t.matches || []).filter(m => m.status === 'completed' && m.p1Id !== 'BYE' && m.p2Id !== 'BYE').length, 0);
 
-      const topPlayers = state.players
+      const hotPlayersAll = getDashboardHotPlayers();
+      const hotTop4 = hotPlayersAll.slice(0, 4);
+
+      const leaderboardTop = state.players
         .map(p => ({ player: p, stats: computePlayerStats(p.id) }))
         .sort((a, b) => b.stats.titles - a.stats.titles || b.stats.wins - a.stats.wins || b.stats.winRate - a.stats.winRate)
         .slice(0, 6);
 
-      const recentTournaments = [...state.tournaments]
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-        .slice(0, 6);
+      const featuredGames = state.games
+        .map(g => ({ game: g, stats: computeGameStats(g.id), uniquePlayers: getGameUniquePlayersCount(g.id) }))
+        .sort((a, b) => b.stats.tournamentsCount - a.stats.tournamentsCount || b.stats.completedMatches - a.stats.completedMatches || a.game.name.localeCompare(b.game.name))
+        .slice(0, 8);
+
+      const existingGameNames = new Set(state.games.map(g => g.name.toLowerCase()));
+      const availableSuggestions = DASHBOARD_SUGGESTED_GAMES
+        .map((s, idx) => ({ ...s, idx }))
+        .filter(s => !existingGameNames.has(s.name.toLowerCase()))
+        .slice(0, 5);
+
+      const displayTournaments = [...ongoing, ...completed].slice(0, 6);
 
       return `
-        <div class="space-y-7">
+        <div class="space-y-8">
+          <!-- En-tête + Actions rapides -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white tracking-tight">Tableau de bord</h2>
-              <p class="text-sm text-zinc-400 mt-1">Vos tournois, classements, statistiques et profils en temps réel.</p>
+              <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white tracking-tight">Accueil</h2>
+              <p class="text-sm text-zinc-400 mt-1">Joueurs en forme, jeux à l'affiche et suivi de vos tournois en temps réel.</p>
             </div>
             <div class="flex flex-wrap gap-2.5">
               <button onclick="openPlayerModal()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-sky-400/40 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition">
@@ -2123,7 +2229,7 @@
             </div>
           </div>
 
-          <!-- KPI Cards (chiffres & icônes colorés) -->
+          <!-- KPI Cards -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div onclick="navigate('tournaments')" class="surface-card rounded-2xl p-5 cursor-pointer hover:border-sky-400/50 transition">
               <div class="flex items-center justify-between text-xs font-semibold text-zinc-400 uppercase">
@@ -2164,33 +2270,200 @@
             </div>
           </div>
 
+          <!-- SECTION 1 : MEILLEURS JOUEURS DU MOMENT (GRANDES CARTES PORTRAIT) -->
+          <section class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display font-bold text-lg sm:text-xl text-white flex items-center gap-2">
+                  <i data-lucide="flame" class="w-5 h-5 text-orange-400"></i> Meilleurs joueurs du moment
+                </h3>
+                <p class="text-xs text-zinc-400 mt-0.5">Basé sur la forme récente, les titres, les trophées MVP et le taux de victoire.</p>
+              </div>
+              ${state.players.length > 0 ? `<button onclick="navigate('players')" class="text-xs font-semibold text-sky-400 hover:underline shrink-0">Tous les joueurs →</button>` : ''}
+            </div>
+
+            ${hotTop4.length === 0 ? `
+              <div class="surface-card rounded-2xl p-8 text-center space-y-3">
+                <p class="text-sm text-zinc-400">Aucun joueur enregistré pour le moment.</p>
+                <button onclick="openPlayerModal()" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-xs font-bold transition">Ajouter votre premier joueur</button>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                ${hotTop4.map(({ player, stats, recentForm }, idx) => {
+                  const rc = getRateColorClasses(stats.winRate);
+                  const col = player.avatarColor || '#38bdf8';
+                  const rankBadge = idx === 0
+                    ? { txt: '#1 EN FEU', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45' }
+                    : idx === 1
+                      ? { txt: '#2', cls: 'bg-yellow-500/20 text-yellow-300 border-yellow-400/45' }
+                      : idx === 2
+                        ? { txt: '#3', cls: 'bg-orange-500/20 text-orange-300 border-orange-400/45' }
+                        : { txt: '#4', cls: 'bg-sky-500/20 text-sky-300 border-sky-400/40' };
+
+                  return `
+                    <div onclick="navigate('player_detail', '${player.id}')" class="portrait-card rounded-3xl aspect-[3/4] cursor-pointer flex flex-col justify-between group">
+                      ${player.avatarUrl ? `
+                        <img src="${escapeHtml(player.avatarUrl)}" alt="${escapeHtml(player.name)}" class="portrait-bg absolute inset-0 w-full h-full object-cover" />
+                      ` : `
+                        <div class="portrait-bg absolute inset-0 flex items-center justify-center text-7xl select-none" style="background: radial-gradient(circle at 50% 32%, ${escapeHtml(col)}2e 0%, #141417 74%);">
+                          <span>${escapeHtml(player.avatarEmoji || '🎮')}</span>
+                        </div>
+                      `}
+                      <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/55 to-transparent"></div>
+
+                      <div class="relative z-10 p-3.5 flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md border ${rankBadge.cls}">${rankBadge.txt}</span>
+                        <div class="flex items-center gap-1">
+                          <span class="px-2 py-0.5 rounded-full bg-zinc-950/80 border border-amber-400/35 text-[11px] font-bold text-amber-300">🏆 ${stats.titles}</span>
+                          ${stats.mvpCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-orange-500/20 border border-orange-400/40 text-[11px] font-bold text-orange-200">⭐ ${stats.mvpCount}</span>` : ''}
+                        </div>
+                      </div>
+
+                      <div class="relative z-10 p-4 space-y-2.5">
+                        <div>
+                          <h4 class="font-display font-extrabold text-lg text-white group-hover:text-sky-300 transition truncate flex items-center gap-1.5">
+                            ${renderFlag(player)} ${escapeHtml(player.name)}
+                          </h4>
+                          ${recentForm.length > 0 ? `
+                            <div class="flex items-center gap-1 mt-1.5">
+                              <span class="text-[10px] text-zinc-500 uppercase mr-1">Forme</span>
+                              ${recentForm.map(r => `
+                                <span class="w-4 h-4 rounded text-[9px] font-extrabold flex items-center justify-center ${
+                                  r === 'win' ? 'bg-emerald-500/25 text-emerald-300' : r === 'draw' ? 'bg-yellow-500/25 text-yellow-300' : 'bg-rose-500/25 text-rose-300'
+                                }">${r === 'win' ? 'V' : r === 'draw' ? 'N' : 'D'}</span>
+                              `).join('')}
+                            </div>
+                          ` : `<div class="text-[11px] text-zinc-500 mt-1">Prêt à jouer</div>`}
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-zinc-800/80 text-center">
+                          <div class="rounded-xl bg-zinc-950/80 py-1.5 px-1">
+                            <div class="text-[9px] text-zinc-500 uppercase">Win%</div>
+                            <div class="text-xs font-extrabold ${rc.text}">${stats.winRate}%</div>
+                          </div>
+                          <div class="rounded-xl bg-zinc-950/80 py-1.5 px-1">
+                            <div class="text-[9px] text-zinc-500 uppercase">Bilan</div>
+                            <div class="text-xs font-bold"><span class="text-emerald-400">${stats.wins}</span>-<span class="text-rose-400">${stats.losses}</span></div>
+                          </div>
+                          <div class="rounded-xl bg-zinc-950/80 py-1.5 px-1">
+                            <div class="text-[9px] text-zinc-500 uppercase">Podiums</div>
+                            <div class="text-xs font-bold text-yellow-300">${stats.podiums}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </section>
+
+          <!-- SECTION 2 : JEUX À L'AFFICHE & PROPOSÉS -->
+          <section class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display font-bold text-lg sm:text-xl text-white flex items-center gap-2">
+                  <i data-lucide="gamepad-2" class="w-5 h-5 text-sky-400"></i> Jeux à l'affiche & proposés
+                </h3>
+                <p class="text-xs text-zinc-400 mt-0.5">Accédez à vos disciplines ou lancez un tournoi directement depuis un jeu.</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <button onclick="openGameModal()" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-sky-400/50 text-xs font-semibold text-sky-300 transition">+ Ajouter un jeu</button>
+                ${state.games.length > 0 ? `<button onclick="navigate('games')" class="text-xs font-semibold text-sky-400 hover:underline">Tous les jeux →</button>` : ''}
+              </div>
+            </div>
+
+            ${featuredGames.length > 0 ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                ${featuredGames.map(({ game, stats, uniquePlayers }) => {
+                  const catMeta = getCategoryMeta(game.category || 'ESPORT');
+                  const col = game.color || catMeta.color;
+                  return `
+                    <div onclick="navigate('game_detail', '${game.id}')" class="portrait-card rounded-3xl aspect-[4/4.4] cursor-pointer flex flex-col justify-between group">
+                      ${game.imageUrl ? `
+                        <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="portrait-bg absolute inset-0 w-full h-full object-cover" />
+                      ` : `
+                        <div class="portrait-bg absolute inset-0 flex items-center justify-center text-6xl select-none" style="background: radial-gradient(circle at 50% 35%, ${escapeHtml(col)}28 0%, #141417 74%);">
+                          <span>${escapeHtml(game.emoji || '🎮')}</span>
+                        </div>
+                      `}
+                      <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/60 to-transparent"></div>
+
+                      <div class="relative z-10 p-3.5 flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border ${catMeta.badgeClass}">${escapeHtml(game.category || 'ESPORT')}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-zinc-950/80 border border-zinc-700 text-[10px] font-bold text-amber-300">🏆 ${stats.tournamentsCount}</span>
+                      </div>
+
+                      <div class="relative z-10 p-4 space-y-3">
+                        <div>
+                          <h4 class="font-display font-extrabold text-lg text-white group-hover:text-sky-300 transition leading-tight truncate">${escapeHtml(game.name)}</h4>
+                          <div class="text-[11px] text-zinc-400 mt-0.5">
+                            <span class="text-yellow-300 font-semibold">${stats.completedMatches}</span> matchs • <span class="text-emerald-400 font-semibold">${uniquePlayers}</span> joueur${uniquePlayers > 1 ? 's' : ''}
+                          </div>
+                        </div>
+
+                        <button type="button" onclick="event.stopPropagation();openTournamentWizard('${game.id}')" class="w-full py-2 rounded-xl bg-sky-400/15 hover:bg-sky-400 text-sky-300 hover:text-zinc-950 border border-sky-400/40 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                          <i data-lucide="play" class="w-3.5 h-3.5"></i> Lancer un tournoi
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div class="surface-card rounded-2xl p-8 text-center space-y-3">
+                <p class="text-sm text-zinc-400">Aucun jeu ajouté pour le moment. Choisissez une proposition rapide ci-dessous ou créez le vôtre !</p>
+              </div>
+            `}
+
+            <!-- Propositions de jeux rapides à ajouter en 1 clic -->
+            ${availableSuggestions.length > 0 ? `
+              <div class="surface-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs font-semibold text-zinc-300 shrink-0">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                  <span>Jeux proposés (ajout en 1 clic) :</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  ${availableSuggestions.map(s => `
+                    <button type="button" onclick="quickAddSuggestedGame(${s.idx})" class="px-3 py-1.5 rounded-xl bg-zinc-950 hover:bg-sky-400/15 border border-zinc-800 hover:border-sky-400/50 text-xs font-semibold text-zinc-200 hover:text-sky-200 flex items-center gap-1.5 transition">
+                      <span>${s.emoji}</span>
+                      <span>${escapeHtml(s.name)}</span>
+                      <span class="text-sky-400 font-bold">+</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </section>
+
+          <!-- SECTION 3 : TOURNOIS EN COURS & RÉCENTS + CLASSEMENT GÉNÉRAL -->
           <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            <!-- Recent / Ongoing Tournaments -->
             <div class="xl:col-span-2 space-y-4">
               <div class="flex items-center justify-between">
                 <h3 class="font-display font-bold text-lg text-white flex items-center gap-2">
-                  <i data-lucide="flame" class="w-5 h-5 text-orange-400"></i> Tournois récents
+                  <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
+                  ${ongoing.length > 0 ? `Tournois en cours & récents` : `Tournois récents`}
                 </h3>
                 ${state.tournaments.length > 0 ? `<button onclick="navigate('tournaments')" class="text-xs font-semibold text-sky-400 hover:underline">Voir tout →</button>` : ''}
               </div>
 
-              ${recentTournaments.length === 0 ? `
+              ${displayTournaments.length === 0 ? `
                 <div class="surface-card rounded-2xl p-10 text-center space-y-3">
                   <div class="w-12 h-12 rounded-2xl bg-sky-400/15 border border-sky-400/30 flex items-center justify-center mx-auto text-sky-400">
                     <i data-lucide="trophy" class="w-6 h-6"></i>
                   </div>
                   <h4 class="font-display font-bold text-white">Aucun tournoi pour le moment</h4>
-                  <p class="text-xs text-zinc-400 max-w-md mx-auto">Créez vos jeux et vos joueurs (ou complétez avec des bots pro) pour lancer votre premier tournoi.</p>
+                  <p class="text-xs text-zinc-400 max-w-md mx-auto">Sélectionnez un jeu ci-dessus ou cliquez ici pour lancer votre premier tournoi.</p>
                   <button onclick="openTournamentWizard()" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-xs font-bold transition">Créer un tournoi</button>
                 </div>
               ` : `
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  ${recentTournaments.map(t => renderTournamentCard(t)).join('')}
+                  ${displayTournaments.map(t => renderTournamentCard(t)).join('')}
                 </div>
               `}
             </div>
 
-            <!-- Hall of Fame / Top Players -->
+            <!-- Hall of Fame / Classement Général -->
             <div class="space-y-4">
               <div class="flex items-center justify-between">
                 <h3 class="font-display font-bold text-lg text-white flex items-center gap-2">
@@ -2200,11 +2473,11 @@
               </div>
 
               <div class="surface-card rounded-2xl overflow-hidden">
-                ${topPlayers.length === 0 ? `
+                ${leaderboardTop.length === 0 ? `
                   <div class="p-8 text-center text-xs text-zinc-500">Ajoutez des joueurs pour afficher le classement.</div>
                 ` : `
                   <div class="divide-y divide-zinc-800/80">
-                    ${topPlayers.map(({ player, stats }, idx) => {
+                    ${leaderboardTop.map(({ player, stats }, idx) => {
                       const rc = getRateColorClasses(stats.winRate);
                       return `
                         <div onclick="navigate('player_detail', '${player.id}')" class="p-3.5 flex items-center gap-3 hover:bg-zinc-900/70 cursor-pointer transition">
