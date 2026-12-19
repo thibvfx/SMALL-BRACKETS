@@ -3746,37 +3746,98 @@
     }
 
     // =========================================================================
-    // 7F. GAMES LIST VIEW (LARGE PORTRAIT CARDS + BLUE FILTERS)
+    // 7F. GAMES LIST VIEW (AFFICHAGE GROUPÉ PAR CATÉGORIE + CARTES PORTRAIT)
     // =========================================================================
+    function renderGamePortraitCard({ game, stats, uniquePlayers }) {
+      const catMeta = getCategoryMeta(game.category || 'ESPORT');
+      const col = game.color || catMeta.color;
+      const customCount = getGameMatchConfig(game).customStats.length;
+
+      return `
+        <div onclick="navigate('game_detail', '${game.id}')" class="portrait-card rounded-3xl aspect-[3/4] cursor-pointer flex flex-col justify-between group">
+          ${game.imageUrl ? `
+            <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="portrait-bg absolute inset-0 w-full h-full object-cover" />
+          ` : `
+            <div class="portrait-bg absolute inset-0 flex items-center justify-center text-7xl select-none" style="background: radial-gradient(circle at 50% 35%, ${escapeHtml(col)}26 0%, #141417 75%);">
+              <span>${escapeHtml(game.emoji || '🎮')}</span>
+            </div>
+          `}
+          <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/55 to-transparent"></div>
+
+          <div class="relative z-10 p-4 flex items-center justify-between gap-2">
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border ${catMeta.badgeClass}">${escapeHtml(game.category || 'ESPORT')}</span>
+            ${customCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-zinc-950/80 border border-zinc-700 text-[10px] font-semibold text-emerald-300">+${customCount} col.</span>` : ''}
+          </div>
+
+          <div class="relative z-10 p-5 space-y-3">
+            <h3 class="font-display font-extrabold text-xl text-white group-hover:text-sky-300 transition leading-tight">${escapeHtml(game.name)}</h3>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800/80 text-center">
+              <div class="rounded-xl bg-zinc-950/75 py-1.5 px-1">
+                <div class="text-[10px] text-zinc-500 uppercase">Tournois</div>
+                <div class="text-xs font-bold text-amber-300">${stats.tournamentsCount}</div>
+              </div>
+              <div class="rounded-xl bg-zinc-950/75 py-1.5 px-1">
+                <div class="text-[10px] text-zinc-500 uppercase">Matchs</div>
+                <div class="text-xs font-bold text-yellow-300">${stats.completedMatches}</div>
+              </div>
+              <div class="rounded-xl bg-zinc-950/75 py-1.5 px-1">
+                <div class="text-[10px] text-zinc-500 uppercase">Joueurs</div>
+                <div class="text-xs font-bold text-emerald-400">${uniquePlayers}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderGamesList() {
       const f = state.gameFilter;
       const allCats = getAllCategories();
 
-      const list = state.games
-        .map(g => ({ game: g, stats: computeGameStats(g.id), uniquePlayers: getGameUniquePlayersCount(g.id) }))
-        .filter(({ game }) => {
-          if (f.search && !game.name.toLowerCase().includes(f.search.toLowerCase())) return false;
-          if (f.category !== 'all' && (game.category || 'ESPORT') !== f.category) return false;
-          return true;
-        })
-        .sort((a, b) => {
-          if (f.sort === 'tournaments') return b.stats.tournamentsCount - a.stats.tournamentsCount;
-          if (f.sort === 'matches') return b.stats.completedMatches - a.stats.completedMatches;
-          return a.game.name.localeCompare(b.game.name);
-        });
+      const sortGames = (arr) => arr.sort((a, b) => {
+        if (f.sort === 'tournaments') return b.stats.tournamentsCount - a.stats.tournamentsCount || a.game.name.localeCompare(b.game.name);
+        if (f.sort === 'matches') return b.stats.completedMatches - a.stats.completedMatches || a.game.name.localeCompare(b.game.name);
+        return a.game.name.localeCompare(b.game.name);
+      });
+
+      const list = sortGames(
+        state.games
+          .map(g => ({ game: g, stats: computeGameStats(g.id), uniquePlayers: getGameUniquePlayersCount(g.id) }))
+          .filter(({ game }) => {
+            if (f.search && !game.name.toLowerCase().includes(f.search.toLowerCase())) return false;
+            if (f.category !== 'all' && (game.category || 'ESPORT') !== f.category) return false;
+            return true;
+          })
+      );
+
+      // Ordre des catégories à afficher (catégories connues + éventuelles catégories orphelines)
+      const orderedCats = [...allCats];
+      list.forEach(({ game }) => {
+        const c = game.category || 'ESPORT';
+        if (!orderedCats.includes(c)) orderedCats.push(c);
+      });
+
+      const groupedSections = orderedCats
+        .map(cat => ({
+          category: cat,
+          items: list.filter(({ game }) => (game.category || 'ESPORT') === cat)
+        }))
+        .filter(sec => sec.items.length > 0);
+
+      const safeJsCat = (cat) => escapeHtml(String(cat).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
 
       return `
         <div class="space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white">Jeux</h2>
-              <p class="text-sm text-zinc-400 mt-1">${state.games.length} jeu${state.games.length > 1 ? 'x' : ''} configuré${state.games.length > 1 ? 's' : ''}</p>
+              <p class="text-sm text-zinc-400 mt-1">${state.games.length} jeu${state.games.length > 1 ? 'x' : ''} classé${state.games.length > 1 ? 's' : ''} en ${allCats.length} catégories</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="openCategoryManagerModal()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-sky-400/50 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition">
                 <i data-lucide="tags" class="w-4 h-4 text-orange-400"></i> Catégories
               </button>
-              <button onclick="openGameModal()" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition">
+              <button onclick="openGameModal(null, ${f.category !== 'all' ? `'${safeJsCat(f.category)}'` : 'null'})" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-sky-500/15 transition">
                 <i data-lucide="plus" class="w-4 h-4"></i> Ajouter un jeu
               </button>
             </div>
@@ -3791,7 +3852,7 @@
                 const count = state.games.filter(g => (g.category || 'ESPORT') === c).length;
                 const active = f.category === c;
                 return `
-                  <button onclick="state.gameFilter.category='${escapeHtml(c)}';render()" class="px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+                  <button onclick="state.gameFilter.category='${safeJsCat(c)}';render()" class="px-3 py-1.5 rounded-full text-xs font-bold border transition ${
                     active ? 'bg-sky-400 text-zinc-950 border-sky-400' : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white'
                   }">${getCategoryMeta(c).emoji} ${escapeHtml(c)} (${count})</button>
                 `;
@@ -3801,58 +3862,45 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input type="text" value="${escapeHtml(f.search)}" oninput="state.gameFilter.search=this.value;render()" placeholder="Rechercher un jeu..." class="px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
               <select onchange="state.gameFilter.sort=this.value;render()" class="px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
-                <option value="tournaments" ${f.sort === 'tournaments' ? 'selected' : ''}>Trier par : Tournois</option>
-                <option value="matches" ${f.sort === 'matches' ? 'selected' : ''}>Trier par : Matchs joués</option>
-                <option value="name" ${f.sort === 'name' ? 'selected' : ''}>Trier par : Nom A-Z</option>
+                <option value="tournaments" ${f.sort === 'tournaments' ? 'selected' : ''}>Trier dans chaque catégorie : Tournois</option>
+                <option value="matches" ${f.sort === 'matches' ? 'selected' : ''}>Trier dans chaque catégorie : Matchs joués</option>
+                <option value="name" ${f.sort === 'name' ? 'selected' : ''}>Trier dans chaque catégorie : Nom A-Z</option>
               </select>
             </div>
           </div>
 
-          ${list.length === 0 ? `
+          ${groupedSections.length === 0 ? `
             <div class="surface-card rounded-2xl p-12 text-center space-y-3">
-              <p class="text-zinc-400 text-sm">Aucun jeu trouvé.</p>
-              <button onclick="openGameModal()" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-xs font-bold transition">Ajouter un jeu</button>
+              <p class="text-zinc-400 text-sm">Aucun jeu trouvé${f.category !== 'all' ? ` dans la catégorie ${escapeHtml(f.category)}` : ''}.</p>
+              <button onclick="openGameModal(null, ${f.category !== 'all' ? `'${safeJsCat(f.category)}'` : 'null'})" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-xs font-bold transition">
+                Ajouter un jeu${f.category !== 'all' ? ` (${escapeHtml(f.category)})` : ''}
+              </button>
             </div>
           ` : `
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-              ${list.map(({ game, stats, uniquePlayers }) => {
-                const catMeta = getCategoryMeta(game.category || 'ESPORT');
-                const col = game.color || catMeta.color;
-                const customCount = getGameMatchConfig(game).customStats.length;
+            <div class="space-y-9">
+              ${groupedSections.map(sec => {
+                const meta = getCategoryMeta(sec.category);
+                const catTournaments = sec.items.reduce((acc, it) => acc + it.stats.tournamentsCount, 0);
                 return `
-                  <div onclick="navigate('game_detail', '${game.id}')" class="portrait-card rounded-3xl aspect-[3/4] cursor-pointer flex flex-col justify-between group">
-                    ${game.imageUrl ? `
-                      <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="portrait-bg absolute inset-0 w-full h-full object-cover" />
-                    ` : `
-                      <div class="portrait-bg absolute inset-0 flex items-center justify-center text-7xl select-none" style="background: radial-gradient(circle at 50% 35%, ${escapeHtml(col)}26 0%, #141417 75%);">
-                        <span>${escapeHtml(game.emoji || '🎮')}</span>
+                  <section class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-zinc-800/90">
+                      <div class="flex items-center gap-3">
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider border ${meta.badgeClass}">
+                          ${meta.emoji} ${escapeHtml(sec.category)}
+                        </span>
+                        <span class="text-xs font-semibold text-zinc-400">
+                          ${sec.items.length} jeu${sec.items.length > 1 ? 'x' : ''} • <span class="text-amber-300">${catTournaments} tournoi${catTournaments > 1 ? 's' : ''}</span>
+                        </span>
                       </div>
-                    `}
-                    <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/55 to-transparent"></div>
-
-                    <div class="relative z-10 p-4 flex items-center justify-between gap-2">
-                      <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border ${catMeta.badgeClass}">${escapeHtml(game.category || 'ESPORT')}</span>
-                      ${customCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-zinc-950/80 border border-zinc-700 text-[10px] font-semibold text-emerald-300">+${customCount} col.</span>` : ''}
+                      <button onclick="openGameModal(null, '${safeJsCat(sec.category)}')" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-sky-400/50 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ajouter ici
+                      </button>
                     </div>
 
-                    <div class="relative z-10 p-5 space-y-3">
-                      <h3 class="font-display font-extrabold text-xl text-white group-hover:text-sky-300 transition leading-tight">${escapeHtml(game.name)}</h3>
-                      <div class="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800/80 text-center">
-                        <div class="rounded-xl bg-zinc-950/75 py-1.5 px-1">
-                          <div class="text-[10px] text-zinc-500 uppercase">Tournois</div>
-                          <div class="text-xs font-bold text-amber-300">${stats.tournamentsCount}</div>
-                        </div>
-                        <div class="rounded-xl bg-zinc-950/75 py-1.5 px-1">
-                          <div class="text-[10px] text-zinc-500 uppercase">Matchs</div>
-                          <div class="text-xs font-bold text-yellow-300">${stats.completedMatches}</div>
-                        </div>
-                        <div class="rounded-xl bg-zinc-950/75 py-1.5 px-1">
-                          <div class="text-[10px] text-zinc-500 uppercase">Joueurs</div>
-                          <div class="text-xs font-bold text-emerald-400">${uniquePlayers}</div>
-                        </div>
-                      </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                      ${sec.items.map(item => renderGamePortraitCard(item)).join('')}
                     </div>
-                  </div>
+                  </section>
                 `;
               }).join('')}
             </div>
