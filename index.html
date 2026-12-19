@@ -3581,7 +3581,7 @@
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 ${textCols.map(cs => {
                   const dist = textDistributions[cs.key];
-                  const items = Object.values(dist.buckets).sort((a, b) => b.count - a.count || b.wins - a.wins);
+                  const items = Object.values(dist.buckets).sort((a, b) => ((b.wins / (b.count || 1)) - (a.wins / (a.count || 1))) || b.wins - a.wins || b.count - a.count);
                   return `
                     <div class="surface-card rounded-2xl p-5 space-y-4">
                       <div class="flex items-center justify-between gap-2 border-b border-zinc-800/80 pb-3">
@@ -3618,8 +3618,7 @@
                                   </div>
                                 </div>
                                 <div class="h-2.5 w-full rounded-full bg-zinc-950 border border-zinc-800/80 overflow-hidden">
-                                  <div class="h-full rounded-full ${th.bar} transition-all duration-500" style="width:${Math.max(pickPct, 2)}%"></div>
-                                </div>
+                                  <div class="h-full rounded-full ${th.bar} transition-all duration-500" style="width:${wr}%"></div>                                </div>
                               </div>
                             `;
                           }).join('')}
