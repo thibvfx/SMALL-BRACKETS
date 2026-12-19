@@ -3203,6 +3203,542 @@
     }
 
     // =========================================================================
+    // 7C-BIS. STATISTIQUES COMPLÈTES DU TOURNOI (BARRES + % + CUMUL TEXTE/CHOIX)
+    // =========================================================================
+    function renderTournamentFullStats(t) {
+      const game = getGame(t.gameId);
+      const cfg = getGameMatchConfig(game);
+      const ptsCfg = getTournamentPointsConfig(t);
+      const entries = getTournamentEntries(t);
+
+      const realMatches = (t.matches || []).filter(m => m.p1Id !== 'BYE' && m.p2Id !== 'BYE');
+      const completed = realMatches.filter(m => m.status === 'completed' && m.p1Id && m.p2Id);
+      const completionPct = realMatches.length > 0 ? Math.round((completed.length / realMatches.length) * 100) : 0;
+
+      // 1. Statistiques globales & records du tournoi
+      let totalScore = 0;
+      let totalSpreads = 0;
+      let drawCount = 0;
+      let biggestBlowout = null;
+      let closestMatch = null;
+      let highestScoringMatch = null;
+      let bestSingleScore = null;
+
+      // Répartition des manières de gagner
+      const winMethodCounts = {};
+      let methodsRecorded = 0;
+
+      // Répartition globale + Win Rate pour chaque colonne Texte / Choix
+      const textDistributions = {};
+      cfg.customStats.filter(cs => cs.type === 'text').forEach(cs => {
+        textDistributions[cs.key] = {
+          cs,
+          totalPicks: 0,
+          buckets: {} // normKey -> { label, count, wins, draws, losses }
+        };
+      });
+
+      const canonicalLabelFor = (cs, rawVal) => {
+        const trimmed = String(rawVal || '').trim();
+        if (!trimmed) return '';
+        const opts = Array.isArray(cs.options) ? cs.options : [];
+        const matchOpt = opts.find(o => o.trim().toLowerCase() === trimmed.toLowerCase());
+        return matchOpt || trimmed;
+      };
+
+      // Initialisation du tableau par participant
+      const rowMap = {};
+      entries.forEach(e => {
+        rowMap[e.id] = {
+          entry: e,
+          played: 0,
+          wins: 0,
+          draws: 0,
+          losses: 0,
+          points: 0,
+          scored: 0,
+          conceded: 0,
+          currentStreak: 0,
+          bestStreak: 0,
+          customNumbers: {},
+          customTexts: {} // key -> { normKey: { label, count, wins } }
+        };
+        cfg.customStats.forEach(cs => {
+          if (cs.type === 'number') rowMap[e.id].customNumbers[cs.key] = 0;
+          else rowMap[e.id].customTexts[cs.key] = {};
+        });
+      });
+
+      // Parcours chronologique des matchs terminés
+      const chronoCompleted = [...completed].sort((a, b) =>
+        ((a.details && a.details.playedAt) || 0) - ((b.details && b.details.playedAt) || 0)
+      );
+
+      chronoCompleted.forEach(m => {
+        const s1 = Number(m.score1 || 0);
+        const s2 = Number(m.score2 || 0);
+        const sum = s1 + s2;
+        const spread = Math.abs(s1 - s2);
+        totalScore += sum;
+        totalSpreads += spread;
+
+        if (m.winnerId === 'DRAW') drawCount++;
+
+        const e1 = getEntry(t, m.p1Id);
+        const e2 = getEntry(t, m.p2Id);
+        const n1 = e1 ? e1.name : 'P1';
+        const n2 = e2 ? e2.name : 'P2';
+
+        if (!biggestBlowout || spread > biggestBlowout.spread) {
+          biggestBlowout = { match: m, spread, s1, s2, n1, n2 };
+        }
+        if (m.winnerId !== 'DRAW' && (!closestMatch || spread < closestMatch.spread)) {
+          closestMatch = { match: m, spread, s1, s2, n1, n2 };
+        }
+        if (!highestScoringMatch || sum > highestScoringMatch.sum) {
+          highestScoringMatch = { match: m, sum, s1, s2, n1, n2 };
+        }
+        if (!bestSingleScore || s1 > bestSingleScore.score) {
+          bestSingleScore = { score: s1, playerName: n1, oppName: n2, matchId: m.id };
+        }
+        if (!bestSingleScore || s2 > bestSingleScore.score) {
+          bestSingleScore = { score: s2, playerName: n2, oppName: n1, matchId: m.id };
+        }
+
+        // Manière de gagner
+        const wm = (m.details && m.details.winMethod ? String(m.details.winMethod).trim() : '') || 'Standard / Non précisé';
+        if (m.details && m.details.winMethod && String(m.details.winMethod).trim()) methodsRecorded++;
+        winMethodCounts[wm] = (winMethodCounts[wm] || 0) + 1;
+
+        // Mise à jour des lignes participants + cumul des stats personnalisées
+        const applyParticipant = (entryId, myScore, oppScore, result, myStatsObj) => {
+          const r = rowMap[entryId];
+          if (!r) return;
+          r.played++;
+          r.scored += myScore;
+          r.conceded += oppScore;
+
+          if (result === 'win') {
+            r.wins++;
+            r.points += ptsCfg.win;
+            r.currentStreak++;
+            if (r.currentStreak > r.bestStreak) r.bestStreak = r.currentStreak;
+          } else if (result === 'draw') {
+            r.draws++;
+            r.points += ptsCfg.draw;
+            r.currentStreak = 0;
+          } else {
+            r.losses++;
+            r.points += ptsCfg.loss;
+            r.currentStreak = 0;
+          }
+
+          cfg.customStats.forEach(cs => {
+            const rawVal = myStatsObj ? myStatsObj[cs.key] : undefined;
+            if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') return;
+
+            if (cs.type === 'number') {
+              const num = Number(rawVal);
+              if (!Number.isNaN(num)) r.customNumbers[cs.key] = (r.customNumbers[cs.key] || 0) + num;
+            } else {
+              const label = canonicalLabelFor(cs, rawVal);
+              const norm = label.toLowerCase();
+              if (!r.customTexts[cs.key][norm]) {
+                r.customTexts[cs.key][norm] = { label, count: 0, wins: 0 };
+              }
+              r.customTexts[cs.key][norm].count++;
+              if (result === 'win') r.customTexts[cs.key][norm].wins++;
+
+              const dist = textDistributions[cs.key];
+              if (dist) {
+                dist.totalPicks++;
+                if (!dist.buckets[norm]) {
+                  dist.buckets[norm] = { label, count: 0, wins: 0, draws: 0, losses: 0 };
+                }
+                dist.buckets[norm].count++;
+                if (result === 'win') dist.buckets[norm].wins++;
+                else if (result === 'draw') dist.buckets[norm].draws++;
+                else dist.buckets[norm].losses++;
+              }
+            }
+          });
+        };
+
+        const res1 = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === m.p1Id ? 'win' : 'loss');
+        const res2 = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === m.p2Id ? 'win' : 'loss');
+        applyParticipant(m.p1Id, s1, s2, res1, m.details && m.details.stats1);
+        applyParticipant(m.p2Id, s2, s1, res2, m.details && m.details.stats2);
+      });
+
+      const standingsRankMap = {};
+      if (Array.isArray(t.standings)) {
+        t.standings.forEach(s => {
+          standingsRankMap[s.entryId || s.playerId] = Number(s.rank);
+        });
+      }
+
+      const rows = Object.values(rowMap)
+        .map(r => ({
+          ...r,
+          diff: r.scored - r.conceded,
+          winRate: r.played > 0 ? Math.round((r.wins / r.played) * 100) : 0,
+          avgScored: r.played > 0 ? (r.scored / r.played).toFixed(1) : '0.0',
+          avgConceded: r.played > 0 ? (r.conceded / r.played).toFixed(1) : '0.0',
+          officialRank: standingsRankMap[r.entry.id] || null
+        }))
+        .sort((a, b) => {
+          if (t.status === 'completed' && a.officialRank && b.officialRank) return a.officialRank - b.officialRank;
+          return b.points - a.points || b.wins - a.wins || b.diff - a.diff || b.scored - a.scored;
+        });
+
+      const playedRows = rows.filter(r => r.played > 0);
+      const bestOffense = playedRows.length > 0
+        ? [...playedRows].sort((a, b) => Number(b.avgScored) - Number(a.avgScored) || b.scored - a.scored)[0]
+        : null;
+      const bestDefense = playedRows.length > 0
+        ? [...playedRows].sort((a, b) => Number(a.avgConceded) - Number(b.avgConceded) || a.conceded - b.conceded)[0]
+        : null;
+      const bestStreakRow = playedRows.length > 0
+        ? [...playedRows].sort((a, b) => b.bestStreak - a.bestStreak || b.wins - a.wins)[0]
+        : null;
+
+      const avgScorePerMatch = completed.length > 0 ? (totalScore / completed.length).toFixed(1) : '0.0';
+      const avgSpreadPerMatch = completed.length > 0 ? (totalSpreads / completed.length).toFixed(1) : '0.0';
+
+      // Tri des manières de gagner
+      const winMethodList = Object.entries(winMethodCounts)
+        .map(([label, count]) => ({
+          label,
+          count,
+          pct: completed.length > 0 ? Math.round((count / completed.length) * 100) : 0
+        }))
+        .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
+      const wmBarColors = ['bg-emerald-400', 'bg-sky-400', 'bg-amber-400', 'bg-orange-400', 'bg-rose-500', 'bg-yellow-400'];
+      const wmTextColors = ['text-emerald-300', 'text-sky-300', 'text-amber-300', 'text-orange-300', 'text-rose-300', 'text-yellow-300'];
+
+      const textCols = cfg.customStats.filter(cs => cs.type === 'text');
+      const numCols = cfg.customStats.filter(cs => cs.type === 'number');
+
+      return `
+        <div class="space-y-6">
+          <!-- 1. GRANDES CASES KPI DU TOURNOI -->
+          <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div class="surface-card rounded-2xl p-4 space-y-2">
+              <div class="flex items-center justify-between text-[11px] font-bold uppercase text-zinc-400">
+                <span>Avancement</span>
+                <span class="text-sky-400">${completionPct}%</span>
+              </div>
+              <div class="font-display font-extrabold text-2xl text-white">${completed.length}<span class="text-sm text-zinc-500 font-semibold"> / ${realMatches.length}</span></div>
+              <div class="h-1.5 w-full rounded-full bg-zinc-900 overflow-hidden">
+                <div class="h-full rounded-full bg-sky-400 transition-all" style="width:${completionPct}%"></div>
+              </div>
+            </div>
+
+            <div class="surface-card rounded-2xl p-4">
+              <div class="text-[11px] font-bold uppercase text-zinc-400">Total ${escapeHtml(cfg.scoreUnit)}</div>
+              <div class="mt-1 font-display font-extrabold text-2xl text-amber-300">${totalScore}</div>
+              <div class="text-xs text-zinc-400 mt-1">Moy. <strong class="text-white">${avgScorePerMatch}</strong> / match</div>
+            </div>
+
+            <div class="surface-card rounded-2xl p-4">
+              <div class="text-[11px] font-bold uppercase text-zinc-400">Écart moyen</div>
+              <div class="mt-1 font-display font-extrabold text-2xl text-yellow-300">${avgSpreadPerMatch}</div>
+              <div class="text-xs text-zinc-400 mt-1">${drawCount > 0 ? `${drawCount} match${drawCount > 1 ? 's' : ''} nul${drawCount > 1 ? 's' : ''}` : 'Aucun match nul'}</div>
+            </div>
+
+            <div class="surface-card rounded-2xl p-4">
+              <div class="text-[11px] font-bold uppercase text-emerald-400">⚡ Meilleure Attaque</div>
+              ${bestOffense ? `
+                <div class="mt-1 font-display font-bold text-base text-white truncate">${escapeHtml(bestOffense.entry.name)}</div>
+                <div class="text-xs text-zinc-400 mt-0.5"><strong class="text-emerald-300">${bestOffense.avgScored}</strong> / match (${bestOffense.scored} tot.)</div>
+              ` : `<div class="mt-2 text-xs text-zinc-500">—</div>`}
+            </div>
+
+            <div class="surface-card rounded-2xl p-4">
+              <div class="text-[11px] font-bold uppercase text-sky-300">🛡️ Meilleure Défense</div>
+              ${bestDefense ? `
+                <div class="mt-1 font-display font-bold text-base text-white truncate">${escapeHtml(bestDefense.entry.name)}</div>
+                <div class="text-xs text-zinc-400 mt-0.5"><strong class="text-sky-300">${bestDefense.avgConceded}</strong> encaissés / match</div>
+              ` : `<div class="mt-2 text-xs text-zinc-500">—</div>`}
+            </div>
+
+            <div class="surface-card rounded-2xl p-4">
+              <div class="text-[11px] font-bold uppercase text-orange-400">🔥 Série du tournoi</div>
+              ${bestStreakRow && bestStreakRow.bestStreak > 0 ? `
+                <div class="mt-1 font-display font-bold text-base text-white truncate">${escapeHtml(bestStreakRow.entry.name)}</div>
+                <div class="text-xs text-zinc-400 mt-0.5"><strong class="text-orange-300">${bestStreakRow.bestStreak}</strong> victoire${bestStreakRow.bestStreak > 1 ? 's' : ''} de suite</div>
+              ` : `<div class="mt-2 text-xs text-zinc-500">—</div>`}
+            </div>
+          </div>
+
+          <!-- 2. GRAPHIQUE RÉPARTITION DES MANIÈRES DE GAGNER + RECORDS DES MATCHS -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <!-- Graphique barres horizontales : Manières de gagner -->
+            <div class="xl:col-span-7 surface-card rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-display font-bold text-base text-white flex items-center gap-2">
+                    <i data-lucide="bar-chart-horizontal" class="w-5 h-5 text-emerald-400"></i> Répartition des manières de gagner
+                  </h3>
+                  <p class="text-xs text-zinc-400 mt-0.5">${completed.length} match${completed.length > 1 ? 's' : ''} analysé${completed.length > 1 ? 's' : ''} (${methodsRecorded} avec finition précisée)</p>
+                </div>
+                ${game ? `<button data-edit-only onclick="openGameModal('${game.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-sky-300 transition">Configurer finitions</button>` : ''}
+              </div>
+
+              ${completed.length === 0 ? `
+                <div class="py-8 text-center text-xs text-zinc-500">Enregistrez au moins un match pour afficher le graphique des manières de gagner.</div>
+              ` : `
+                <div class="space-y-3.5">
+                  ${winMethodList.map((item, idx) => {
+                    const isDefault = item.label === 'Standard / Non précisé';
+                    const barColor = isDefault ? 'bg-zinc-500' : wmBarColors[idx % wmBarColors.length];
+                    const txtColor = isDefault ? 'text-zinc-400' : wmTextColors[idx % wmTextColors.length];
+                    return `
+                      <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs gap-2">
+                          <span class="font-bold ${txtColor} truncate">${escapeHtml(item.label)}</span>
+                          <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-zinc-400">${item.count} match${item.count > 1 ? 's' : ''}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-zinc-950 border border-zinc-800 font-display font-extrabold text-white min-w-[44px] text-center">${item.pct}%</span>
+                          </div>
+                        </div>
+                        <div class="h-3 w-full rounded-full bg-zinc-950 border border-zinc-800/80 overflow-hidden">
+                          <div class="h-full rounded-full ${barColor} transition-all duration-500" style="width:${Math.max(item.pct, 2)}%"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- Records marquants du tournoi -->
+            <div class="xl:col-span-5 surface-card rounded-2xl p-5 space-y-3.5">
+              <h3 class="font-display font-bold text-base text-white flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-5 h-5 text-amber-400"></i> Records & Faits marquants
+              </h3>
+              ${completed.length === 0 ? `
+                <div class="py-8 text-center text-xs text-zinc-500">Aucun record enregistré pour le moment.</div>
+              ` : `
+                <div class="space-y-2.5">
+                  ${biggestBlowout ? `
+                    <div onclick="openScoreModal('${t.id}', '${biggestBlowout.match.id}')" class="rounded-xl bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 p-3 flex items-center justify-between gap-3 cursor-pointer transition">
+                      <div class="min-w-0">
+                        <div class="text-[10px] font-bold uppercase text-rose-400">💥 Plus gros écart (+${biggestBlowout.spread})</div>
+                        <div class="text-xs font-bold text-white truncate mt-0.5">${escapeHtml(biggestBlowout.n1)} vs ${escapeHtml(biggestBlowout.n2)}</div>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 font-display font-extrabold text-xs text-rose-300 shrink-0">${biggestBlowout.s1} - ${biggestBlowout.s2}</span>
+                    </div>
+                  ` : ''}
+
+                  ${closestMatch ? `
+                    <div onclick="openScoreModal('${t.id}', '${closestMatch.match.id}')" class="rounded-xl bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 p-3 flex items-center justify-between gap-3 cursor-pointer transition">
+                      <div class="min-w-0">
+                        <div class="text-[10px] font-bold uppercase text-yellow-300">⚔️ Match le plus serré (±${closestMatch.spread})</div>
+                        <div class="text-xs font-bold text-white truncate mt-0.5">${escapeHtml(closestMatch.n1)} vs ${escapeHtml(closestMatch.n2)}</div>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-lg bg-yellow-500/15 border border-yellow-500/35 font-display font-extrabold text-xs text-yellow-200 shrink-0">${closestMatch.s1} - ${closestMatch.s2}</span>
+                    </div>
+                  ` : ''}
+
+                  ${highestScoringMatch ? `
+                    <div onclick="openScoreModal('${t.id}', '${highestScoringMatch.match.id}')" class="rounded-xl bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 p-3 flex items-center justify-between gap-3 cursor-pointer transition">
+                      <div class="min-w-0">
+                        <div class="text-[10px] font-bold uppercase text-emerald-400">🎯 Match le plus prolifique (${highestScoringMatch.sum} ${escapeHtml(cfg.scoreUnit)})</div>
+                        <div class="text-xs font-bold text-white truncate mt-0.5">${escapeHtml(highestScoringMatch.n1)} vs ${escapeHtml(highestScoringMatch.n2)}</div>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 font-display font-extrabold text-xs text-emerald-300 shrink-0">${highestScoringMatch.s1} - ${highestScoringMatch.s2}</span>
+                    </div>
+                  ` : ''}
+
+                  ${bestSingleScore ? `
+                    <div onclick="openScoreModal('${t.id}', '${bestSingleScore.matchId}')" class="rounded-xl bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 p-3 flex items-center justify-between gap-3 cursor-pointer transition">
+                      <div class="min-w-0">
+                        <div class="text-[10px] font-bold uppercase text-sky-300">🏆 Record individuel sur un match</div>
+                        <div class="text-xs font-bold text-white truncate mt-0.5">${escapeHtml(bestSingleScore.playerName)} <span class="text-zinc-500 font-normal">vs ${escapeHtml(bestSingleScore.oppName)}</span></div>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 font-display font-extrabold text-xs text-sky-300 shrink-0">${bestSingleScore.score} ${escapeHtml(cfg.scoreUnit)}</span>
+                    </div>
+                  ` : ''}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- 3. GRAPHIQUES DE RÉPARTITION & WIN RATE DES COLONNES TEXTE / CHOIX (BLEU/ROUGE, DIRE/RADIANT, GENTIL/MÉCHANT...) -->
+          ${textCols.length > 0 ? `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-display font-bold text-base text-white flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="w-5 h-5 text-sky-400"></i> Répartition & Taux de victoire par Choix / Camp / Side
+                  </h3>
+                  <p class="text-xs text-zinc-400">Addition de toutes les valeurs texte enregistrées pendant le tournoi avec leur pourcentage de choix et de victoires.</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                ${textCols.map(cs => {
+                  const dist = textDistributions[cs.key];
+                  const items = Object.values(dist.buckets).sort((a, b) => b.count - a.count || b.wins - a.wins);
+                  return `
+                    <div class="surface-card rounded-2xl p-5 space-y-4">
+                      <div class="flex items-center justify-between gap-2 border-b border-zinc-800/80 pb-3">
+                        <div>
+                          <h4 class="font-display font-bold text-sm text-white">${escapeHtml(cs.label)}</h4>
+                          <p class="text-[11px] text-zinc-400">${dist.totalPicks} saisie${dist.totalPicks > 1 ? 's' : ''} cumulée${dist.totalPicks > 1 ? 's' : ''}</p>
+                        </div>
+                        ${Array.isArray(cs.options) && cs.options.length > 0 ? `
+                          <div class="flex flex-wrap gap-1 justify-end">
+                            ${cs.options.map((o, oi) => `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${getTextChoiceTheme(o, oi).badge}">${escapeHtml(o)}</span>`).join('')}
+                          </div>
+                        ` : ''}
+                      </div>
+
+                      ${items.length === 0 ? `
+                        <div class="py-5 text-center text-xs text-zinc-500">Aucune valeur "${escapeHtml(cs.label)}" saisie dans les matchs pour le moment.</div>
+                      ` : `
+                        <div class="space-y-3.5">
+                          ${items.map((it, idx) => {
+                            const pickPct = dist.totalPicks > 0 ? Math.round((it.count / dist.totalPicks) * 100) : 0;
+                            const wr = it.count > 0 ? Math.round((it.wins / it.count) * 100) : 0;
+                            const th = getTextChoiceTheme(it.label, idx);
+                            const wrColor = getRateColorClasses(wr);
+                            return `
+                              <div class="space-y-1.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                  <div class="flex items-center gap-2 min-w-0">
+                                    <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold border ${th.badge}">${escapeHtml(it.label)}</span>
+                                    <span class="text-zinc-300 font-semibold">${it.count} fois <span class="text-zinc-500">(${pickPct}%)</span></span>
+                                  </div>
+                                  <div class="flex items-center gap-1.5 shrink-0 text-[11px]">
+                                    <span class="text-zinc-400"><span class="text-emerald-400 font-bold">${it.wins}V</span>${it.draws > 0 ? `-${it.draws}N` : ''}-<span class="text-rose-400 font-bold">${it.losses}D</span></span>
+                                    <span class="px-1.5 py-0.5 rounded font-bold border ${wrColor.badge}">${wr}% Win</span>
+                                  </div>
+                                </div>
+                                <div class="h-2.5 w-full rounded-full bg-zinc-950 border border-zinc-800/80 overflow-hidden">
+                                  <div class="h-full rounded-full ${th.bar} transition-all duration-500" style="width:${Math.max(pickPct, 2)}%"></div>
+                                </div>
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      `}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- 4. TABLEAU STATISTIQUE COMPLET PAR PARTICIPANT (AVEC CUMUL NOMBRE & ADDITION DES VALEURS TEXTE) -->
+          <div class="surface-card rounded-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-display font-bold text-base text-white flex items-center gap-2">
+                  <i data-lucide="table-2" class="w-5 h-5 text-emerald-400"></i> Tableau statistique complet du tournoi
+                </h3>
+                <p class="text-xs text-zinc-400">Barème : <strong class="text-emerald-400">${ptsCfg.win}V</strong> / <strong class="text-yellow-300">${ptsCfg.draw}N</strong> / <strong class="text-rose-400">${ptsCfg.loss}D</strong> • Les colonnes texte additionnent toutes les apparitions par joueur.</p>
+              </div>
+              ${game ? `
+                <button data-edit-only onclick="openGameModal('${game.id}')" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-sky-400/50 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 transition">
+                  <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Gérer les colonnes (${cfg.customStats.length})
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs whitespace-nowrap">
+                <thead>
+                  <tr class="text-[10px] uppercase tracking-wider text-zinc-400 border-b border-zinc-800 bg-zinc-950/75">
+                    <th class="py-3 px-3 text-center">#</th>
+                    <th class="py-3 px-4 text-left">Participant</th>
+                    <th class="py-3 px-2.5 text-center">J</th>
+                    <th class="py-3 px-2.5 text-center text-emerald-400">V</th>
+                    <th class="py-3 px-2.5 text-center text-yellow-300">N</th>
+                    <th class="py-3 px-2.5 text-center text-rose-400">D</th>
+                    <th class="py-3 px-2.5 text-center">Win%</th>
+                    <th class="py-3 px-2.5 text-center text-amber-300">Pts</th>
+                    <th class="py-3 px-2.5 text-center">Pour</th>
+                    <th class="py-3 px-2.5 text-center">Contre</th>
+                    <th class="py-3 px-2.5 text-center">Diff</th>
+                    <th class="py-3 px-2.5 text-center">Moy./M</th>
+                    ${numCols.map(cs => `<th class="py-3 px-3 text-center text-emerald-300">${escapeHtml(cs.label)}</th>`).join('')}
+                    ${textCols.map(cs => `<th class="py-3 px-3 text-left text-sky-300">${escapeHtml(cs.label)} (cumul)</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/70">
+                  ${rows.map((r, idx) => {
+                    const rc = getRateColorClasses(r.winRate);
+                    const isMvp = t.mvpPlayerId && (r.entry.playerIds || []).includes(t.mvpPlayerId);
+                    const rankNum = r.officialRank || (idx + 1);
+                    const rankClass = rankNum === 1 ? 'text-amber-300 font-extrabold' : rankNum === 2 ? 'text-zinc-200 font-bold' : rankNum === 3 ? 'text-orange-300 font-bold' : 'text-zinc-500';
+                    return `
+                      <tr class="hover:bg-zinc-900/60 transition">
+                        <td class="py-3 px-3 text-center font-display ${rankClass}">#${rankNum}</td>
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-2.5">
+                            ${renderEntryAvatars(r.entry, 'w-7 h-7 text-xs', t)}
+                            <span class="font-bold text-white flex items-center gap-1.5">
+                              ${renderEntryFlags(r.entry, t)} ${escapeHtml(r.entry.name)} ${renderBotBadge(r.entry)}
+                              ${isMvp ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[10px] font-bold text-amber-300">⭐ MVP</span>` : ''}
+                            </span>
+                          </div>
+                        </td>
+                        <td class="py-3 px-2.5 text-center font-semibold text-zinc-300">${r.played}</td>
+                        <td class="py-3 px-2.5 text-center font-bold text-emerald-400">${r.wins}</td>
+                        <td class="py-3 px-2.5 text-center font-bold text-yellow-300">${r.draws}</td>
+                        <td class="py-3 px-2.5 text-center font-bold text-rose-400">${r.losses}</td>
+                        <td class="py-3 px-2.5 text-center">
+                          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${rc.badge}">${r.winRate}%</span>
+                        </td>
+                        <td class="py-3 px-2.5 text-center font-display font-extrabold text-amber-300">${r.points}</td>
+                        <td class="py-3 px-2.5 text-center text-zinc-200">${r.scored}</td>
+                        <td class="py-3 px-2.5 text-center text-zinc-400">${r.conceded}</td>
+                        <td class="py-3 px-2.5 text-center font-bold ${r.diff > 0 ? 'text-emerald-400' : r.diff < 0 ? 'text-rose-400' : 'text-zinc-400'}">${r.diff > 0 ? '+' : ''}${r.diff}</td>
+                        <td class="py-3 px-2.5 text-center text-zinc-300">${r.avgScored}</td>
+                        ${numCols.map(cs => {
+                          const totalVal = r.customNumbers[cs.key] || 0;
+                          const avgVal = r.played > 0 ? (totalVal / r.played).toFixed(1) : '0';
+                          return `
+                            <td class="py-3 px-3 text-center">
+                              <div class="font-display font-bold text-emerald-300">${totalVal}</div>
+                              ${r.played > 0 ? `<div class="text-[10px] text-zinc-500">${avgVal}/m</div>` : ''}
+                            </td>
+                          `;
+                        }).join('')}
+                        ${textCols.map(cs => {
+                          const countsObj = r.customTexts[cs.key] || {};
+                          const entriesList = Object.values(countsObj).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+                          if (entriesList.length === 0) {
+                            return `<td class="py-3 px-3 text-zinc-600">—</td>`;
+                          }
+                          return `
+                            <td class="py-3 px-3 whitespace-normal min-w-[140px]">
+                              <div class="flex flex-wrap gap-1">
+                                ${entriesList.map((it, i) => {
+                                  const th = getTextChoiceTheme(it.label, i);
+                                  return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${th.badge}" title="${escapeHtml(it.label)} : ${it.count} fois (${it.wins} victoire${it.wins > 1 ? 's' : ''})">${escapeHtml(it.label)} <span class="opacity-85">×${it.count}</span></span>`;
+                                }).join('')}
+                              </div>
+                            </td>
+                          `;
+                        }).join('')}
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    window.renderTournamentFullStats = renderTournamentFullStats;
+
+    
+    // =========================================================================
     // 7C. TOURNAMENT DETAIL VIEW (SUBTLE GLOW + BLUE TABS + COLORFUL STATS TABLE)
     // =========================================================================
     function renderTournamentDetail(tournamentId) {
@@ -3351,7 +3887,7 @@
             </button>
           </div>
 
-          ${tab === 'bracket' ? renderTournamentBracketSection(t) : renderTournamentStatsSection(t, tStats)}
+          ${tab === 'bracket' ? renderTournamentBracketSection(t) : renderTournamentFullStats(t)}
         </div>
       `;
     }
@@ -4993,7 +5529,7 @@
       }
     }
     // -------------------------------------------------------------------------
-    // 8B. GAME CREATE / EDIT MODAL (WITH TABLE COLUMNS BUILDER)
+    // 8B. GAME CREATE / EDIT MODAL (COLONNES NOMBRE + TEXTE / CHOIX PRÉDÉFINIS)
     // -------------------------------------------------------------------------
     let tempGameCustomStats = [];
 
@@ -5001,6 +5537,9 @@
       if (!tempGameCustomStats[idx]) return;
       tempGameCustomStats[idx][field] = value;
       window.tempGameCustomStats = tempGameCustomStats;
+      if (field === 'type') {
+        renderGameCustomStatsBuilder();
+      }
     }
     window.updateTempCustomStat = updateTempCustomStat;
 
@@ -5009,21 +5548,34 @@
       const container = document.getElementById('game-custom-stats-list');
       if (!container) return;
       if (tempGameCustomStats.length === 0) {
-        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-2">Aucune colonne personnalisée. Ajoutez-en une pour enrichir le Tableau statistique complet de vos tournois.</p>`;
+        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-2">Aucune colonne personnalisée. Ajoutez une colonne Nombre ou Texte/Choix (ex: Side, Camp, Personnage).</p>`;
         return;
       }
-      container.innerHTML = tempGameCustomStats.map((cs, idx) => `
-        <div class="gm-custom-stat-row flex items-center gap-2" data-key="${escapeHtml(cs.key || '')}">
-          <input type="text" value="${escapeHtml(cs.label || '')}" oninput="updateTempCustomStat(${idx}, 'label', this.value)" placeholder="Ex: Kills, Aces, Personnage..." class="gm-cs-label flex-1 px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
-          <select onchange="updateTempCustomStat(${idx}, 'type', this.value)" class="gm-cs-type px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 focus:outline-none focus:border-sky-400">
-            <option value="number" ${cs.type !== 'text' ? 'selected' : ''}>Nombre (cumul)</option>
-            <option value="text" ${cs.type === 'text' ? 'selected' : ''}>Texte (favori)</option>
-          </select>
-          <button type="button" onclick="removeTempCustomStat(${idx})" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
-      `).join('');
+      container.innerHTML = tempGameCustomStats.map((cs, idx) => {
+        const isText = cs.type === 'text';
+        const optionsText = cs.optionsText !== undefined
+          ? cs.optionsText
+          : (Array.isArray(cs.options) ? cs.options.join(', ') : '');
+        return `
+          <div class="gm-custom-stat-row rounded-xl bg-zinc-900/60 border border-zinc-800/90 p-2.5 space-y-2" data-key="${escapeHtml(cs.key || '')}">
+            <div class="flex items-center gap-2">
+              <input type="text" value="${escapeHtml(cs.label || '')}" oninput="updateTempCustomStat(${idx}, 'label', this.value)" placeholder="Ex: Side, Camp, Kills, Personnage..." class="gm-cs-label flex-1 px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+              <select onchange="updateTempCustomStat(${idx}, 'type', this.value)" class="gm-cs-type px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 focus:outline-none focus:border-sky-400">
+                <option value="number" ${!isText ? 'selected' : ''}>Nombre (cumul)</option>
+                <option value="text" ${isText ? 'selected' : ''}>Texte / Choix (comptage)</option>
+              </select>
+              <button type="button" onclick="removeTempCustomStat(${idx})" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            ${isText ? `
+              <div>
+                <input type="text" value="${escapeHtml(optionsText)}" oninput="updateTempCustomStat(${idx}, 'optionsText', this.value)" placeholder="Choix rapides séparés par virgules (ex: Bleu, Rouge  ou  Dire, Radiant  ou  Gentil, Méchant) — optionnel" class="gm-cs-options w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-sky-500/25 text-[11px] text-sky-200 placeholder:text-zinc-500 focus:outline-none focus:border-sky-400" />
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
       lucide.createIcons();
     }
 
@@ -5031,7 +5583,9 @@
       tempGameCustomStats.push({
         key: 'stat_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
         label: '',
-        type: defaultType === 'text' ? 'text' : 'number'
+        type: defaultType === 'text' ? 'text' : 'number',
+        options: [],
+        optionsText: ''
       });
       renderGameCustomStatsBuilder();
     }
@@ -5046,7 +5600,11 @@
       if (!p) return;
       document.getElementById('gm-score-unit').value = p.scoreUnit;
       document.getElementById('gm-win-methods').value = p.winMethods.join(', ');
-      tempGameCustomStats = p.customStats.map(x => ({ ...x }));
+      tempGameCustomStats = p.customStats.map(x => ({
+        ...x,
+        options: Array.isArray(x.options) ? [...x.options] : [],
+        optionsText: Array.isArray(x.options) ? x.options.join(', ') : ''
+      }));
       renderGameCustomStatsBuilder();
       showToast(`Modèle "${p.label}" appliqué !`, 'info');
     }
@@ -5059,7 +5617,11 @@
       const selectedColor = existing ? (existing.color || '#38bdf8') : '#38bdf8';
       const allCats = getAllCategories();
 
-      tempGameCustomStats = cfg.customStats.map(cs => ({ ...cs }));
+      tempGameCustomStats = cfg.customStats.map(cs => ({
+        ...cs,
+        options: Array.isArray(cs.options) ? [...cs.options] : [],
+        optionsText: Array.isArray(cs.options) ? cs.options.join(', ') : ''
+      }));
       window.tempGameCustomStats = tempGameCustomStats;
 
       openModal(`
@@ -5071,7 +5633,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Nom du jeu *</label>
-              <input id="gm-name" type="text" required value="${escapeHtml(existing ? existing.name : '')}" placeholder="Ex: Super Smash Bros, FIFA, Échecs..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+              <input id="gm-name" type="text" required value="${escapeHtml(existing ? existing.name : '')}" placeholder="Ex: League of Legends, Dota 2, Loup-Garou..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Catégorie</label>
@@ -5082,7 +5644,7 @@
           </div>
 
           <div class="space-y-2">
-            <label class="block text-xs font-semibold text-zinc-400 uppercase">Image / Jaquette du jeu (génère aussi le glow discret d'arrière-plan)</label>
+            <label class="block text-xs font-semibold text-zinc-400 uppercase">Image / Jaquette du jeu</label>
             <div class="flex flex-col sm:flex-row gap-2">
               <input id="gm-image-url" type="text" value="${escapeHtml(existing ? (existing.imageUrl || '') : '')}" placeholder="Lien URL (https://...) ou importer une image" class="flex-1 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
               <label class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-sky-300 cursor-pointer flex items-center justify-center gap-1.5 shrink-0 transition">
@@ -5141,15 +5703,15 @@
             <div class="space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <label class="block text-[11px] font-semibold text-zinc-300 uppercase">Colonnes personnalisées du tableau complet</label>
-                  <p class="text-[11px] text-zinc-500">Saisies dans chaque match, puis ajoutées comme colonnes dans le Tableau statistique.</p>
+                  <label class="block text-[11px] font-semibold text-zinc-300 uppercase">Colonnes personnalisées (cumulées dans les stats & tableaux)</label>
+                  <p class="text-[11px] text-zinc-500">Les colonnes <strong>Texte / Choix</strong> additionnent chaque valeur choisie (ex: Bleu ×3, Rouge ×2) et génèrent un graphique.</p>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button type="button" onclick="addTempCustomStat('number')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition">
                     + Nombre
                   </button>
                   <button type="button" onclick="addTempCustomStat('text')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 text-xs font-bold transition">
-                    + Texte
+                    + Texte / Choix
                   </button>
                 </div>
               </div>
@@ -5176,17 +5738,21 @@
           .map(s => s.trim())
           .filter(Boolean);
 
-        // Lecture directe des lignes du formulaire pour garantir 100% la sauvegarde des colonnes Nombre & Texte
         const domRows = Array.from(document.querySelectorAll('#game-custom-stats-list .gm-custom-stat-row'));
         const cleanCustomStats = domRows
           .map((row, i) => {
             const label = (row.querySelector('.gm-cs-label')?.value || '').trim();
             const typeVal = row.querySelector('.gm-cs-type')?.value === 'text' ? 'text' : 'number';
             const existingKey = (row.getAttribute('data-key') || '').trim();
+            const rawOpts = row.querySelector('.gm-cs-options')?.value || '';
+            const options = typeVal === 'text'
+              ? Array.from(new Set(rawOpts.split(',').map(s => s.trim()).filter(Boolean)))
+              : [];
             return {
               key: existingKey || ('col_' + i + '_' + Date.now().toString(36)),
               label,
-              type: typeVal
+              type: typeVal,
+              options
             };
           })
           .filter(cs => cs.label.length > 0);
@@ -5921,10 +6487,56 @@
         showToast('Règles et barème du tournoi mis à jour !');
       });
     }
+    // Couleurs automatiques intelligentes pour les choix (Bleu/Rouge, Dire/Radiant, Gentil/Méchant, etc.)
+    function getTextChoiceTheme(value, fallbackIdx = 0) {
+      const v = String(value || '').trim().toLowerCase();
+      if (/(bleu|blue|ct|défense|defense|allié|allie|glace|ice)/.test(v)) {
+        return { badge: 'bg-sky-500/20 text-sky-300 border-sky-400/45', active: 'bg-sky-500/30 text-white border-sky-400', bar: 'bg-sky-400', text: 'text-sky-300' };
+      }
+      if (/(rouge|red|terrorist|attaque|méchant|mechant|imposteur|impostor|loup|dire|feu|fire)/.test(v)) {
+        return { badge: 'bg-rose-500/20 text-rose-300 border-rose-400/45', active: 'bg-rose-500/30 text-white border-rose-400', bar: 'bg-rose-500', text: 'text-rose-300' };
+      }
+      if (/(vert|green|radiant|gentil|village|innocent|crewmate|héros|hero)/.test(v)) {
+        return { badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45', active: 'bg-emerald-500/30 text-white border-emerald-400', bar: 'bg-emerald-400', text: 'text-emerald-300' };
+      }
+      if (/(jaune|yellow|or|gold|lumière|lumiere|blanc|white)/.test(v)) {
+        return { badge: 'bg-yellow-500/20 text-yellow-200 border-yellow-400/45', active: 'bg-yellow-500/30 text-white border-yellow-400', bar: 'bg-yellow-400', text: 'text-yellow-300' };
+      }
+      if (/(orange|neutre|solo|ambre|amber)/.test(v)) {
+        return { badge: 'bg-orange-500/20 text-orange-300 border-orange-400/45', active: 'bg-orange-500/30 text-white border-orange-400', bar: 'bg-orange-400', text: 'text-orange-300' };
+      }
+      if (/(noir|black|ombre|dark)/.test(v)) {
+        return { badge: 'bg-zinc-700/40 text-zinc-200 border-zinc-500/50', active: 'bg-zinc-700 text-white border-zinc-300', bar: 'bg-zinc-400', text: 'text-zinc-300' };
+      }
+      const palette = [
+        { badge: 'bg-sky-500/18 text-sky-300 border-sky-400/40', active: 'bg-sky-500/30 text-white border-sky-400', bar: 'bg-sky-400', text: 'text-sky-300' },
+        { badge: 'bg-emerald-500/18 text-emerald-300 border-emerald-400/40', active: 'bg-emerald-500/30 text-white border-emerald-400', bar: 'bg-emerald-400', text: 'text-emerald-300' },
+        { badge: 'bg-amber-500/18 text-amber-300 border-amber-400/40', active: 'bg-amber-500/30 text-white border-amber-400', bar: 'bg-amber-400', text: 'text-amber-300' },
+        { badge: 'bg-orange-500/18 text-orange-300 border-orange-400/40', active: 'bg-orange-500/30 text-white border-orange-400', bar: 'bg-orange-400', text: 'text-orange-300' },
+        { badge: 'bg-rose-500/18 text-rose-300 border-rose-400/40', active: 'bg-rose-500/30 text-white border-rose-400', bar: 'bg-rose-500', text: 'text-rose-300' },
+        { badge: 'bg-cyan-500/18 text-cyan-300 border-cyan-400/40', active: 'bg-cyan-500/30 text-white border-cyan-400', bar: 'bg-cyan-400', text: 'text-cyan-300' }
+      ];
+      return palette[Math.abs(fallbackIdx) % palette.length];
+    }
 
-    // -------------------------------------------------------------------------
-    // 8F. MATCH SCORE & STATS MODAL (SQUARE - / + BUTTONS ON EVERY NUMBER FIELD)
-    // -------------------------------------------------------------------------
+    function selectMatchCustomOption(inputId, btnEl, groupClass) {
+      const inp = document.getElementById(inputId);
+      if (!inp || !btnEl) return;
+      const val = btnEl.getAttribute('data-val') || '';
+      const isAlready = inp.value.trim().toLowerCase() === val.trim().toLowerCase();
+      inp.value = isAlready ? '' : val;
+
+      document.querySelectorAll('.' + groupClass).forEach(b => {
+        const bVal = b.getAttribute('data-val') || '';
+        const selected = !isAlready && bVal.trim().toLowerCase() === val.trim().toLowerCase();
+        const th = getTextChoiceTheme(bVal, Number(b.getAttribute('data-idx') || 0));
+        b.className = `${groupClass} px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+          selected ? th.active + ' ring-1 ring-white/40' : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600'
+        }`;
+      });
+    }
+    window.selectMatchCustomOption = selectMatchCustomOption;
+
     function openScoreModal(tournamentId, matchId) {
       const t = getTournament(tournamentId);
       if (!t) return;
@@ -5939,8 +6551,47 @@
       const stats1 = details.stats1 || {};
       const stats2 = details.stats2 || {};
       const allowDraw = t.format === 'round_robin' || t.format === 'swiss' || (t.format === 'groups_playoffs' && m.stage === 'group');
-
       const currentWinner = m.winnerId || '';
+
+      // Récupère les valeurs texte déjà utilisées dans ce tournoi pour faciliter l'autocomplétion
+      const usedValuesByKey = {};
+      cfg.customStats.filter(cs => cs.type === 'text').forEach(cs => {
+        const set = new Set(Array.isArray(cs.options) ? cs.options : []);
+        (t.matches || []).forEach(mm => {
+          const s1v = mm.details?.stats1?.[cs.key];
+          const s2v = mm.details?.stats2?.[cs.key];
+          if (s1v && String(s1v).trim()) set.add(String(s1v).trim());
+          if (s2v && String(s2v).trim()) set.add(String(s2v).trim());
+        });
+        usedValuesByKey[cs.key] = Array.from(set);
+      });
+
+      const renderTextStatField = (playerNum, cs, idx, currentVal) => {
+        const inputId = `sc-c${playerNum}-${idx}`;
+        const groupClass = `sc-opt-p${playerNum}-${idx}`;
+        const listId = `sc-dl-${idx}`;
+        const options = Array.isArray(cs.options) ? cs.options : [];
+        const curStr = currentVal !== undefined && currentVal !== null ? String(currentVal) : '';
+
+        return `
+          <div class="space-y-1.5">
+            ${options.length > 0 ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${options.map((opt, oIdx) => {
+                  const isSelected = curStr.trim().toLowerCase() === opt.trim().toLowerCase();
+                  const th = getTextChoiceTheme(opt, oIdx);
+                  return `
+                    <button type="button" data-val="${escapeHtml(opt)}" data-idx="${oIdx}" onclick="selectMatchCustomOption('${inputId}', this, '${groupClass}')" class="${groupClass} px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                      isSelected ? th.active + ' ring-1 ring-white/40' : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600'
+                    }">${escapeHtml(opt)}</button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+            <input id="${inputId}" list="${listId}" data-p="${playerNum}" data-key="${escapeHtml(cs.key)}" type="text" value="${escapeHtml(curStr)}" placeholder="${options.length > 0 ? 'Ou saisir autre valeur...' : 'Saisir (ex: Bleu, Dire, Pick...)'}" class="sc-custom-inp w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+          </div>
+        `;
+      };
 
       openModal(`
         <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
@@ -5951,6 +6602,13 @@
           <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <form id="score-modal-form" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+          <!-- Datalists d'autocomplétion pour les champs texte -->
+          ${cfg.customStats.map((cs, idx) => cs.type === 'text' ? `
+            <datalist id="sc-dl-${idx}">
+              ${(usedValuesByKey[cs.key] || []).map(v => `<option value="${escapeHtml(v)}"></option>`).join('')}
+            </datalist>
+          ` : '').join('')}
+
           <!-- Scores principaux avec boutons carrés - et + -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-4 text-center space-y-3">
@@ -6003,7 +6661,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Manière de gagner</label>
-              <select id="sc-method" class="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+              <select id="sc-method" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
                 <option value="">-- Optionnel --</option>
                 ${cfg.winMethods.map(wm => `<option value="${escapeHtml(wm)}" ${details.winMethod === wm ? 'selected' : ''}>${escapeHtml(wm)}</option>`).join('')}
               </select>
@@ -6014,11 +6672,11 @@
             </div>
           </div>
 
-          <!-- Colonnes de statistiques personnalisées du jeu (boutons carrés - / + pour les chiffres) -->
+          <!-- Colonnes de statistiques personnalisées du jeu -->
           ${cfg.customStats.length > 0 ? `
             <div class="rounded-2xl bg-zinc-950/85 border border-emerald-500/25 p-4 space-y-3">
               <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Statistiques du match (colonnes du tableau complet)
+                <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Statistiques & Choix du match (cumulés dans le tournoi)
               </h4>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="space-y-3">
@@ -6037,7 +6695,7 @@
                             accentText: 'text-emerald-300',
                             borderClass: 'border-zinc-800'
                           })
-                        : `<input data-p="1" data-key="${escapeHtml(cs.key)}" type="text" value="${escapeHtml(stats1[cs.key] !== undefined ? stats1[cs.key] : '')}" placeholder="Saisir..." class="sc-custom-inp w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />`
+                        : renderTextStatField(1, cs, idx, stats1[cs.key])
                       }
                     </div>
                   `).join('')}
@@ -6058,7 +6716,7 @@
                             accentText: 'text-emerald-300',
                             borderClass: 'border-zinc-800'
                           })
-                        : `<input data-p="2" data-key="${escapeHtml(cs.key)}" type="text" value="${escapeHtml(stats2[cs.key] !== undefined ? stats2[cs.key] : '')}" placeholder="Saisir..." class="sc-custom-inp w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />`
+                        : renderTextStatField(2, cs, idx, stats2[cs.key])
                       }
                     </div>
                   `).join('')}
@@ -6156,6 +6814,7 @@
         showToast('Score et statistiques enregistrés !');
       });
     }
+    
 
     function autoUpdateWinnerChoice(allowDraw) {
       const s1 = Number(document.getElementById('sc-s1')?.value || 0);
