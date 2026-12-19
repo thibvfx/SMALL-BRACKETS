@@ -131,20 +131,55 @@
     .animate-fade {
       animation: fadeIn 0.2s ease-out forwards;
     }
+    /* Mode Lecture Seule (Viewer) : masque automatiquement les actions d'édition */
+    body.sb-readonly [data-edit-only],
+    body.sb-readonly [onclick*="openPlayerModal"],
+    body.sb-readonly [onclick*="openGameModal"],
+    body.sb-readonly [onclick*="openTournamentWizard"],
+    body.sb-readonly [onclick*="openTournamentEditModal"],
+    body.sb-readonly [onclick*="openCategoryManagerModal"],
+    body.sb-readonly [onclick*="confirmDelete"],
+    body.sb-readonly [onclick*="quickAddSuggestedGame"],
+    body.sb-readonly [onclick*="advanceSwissRound"],
+    body.sb-readonly [onclick*="startGroupsPlayoffs"],
+    body.sb-readonly [onclick*="forceCompleteTournament"],
+    body.sb-readonly [onclick*="reopenTournament"],
+    body.sb-readonly [onclick*="wipeAllData"],
+    body.sb-readonly [onclick*="importAllData"] {
+      display: none !important;
+    }
+    body.sb-readonly [onchange*="setTournamentMvp"] {
+      pointer-events: none;
+      opacity: 0.6;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row selection:bg-sky-400/25 selection:text-sky-200">
 
-  <!-- Écran de connexion privé SMALL BRACKETS -->
+ <!-- Écran de connexion privé SMALL BRACKETS -->
   <div id="sb-auth-overlay" style="position:fixed;inset:0;z-index:99999;background:#09090b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#f4f4f5;padding:16px;">
-    <form id="sb-auth-form" style="background:#141417;border:1px solid #27272a;padding:32px;border-radius:16px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
-      <h2 style="margin:0 0 6px;font-size:22px;color:#38bdf8;letter-spacing:1px;">SMALL BRACKETS</h2>
-      <p style="margin:0 0 20px;font-size:13px;color:#a1a1aa;">Accès privé — connectez-vous pour accéder aux tournois.</p>
-      <input id="sb-email" type="email" placeholder="Adresse e-mail" required style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:12px;border-radius:8px;border:1px solid #27272a;background:#09090b;color:#fff;" />
-      <input id="sb-password" type="password" placeholder="Mot de passe" required style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:16px;border-radius:8px;border:1px solid #27272a;background:#09090b;color:#fff;" />
-      <button type="submit" style="width:100%;padding:12px;border:none;border-radius:8px;background:#38bdf8;color:#09090b;font-weight:700;cursor:pointer;">Se connecter</button>
+    <form id="sb-auth-form" style="background:#141417;border:1px solid #27272a;padding:32px;border-radius:16px;width:100%;max-width:370px;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+        <h2 style="margin:0;font-size:22px;color:#38bdf8;letter-spacing:1px;font-weight:800;">SMALL BRACKETS</h2>
+      </div>
+      <p style="margin:0 0 20px;font-size:13px;color:#a1a1aa;">Accès privé sur invitation — connectez-vous avec votre compte.</p>
+      <input id="sb-email" type="email" placeholder="Adresse e-mail" required style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:12px;border-radius:10px;border:1px solid #27272a;background:#09090b;color:#fff;" />
+      <input id="sb-password" type="password" placeholder="Mot de passe" required style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:16px;border-radius:10px;border:1px solid #27272a;background:#09090b;color:#fff;" />
+      <button id="sb-login-btn" type="submit" style="width:100%;padding:12px;border:none;border-radius:10px;background:#38bdf8;color:#09090b;font-weight:700;cursor:pointer;">Se connecter</button>
+      <button type="button" onclick="sendLoginResetEmail()" style="width:100%;margin-top:10px;padding:8px;border:none;background:transparent;color:#71717a;font-size:12px;cursor:pointer;text-decoration:underline;">Mot de passe oublié ?</button>
       <p id="sb-auth-error" style="margin:12px 0 0;font-size:13px;color:#f87171;display:none;"></p>
+      <p id="sb-auth-info" style="margin:12px 0 0;font-size:13px;color:#34d399;display:none;"></p>
     </form>
+  </div>
+
+  <!-- Écran Accès Suspendu -->
+  <div id="sb-blocked-overlay" style="position:fixed;inset:0;z-index:99998;background:#09090b;display:none;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#f4f4f5;padding:16px;">
+    <div style="background:#141417;border:1px solid #3f3f46;padding:32px;border-radius:16px;width:100%;max-width:380px;text-align:center;">
+      <div style="font-size:36px;margin-bottom:10px;">🔒</div>
+      <h2 style="margin:0 0 8px;font-size:20px;color:#f87171;font-weight:700;">Accès suspendu</h2>
+      <p style="margin:0 0 20px;font-size:13px;color:#a1a1aa;">Votre compte n'est pas autorisé à accéder à cet espace privé. Contactez l'administrateur.</p>
+      <button onclick="logoutFirebase()" style="width:100%;padding:11px;border:1px solid #3f3f46;border-radius:10px;background:#18181b;color:#f4f4f5;font-weight:600;cursor:pointer;">Se déconnecter</button>
+    </div>
   </div>
 
   <!-- MOBILE HEADER -->
@@ -156,8 +191,11 @@
       <span class="font-display font-bold text-lg tracking-tight text-white">SMALL <span class="text-sky-400">BRACKETS</span></span>
     </div>
     <div class="flex items-center gap-2">
-      <button onclick="openTournamentWizard()" class="p-2 rounded-lg bg-sky-400 hover:bg-sky-300 text-zinc-950 font-bold transition" title="Nouveau Tournoi">
+      <button data-edit-only onclick="openTournamentWizard()" class="p-2 rounded-lg bg-sky-400 hover:bg-sky-300 text-zinc-950 font-bold transition" title="Nouveau Tournoi">
         <i data-lucide="plus" class="w-5 h-5"></i>
+      </button>
+      <button onclick="openAccountModal()" class="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sky-300 hover:text-white transition" title="Mon Compte">
+        <i data-lucide="user-circle" class="w-5 h-5"></i>
       </button>
       <button onclick="toggleMobileMenu()" class="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white transition">
         <i data-lucide="menu" class="w-5 h-5"></i>
@@ -181,7 +219,7 @@
         </div>
       </div>
 
-      <button onclick="openTournamentWizard()" class="w-full mb-6 py-2.5 px-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-sky-500/15 transition active:scale-[0.98]">
+      <button data-edit-only onclick="openTournamentWizard()" class="w-full mb-6 py-2.5 px-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-sky-500/15 transition active:scale-[0.98]">
         <i data-lucide="plus-circle" class="w-4 h-4"></i>
         Nouveau Tournoi
       </button>
@@ -210,12 +248,24 @@
     </div>
 
     <div class="p-4 border-t border-zinc-800/90 space-y-2">
-      <div id="sync-status" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800/80 text-xs text-zinc-400">
+      <!-- Carte Compte Utilisateur -->
+      <button onclick="openAccountModal()" class="w-full flex items-center gap-2.5 p-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-zinc-800 hover:border-sky-400/45 text-left transition group">
+        <div id="sb-account-avatar" class="w-9 h-9 rounded-lg bg-sky-400/15 border border-sky-400/35 flex items-center justify-center font-display font-bold text-sm text-sky-300 shrink-0">?</div>
+        <div class="min-w-0 flex-1">
+          <div id="sb-account-name" class="text-xs font-bold text-white truncate group-hover:text-sky-300 transition">Mon compte</div>
+          <div id="sb-account-role-wrap" class="mt-0.5">
+            <span id="sb-account-role-badge" class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">Connexion...</span>
+          </div>
+        </div>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500 group-hover:text-sky-300 shrink-0"></i>
+      </button>
+
+      <div id="sync-status" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800/70 text-[11px] text-zinc-400">
         <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="sync-dot"></span>
         <span id="sync-text">Connexion...</span>
       </div>
-      <button onclick="openSettingsModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-900 transition">
-        <i data-lucide="settings" class="w-4 h-4"></i>
+      <button data-edit-only onclick="openSettingsModal()" class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-900 transition">
+        <i data-lucide="settings" class="w-3.5 h-3.5"></i>
         Paramètres & Données
       </button>
       <button onclick="logoutFirebase()" class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition">
@@ -248,8 +298,8 @@
   <!-- UNIFIED FIREBASE & APPLICATION SCRIPT -->
   <script type="module">
     import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
     // 1. GLOBAL STATE, CATEGORIES, NATIONALITIES, PRESETS & PRO BOT POOL
@@ -568,14 +618,103 @@
     }
 
     // =========================================================================
-    // 2. UNIFIED FIREBASE AUTH + FIRESTORE SYNC
+    // 2. UNIFIED FIREBASE AUTH + ROLES + ACCOUNT UI + FIRESTORE SYNC
     // =========================================================================
+    state.currentAccount = null;
+    state.accounts = [];
+
+    let accountUnsub = null;
+    let adminAccountsUnsub = null;
+    let dataSubscribed = false;
+
+    const ROLE_META = {
+      admin:   { label: 'Admin',    badge: 'bg-sky-500/20 text-sky-300 border-sky-400/40',       desc: 'Accès complet + gestion des comptes et des rôles.' },
+      editor:  { label: 'Éditeur',  badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40', desc: 'Peut créer et modifier tournois, matchs, joueurs et jeux.' },
+      viewer:  { label: 'Lecteur',  badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-400/35', desc: 'Consultation uniquement (stats, arbres, classements).' },
+      blocked: { label: 'Suspendu', badge: 'bg-rose-500/20 text-rose-300 border-rose-400/40',    desc: 'Accès coupé à l\'application.' }
+    };
+
+    function getCurrentRole() {
+      if (!useFirestore) return 'admin';
+      return (state.currentAccount && state.currentAccount.role) || 'viewer';
+    }
+
+    function canEdit() {
+      const r = getCurrentRole();
+      return r === 'admin' || r === 'editor';
+    }
+
+    function isAdmin() {
+      return getCurrentRole() === 'admin';
+    }
+
+    function applyRoleUI() {
+      document.body.classList.toggle('sb-readonly', !canEdit());
+      updateSidebarAccountCard();
+    }
+
+    function updateSidebarAccountCard() {
+      const nameEl = document.getElementById('sb-account-name');
+      const avatarEl = document.getElementById('sb-account-avatar');
+      const badgeEl = document.getElementById('sb-account-role-badge');
+      if (!nameEl || !avatarEl || !badgeEl) return;
+
+      const acc = state.currentAccount;
+      if (!acc) {
+        nameEl.textContent = 'Non connecté';
+        avatarEl.textContent = '?';
+        badgeEl.className = 'inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400';
+        badgeEl.textContent = 'Déconnecté';
+        return;
+      }
+
+      const display = acc.displayName || (acc.email ? acc.email.split('@')[0] : 'Membre');
+      const meta = ROLE_META[acc.role] || ROLE_META.viewer;
+      const linkedPlayer = acc.linkedPlayerId ? getPlayer(acc.linkedPlayerId) : null;
+
+      nameEl.textContent = display;
+      if (linkedPlayer && linkedPlayer.avatarUrl) {
+        avatarEl.innerHTML = `<img src="${escapeHtml(linkedPlayer.avatarUrl)}" class="w-full h-full object-cover rounded-lg" />`;
+      } else if (linkedPlayer && linkedPlayer.avatarEmoji) {
+        avatarEl.textContent = linkedPlayer.avatarEmoji;
+      } else {
+        avatarEl.textContent = display.slice(0, 2).toUpperCase();
+      }
+      badgeEl.className = `inline-block text-[10px] font-bold px-1.5 py-0.5 rounded border ${meta.badge}`;
+      badgeEl.textContent = meta.label;
+    }
+
+    async function sendLoginResetEmail() {
+      const errBox = document.getElementById('sb-auth-error');
+      const infoBox = document.getElementById('sb-auth-info');
+      errBox.style.display = 'none';
+      infoBox.style.display = 'none';
+
+      const email = (document.getElementById('sb-email')?.value || '').trim();
+      if (!email) {
+        errBox.textContent = 'Entrez d\'abord votre adresse e-mail ci-dessus.';
+        errBox.style.display = 'block';
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        infoBox.textContent = `Lien de réinitialisation envoyé à ${email}.`;
+        infoBox.style.display = 'block';
+      } catch (err) {
+        console.error('Reset email error:', err);
+        errBox.textContent = 'Impossible d\'envoyer le lien (vérifiez l\'e-mail).';
+        errBox.style.display = 'block';
+      }
+    }
+
     async function initFirebase() {
       const dot = document.getElementById('sync-dot');
       const txt = document.getElementById('sync-text');
       const overlay = document.getElementById('sb-auth-overlay');
+      const blockedOverlay = document.getElementById('sb-blocked-overlay');
       const form = document.getElementById('sb-auth-form');
       const errBox = document.getElementById('sb-auth-error');
+      const infoBox = document.getElementById('sb-auth-info');
 
       try {
         if (typeof __firebase_config !== 'undefined' && __firebase_config) {
@@ -587,29 +726,42 @@
           form.addEventListener('submit', async (e) => {
             e.preventDefault();
             errBox.style.display = 'none';
+            infoBox.style.display = 'none';
+            const btn = document.getElementById('sb-login-btn');
             const email = document.getElementById('sb-email').value.trim();
             const password = document.getElementById('sb-password').value;
             try {
+              if (btn) { btn.disabled = true; btn.textContent = 'Connexion...'; }
               await signInWithEmailAndPassword(auth, email, password);
             } catch (err) {
               console.error('Login error:', err);
-              errBox.textContent = 'Identifiants incorrects ou accès refusé.';
+              errBox.textContent = 'Identifiants incorrects ou compte inexistant.';
               errBox.style.display = 'block';
+            } finally {
+              if (btn) { btn.disabled = false; btn.textContent = 'Se connecter'; }
             }
           });
 
-          onAuthStateChanged(auth, (user) => {
+          onAuthStateChanged(auth, async (user) => {
             currentUser = user;
             if (user && !user.isAnonymous) {
-              overlay.style.display = 'none';
               useFirestore = true;
-              dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-              txt.textContent = 'Synchronisé (Cloud)';
-              subscribeCollections();
+              dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+              txt.textContent = 'Vérification des droits...';
+              await ensureAndWatchAccount(user);
             } else {
-              overlay.style.display = 'flex';
               useFirestore = false;
-              clearSubscriptions();
+              clearAllSubscriptions();
+              state.currentAccount = null;
+              state.accounts = [];
+              state.players = [];
+              state.games = [];
+              state.tournaments = [];
+              state.customCategories = [];
+              updateSidebarBadges();
+              applyRoleUI();
+              if (blockedOverlay) blockedOverlay.style.display = 'none';
+              overlay.style.display = 'flex';
               dot.className = 'w-2 h-2 rounded-full bg-amber-400';
               txt.textContent = 'En attente de connexion';
             }
@@ -617,6 +769,8 @@
         } else {
           overlay.style.display = 'none';
           useFirestore = false;
+          state.currentAccount = { uid: 'local', email: 'local', displayName: 'Local', role: 'admin' };
+          applyRoleUI();
           dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
           txt.textContent = 'Mode Local';
           render();
@@ -630,21 +784,142 @@
       }
     }
 
-    function clearSubscriptions() {
+    async function ensureAndWatchAccount(user) {
+      if (accountUnsub) { try { accountUnsub(); } catch {} accountUnsub = null; }
+      const userRef = doc(db, 'users', user.uid);
+      const overlay = document.getElementById('sb-auth-overlay');
+      const blockedOverlay = document.getElementById('sb-blocked-overlay');
+      const dot = document.getElementById('sync-dot');
+      const txt = document.getElementById('sync-text');
+
+      try {
+        const snap = await getDoc(userRef);
+        if (!snap.exists()) {
+          // Première connexion : création du profil avec rôle "viewer" (sécurisé par les Règles Firestore)
+          const initialDoc = {
+            uid: user.uid,
+            email: user.email || '',
+            displayName: (user.email || 'Membre').split('@')[0],
+            role: 'viewer',
+            linkedPlayerId: null,
+            createdAt: Date.now(),
+            lastLoginAt: Date.now()
+          };
+          await setDoc(userRef, initialDoc);
+        } else {
+          await updateDoc(userRef, { lastLoginAt: Date.now(), email: user.email || snap.data().email || '' });
+        }
+      } catch (err) {
+        console.error('Account bootstrap error:', err);
+      }
+
+      let previousRole = null;
+      accountUnsub = onSnapshot(
+        userRef,
+        (snap) => {
+          const acc = snap.exists()
+            ? { uid: user.uid, ...snap.data() }
+            : { uid: user.uid, email: user.email || '', displayName: (user.email || 'Membre').split('@')[0], role: 'viewer' };
+
+          state.currentAccount = acc;
+          const role = acc.role || 'viewer';
+
+          if (role === 'blocked' || !['viewer', 'editor', 'admin'].includes(role)) {
+            clearDataSubscriptions();
+            clearAdminAccountsSubscription();
+            state.players = [];
+            state.games = [];
+            state.tournaments = [];
+            updateSidebarBadges();
+            overlay.style.display = 'none';
+            if (blockedOverlay) blockedOverlay.style.display = 'flex';
+            dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+            txt.textContent = 'Accès suspendu';
+            applyRoleUI();
+            previousRole = role;
+            return;
+          }
+
+          if (blockedOverlay) blockedOverlay.style.display = 'none';
+          overlay.style.display = 'none';
+          applyRoleUI();
+
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          txt.textContent = `Cloud • ${(ROLE_META[role] || ROLE_META.viewer).label}`;
+
+          if (!dataSubscribed) {
+            subscribeCollections();
+          }
+
+          if (role === 'admin' && !adminAccountsUnsub) {
+            subscribeAdminAccounts();
+          } else if (role !== 'admin' && adminAccountsUnsub) {
+            clearAdminAccountsSubscription();
+            state.accounts = [];
+          }
+
+          if (previousRole && previousRole !== role) {
+            showToast(`Votre rôle a été mis à jour : ${(ROLE_META[role] || ROLE_META.viewer).label}`, 'info');
+            render();
+          }
+          previousRole = role;
+        },
+        (error) => {
+          console.error('Account watch error:', error);
+          showToast('Erreur de vérification du compte (vérifiez les règles Firestore).', 'error');
+        }
+      );
+    }
+
+    function clearDataSubscriptions() {
       unsubscribes.forEach(fn => { try { fn(); } catch {} });
       unsubscribes = [];
+      dataSubscribed = false;
+    }
+
+    function clearAdminAccountsSubscription() {
+      if (adminAccountsUnsub) { try { adminAccountsUnsub(); } catch {} adminAccountsUnsub = null; }
+    }
+
+    function clearAllSubscriptions() {
+      clearDataSubscriptions();
+      clearAdminAccountsSubscription();
+      if (accountUnsub) { try { accountUnsub(); } catch {} accountUnsub = null; }
     }
 
     async function logoutFirebase() {
       if (auth) {
+        closeModal();
         await signOut(auth);
         showToast('Déconnecté.', 'info');
       }
     }
 
+    function subscribeAdminAccounts() {
+      clearAdminAccountsSubscription();
+      if (!currentUser || !db || !isAdmin()) return;
+      adminAccountsUnsub = onSnapshot(
+        collection(db, 'users'),
+        (snapshot) => {
+          state.accounts = snapshot.docs
+            .map(d => ({ uid: d.id, ...d.data() }))
+            .sort((a, b) => {
+              const order = { admin: 0, editor: 1, viewer: 2, blocked: 3 };
+              return (order[a.role] ?? 9) - (order[b.role] ?? 9) || (a.displayName || '').localeCompare(b.displayName || '');
+            });
+          if (document.getElementById('sb-admin-accounts-list')) {
+            renderAdminAccountsList();
+          }
+        },
+        (error) => console.warn('Admin users sync error:', error)
+      );
+    }
+
     function subscribeCollections() {
-      clearSubscriptions();
+      clearDataSubscriptions();
       if (!currentUser || !db) return;
+      dataSubscribed = true;
+
       const cols = [
         { name: 'players', key: 'players' },
         { name: 'games', key: 'games' },
@@ -657,6 +932,7 @@
           (snapshot) => {
             state[key] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
             updateSidebarBadges();
+            updateSidebarAccountCard();
             render();
           },
           (error) => {
@@ -682,6 +958,7 @@
     }
 
     async function saveCustomCategory(catName) {
+      if (!canEdit()) { showToast('Mode lecture seule : modification non autorisée.', 'error'); return null; }
       const clean = (catName || '').trim().toUpperCase();
       if (!clean) return null;
       if (!CORE_CATEGORIES.includes(clean) && !state.customCategories.includes(clean)) {
@@ -699,6 +976,7 @@
     }
 
     async function removeCustomCategory(catName) {
+      if (!canEdit()) { showToast('Mode lecture seule : suppression non autorisée.', 'error'); return; }
       state.customCategories = state.customCategories.filter(c => c !== catName);
       if (useFirestore && currentUser && db) {
         try {
@@ -712,6 +990,7 @@
     }
 
     async function saveDoc(colName, item) {
+      if (!canEdit()) { showToast('Mode lecture seule : vous ne pouvez pas modifier les données.', 'error'); return null; }
       if (!item.id) item.id = generateId(colName.slice(0, 3));
       const idx = state[colName].findIndex(x => x.id === item.id);
       if (idx >= 0) state[colName][idx] = item;
@@ -724,13 +1003,14 @@
           await setDoc(ref, JSON.parse(JSON.stringify(item)));
         } catch (err) {
           console.error('Save error:', err);
-          showToast('Erreur lors de la sauvegarde cloud', 'error');
+          showToast('Accès refusé ou erreur cloud.', 'error');
         }
       }
       return item;
     }
 
     async function removeDoc(colName, id) {
+      if (!canEdit()) { showToast('Mode lecture seule : suppression non autorisée.', 'error'); return; }
       state[colName] = state[colName].filter(x => x.id !== id);
       updateSidebarBadges();
       if (useFirestore && currentUser && db) {
@@ -739,8 +1019,311 @@
           await deleteDoc(ref);
         } catch (err) {
           console.error('Delete error:', err);
-          showToast('Erreur lors de la suppression', 'error');
+          showToast('Accès refusé ou erreur de suppression.', 'error');
         }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2B. MODALE MON COMPTE + PANNEAU ADMIN GESTION DES ACCÈS
+    // -------------------------------------------------------------------------
+    function openAccountModal(tab = 'profile') {
+      const acc = state.currentAccount;
+      if (!acc) return;
+      const activeTab = (tab === 'admin' && isAdmin()) ? 'admin' : 'profile';
+      const meta = ROLE_META[acc.role] || ROLE_META.viewer;
+      const linkedPlayer = acc.linkedPlayerId ? getPlayer(acc.linkedPlayerId) : null;
+
+      openModal(`
+        <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="shield-check" class="w-5 h-5 text-sky-400"></i>
+            <h3 class="font-display font-bold text-lg text-white">Mon Compte</h3>
+          </div>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        ${isAdmin() ? `
+          <div class="px-6 pt-3 border-b border-zinc-800 flex gap-2 bg-zinc-950/40">
+            <button type="button" onclick="openAccountModal('profile')" class="px-4 py-2 text-xs font-bold border-b-2 transition ${activeTab === 'profile' ? 'border-sky-400 text-sky-300' : 'border-transparent text-zinc-400 hover:text-white'}">
+              Mon Profil
+            </button>
+            <button type="button" onclick="openAccountModal('admin')" class="px-4 py-2 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${activeTab === 'admin' ? 'border-sky-400 text-sky-300' : 'border-transparent text-zinc-400 hover:text-white'}">
+              Gestion des accès <span class="px-1.5 py-0.5 rounded-full bg-zinc-800 text-[10px] text-amber-300">${state.accounts.length}</span>
+            </button>
+          </div>
+        ` : ''}
+
+        <div class="p-6 max-h-[78vh] overflow-y-auto space-y-5">
+          ${activeTab === 'profile' ? `
+            <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-bold text-white">${escapeHtml(acc.displayName || 'Membre')}</div>
+                <div class="text-xs text-zinc-400">${escapeHtml(acc.email || '')}</div>
+              </div>
+              <div class="text-right">
+                <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold border ${meta.badge}">${meta.label}</span>
+                <div class="text-[11px] text-zinc-500 mt-1">${meta.desc}</div>
+              </div>
+            </div>
+
+            <form id="account-profile-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Nom affiché</label>
+                <input id="acc-display-name" type="text" required value="${escapeHtml(acc.displayName || '')}" placeholder="Votre pseudo..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Fiche Joueur associée (raccourci)</label>
+                <div class="flex gap-2">
+                  <select id="acc-linked-player" class="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+                    <option value="">-- Aucune fiche liée --</option>
+                    ${state.players.map(p => `<option value="${p.id}" ${acc.linkedPlayerId === p.id ? 'selected' : ''}>${escapeHtml(p.nationality || '')} ${escapeHtml(p.name)}</option>`).join('')}
+                  </select>
+                  ${linkedPlayer ? `
+                    <button type="button" onclick="closeModal();navigate('player_detail', '${linkedPlayer.id}')" class="px-3.5 py-2 rounded-xl bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-xs font-bold text-sky-300 shrink-0 transition">
+                      Voir ma fiche →
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-800">
+                <button type="button" onclick="sendAccountPasswordReset()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 transition">
+                  🔑 Changer mon mot de passe (e-mail)
+                </button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold transition">
+                  Enregistrer
+                </button>
+              </div>
+            </form>
+          ` : `
+            <div class="rounded-xl bg-sky-500/10 border border-sky-400/30 p-3.5 text-xs text-sky-200">
+              <strong>Comment inviter quelqu'un :</strong> créez son e-mail & mot de passe dans <strong>Firebase Console → Authentication → Users</strong>. Dès sa première connexion, il apparaît automatiquement ci-dessous en <strong>Lecteur</strong> et vous pouvez changer ses droits ici.
+            </div>
+            <div id="sb-admin-accounts-list" class="space-y-2.5"></div>
+          `}
+        </div>
+      `, 'max-w-2xl');
+
+      if (activeTab === 'profile') {
+        document.getElementById('account-profile-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const newName = document.getElementById('acc-display-name').value.trim();
+          const linkedPlayerId = document.getElementById('acc-linked-player').value || null;
+          if (!newName) return;
+          try {
+            if (useFirestore && currentUser && db) {
+              await updateDoc(doc(db, 'users', currentUser.uid), { displayName: newName, linkedPlayerId });
+            } else {
+              state.currentAccount.displayName = newName;
+              state.currentAccount.linkedPlayerId = linkedPlayerId;
+              updateSidebarAccountCard();
+            }
+            showToast('Profil mis à jour !');
+            closeModal();
+          } catch (err) {
+            console.error('Update profile error:', err);
+            showToast('Impossible de mettre à jour le profil.', 'error');
+          }
+        });
+      } else {
+        renderAdminAccountsList();
+      }
+    }
+
+    function renderAdminAccountsList() {
+      const container = document.getElementById('sb-admin-accounts-list');
+      if (!container) return;
+      if (state.accounts.length === 0) {
+        container.innerHTML = `<div class="text-xs text-zinc-500 text-center py-6">Aucun autre compte enregistré pour le moment.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.accounts.map(u => {
+        const meta = ROLE_META[u.role] || ROLE_META.viewer;
+        const isMe = currentUser && u.uid === currentUser.uid;
+        const lastDate = u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+        return `
+          <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-white truncate">${escapeHtml(u.displayName || 'Membre')}</span>
+                ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-400/20 text-sky-300 font-bold">Vous</span>` : ''}
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold border ${meta.badge}">${meta.label}</span>
+              </div>
+              <div class="text-xs text-zinc-400 truncate">${escapeHtml(u.email || u.uid)}</div>
+              <div class="text-[11px] text-zinc-500 mt-0.5">Dernière connexion : ${lastDate}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <select onchange="adminUpdateUserRole('${u.uid}', this.value)" class="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-semibold text-white focus:outline-none focus:border-sky-400">
+                <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>👁️ Lecteur</option>
+                <option value="editor" ${u.role === 'editor' ? 'selected' : ''}>✏️ Éditeur</option>
+                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 Admin</option>
+                <option value="blocked" ${u.role === 'blocked' ? 'selected' : ''}>🔒 Suspendu</option>
+              </select>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function adminUpdateUserRole(targetUid, newRole) {
+      if (!isAdmin() || !db) return;
+      if (currentUser && targetUid === currentUser.uid && newRole !== 'admin') {
+        const otherAdmins = state.accounts.filter(a => a.uid !== targetUid && a.role === 'admin');
+        if (otherAdmins.length === 0) {
+          showToast('Impossible : vous êtes le seul administrateur.', 'error');
+          renderAdminAccountsList();
+          return;
+        }
+      }
+      try {
+        await updateDoc(doc(db, 'users', targetUid), { role: newRole });
+        showToast(`Rôle mis à jour : ${(ROLE_META[newRole] || ROLE_META.viewer).label}`);
+      } catch (err) {
+        console.error('Role update error:', err);
+        showToast('Erreur lors du changement de rôle.', 'error');
+        renderAdminAccountsList();
+      }
+    }
+
+    async function sendAccountPasswordReset() {
+      if (!auth || !currentUser || !currentUser.email) return;
+      try {
+        await sendPasswordResetEmail(auth, currentUser.email);
+        showToast(`E-mail de changement de mot de passe envoyé à ${currentUser.email} !`);
+      } catch (err) {
+        console.error('Password reset error:', err);
+        showToast('Erreur lors de l\'envoi de l\'e-mail.', 'error');
+      }
+    }
+
+    // Modale lecture seule quand un Lecteur clique sur un match
+    function openReadOnlyMatchModal(tournamentId, matchId) {
+      const t = getTournament(tournamentId);
+      if (!t) return;
+      const m = (t.matches || []).find(x => x.id === matchId);
+      if (!m || !m.p1Id || !m.p2Id || m.p1Id === 'BYE' || m.p2Id === 'BYE') return;
+
+      const game = getGame(t.gameId);
+      const cfg = getGameMatchConfig(game);
+      const e1 = getEntry(t, m.p1Id);
+      const e2 = getEntry(t, m.p2Id);
+      const details = m.details || {};
+      const stats1 = details.stats1 || {};
+      const stats2 = details.stats2 || {};
+
+      openModal(`
+        <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+          <div>
+            <h3 class="font-display font-bold text-lg text-white">Détails du match</h3>
+            <p class="text-xs text-zinc-400">${escapeHtml(t.name)} • Mode lecture seule</p>
+          </div>
+          <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-6 space-y-5">
+          <div class="grid grid-cols-2 gap-4 text-center">
+            <div class="rounded-2xl bg-zinc-950 border ${m.winnerId === m.p1Id ? 'border-emerald-500/50' : 'border-zinc-800'} p-4 space-y-2">
+              <div class="flex items-center justify-center gap-2">
+                ${renderEntryAvatars(e1, 'w-8 h-8 text-sm', t)}
+                <span class="font-display font-bold text-sm text-white truncate">${renderEntryFlags(e1, t)} ${escapeHtml(e1 ? e1.name : 'P1')} ${renderBotBadge(e1)}</span>
+              </div>
+              <div class="font-display font-extrabold text-3xl ${m.winnerId === m.p1Id ? 'text-emerald-400' : 'text-zinc-300'}">${m.status === 'completed' ? m.score1 : '—'}</div>
+            </div>
+            <div class="rounded-2xl bg-zinc-950 border ${m.winnerId === m.p2Id ? 'border-emerald-500/50' : 'border-zinc-800'} p-4 space-y-2">
+              <div class="flex items-center justify-center gap-2">
+                ${renderEntryAvatars(e2, 'w-8 h-8 text-sm', t)}
+                <span class="font-display font-bold text-sm text-white truncate">${renderEntryFlags(e2, t)} ${escapeHtml(e2 ? e2.name : 'P2')} ${renderBotBadge(e2)}</span>
+              </div>
+              <div class="font-display font-extrabold text-3xl ${m.winnerId === m.p2Id ? 'text-emerald-400' : 'text-zinc-300'}">${m.status === 'completed' ? m.score2 : '—'}</div>
+            </div>
+          </div>
+
+          ${(details.winMethod || details.notes) ? `
+            <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-3.5 space-y-1 text-xs">
+              ${details.winMethod ? `<div><span class="text-zinc-500">Finition :</span> <strong class="text-amber-300">${escapeHtml(details.winMethod)}</strong></div>` : ''}
+              ${details.notes ? `<div><span class="text-zinc-500">Notes :</span> <span class="text-zinc-200">${escapeHtml(details.notes)}</span></div>` : ''}
+            </div>
+          ` : ''}
+
+          ${cfg.customStats.length > 0 && (Object.keys(stats1).length > 0 || Object.keys(stats2).length > 0) ? `
+            <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-4 space-y-2">
+              <div class="text-[11px] font-bold uppercase text-emerald-400">Statistiques du match</div>
+              ${cfg.customStats.map(cs => `
+                <div class="flex items-center justify-between text-xs py-1 border-b border-zinc-900 last:border-0">
+                  <span class="font-semibold text-white">${escapeHtml(stats1[cs.key] ?? '—')}</span>
+                  <span class="text-zinc-400">${escapeHtml(cs.label)}</span>
+                  <span class="font-semibold text-white">${escapeHtml(stats2[cs.key] ?? '—')}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <div class="flex items-center justify-between pt-2 border-t border-zinc-800">
+            <span class="text-[11px] text-yellow-300/90">👁️ Lecture seule — contactez un Admin pour éditer</span>
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-bold transition">Fermer</button>
+          </div>
+        </div>
+      `, 'max-w-lg');
+    }
+
+    // Verrouillage automatique côté client de toutes les actions d'édition pour les Lecteurs
+    function installPermissionGuards() {
+      const editOnlyFns = [
+        'openPlayerModal',
+        'openGameModal',
+        'openCategoryManagerModal',
+        'openTournamentWizard',
+        'openTournamentEditModal',
+        'openSettingsModal',
+        'confirmDelete',
+        'setTournamentMvp',
+        'advanceSwissRound',
+        'startGroupsPlayoffs',
+        'forceCompleteTournament',
+        'reopenTournament',
+        'resetMatchScore',
+        'quickAddSuggestedGame',
+        'removeCustomCategory'
+      ];
+
+      editOnlyFns.forEach(fnName => {
+        const orig = window[fnName];
+        if (typeof orig === 'function') {
+          window[fnName] = function (...args) {
+            if (!canEdit()) {
+              showToast('Mode lecture seule : édition réservée aux Éditeurs et Admins.', 'info');
+              return;
+            }
+            return orig.apply(this, args);
+          };
+        }
+      });
+
+      const adminOnlyFns = ['wipeAllData', 'importAllData'];
+      adminOnlyFns.forEach(fnName => {
+        const orig = window[fnName];
+        if (typeof orig === 'function') {
+          window[fnName] = function (...args) {
+            if (!isAdmin()) {
+              showToast('Action réservée aux Administrateurs.', 'error');
+              return;
+            }
+            return orig.apply(this, args);
+          };
+        }
+      });
+
+      const origScoreModal = window.openScoreModal;
+      if (typeof origScoreModal === 'function') {
+        window.openScoreModal = function (tournamentId, matchId) {
+          if (!canEdit()) {
+            openReadOnlyMatchModal(tournamentId, matchId);
+            return;
+          }
+          return origScoreModal.apply(this, arguments);
+        };
       }
     }
 
@@ -5836,9 +6419,14 @@
       openSettingsModal,
       exportAllData,
       importAllData,
-      wipeAllData
+      openAccountModal,
+      adminUpdateUserRole,
+      sendAccountPasswordReset,
+      sendLoginResetEmail,
+      wipeAllData     
     });
-
+    
+    installPermissionGuards();
     initFirebase();
   </script>
 </body>
