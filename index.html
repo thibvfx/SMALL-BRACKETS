@@ -3618,7 +3618,8 @@
                                   </div>
                                 </div>
                                 <div class="h-2.5 w-full rounded-full bg-zinc-950 border border-zinc-800/80 overflow-hidden">
-                                  <div class="h-full rounded-full ${th.bar} transition-all duration-500" style="width:${wr}%"></div>                                </div>
+                                  <div class="h-full rounded-full ${th.bar} transition-all duration-500" style="width:${wr}%"></div>                                
+                                </div>
                               </div>
                             `;
                           }).join('')}
@@ -4127,7 +4128,7 @@
             </button>
           </div>
 
-          ${tab === 'bracket${tab === 'bracket' ? renderTournamentBracketWithOverview(t) : renderTournamentFullStats(t)}' ? renderTournamentBracketSection(t) : renderTournamentFullStats(t)}
+          ${tab === 'bracket' ? renderTournamentBracketWithOverview(t) : renderTournamentFullStats(t)}' ? renderTournamentBracketSection(t) : renderTournamentFullStats(t)}
         </div>
       `;
     }
