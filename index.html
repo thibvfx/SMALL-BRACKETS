@@ -4992,13 +4992,20 @@
         btnEl.classList.add('bg-sky-400/20', 'border-sky-400');
       }
     }
-
     // -------------------------------------------------------------------------
     // 8B. GAME CREATE / EDIT MODAL (WITH TABLE COLUMNS BUILDER)
     // -------------------------------------------------------------------------
     let tempGameCustomStats = [];
 
+    function updateTempCustomStat(idx, field, value) {
+      if (!tempGameCustomStats[idx]) return;
+      tempGameCustomStats[idx][field] = value;
+      window.tempGameCustomStats = tempGameCustomStats;
+    }
+    window.updateTempCustomStat = updateTempCustomStat;
+
     function renderGameCustomStatsBuilder() {
+      window.tempGameCustomStats = tempGameCustomStats;
       const container = document.getElementById('game-custom-stats-list');
       if (!container) return;
       if (tempGameCustomStats.length === 0) {
@@ -5006,10 +5013,10 @@
         return;
       }
       container.innerHTML = tempGameCustomStats.map((cs, idx) => `
-        <div class="flex items-center gap-2">
-          <input type="text" value="${escapeHtml(cs.label)}" oninput="tempGameCustomStats[${idx}].label=this.value" placeholder="Ex: Kills, Aces, Personnage..." class="flex-1 px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
-          <select onchange="tempGameCustomStats[${idx}].type=this.value" class="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 focus:outline-none focus:border-sky-400">
-            <option value="number" ${cs.type === 'number' ? 'selected' : ''}>Nombre (cumul)</option>
+        <div class="gm-custom-stat-row flex items-center gap-2" data-key="${escapeHtml(cs.key || '')}">
+          <input type="text" value="${escapeHtml(cs.label || '')}" oninput="updateTempCustomStat(${idx}, 'label', this.value)" placeholder="Ex: Kills, Aces, Personnage..." class="gm-cs-label flex-1 px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+          <select onchange="updateTempCustomStat(${idx}, 'type', this.value)" class="gm-cs-type px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 focus:outline-none focus:border-sky-400">
+            <option value="number" ${cs.type !== 'text' ? 'selected' : ''}>Nombre (cumul)</option>
             <option value="text" ${cs.type === 'text' ? 'selected' : ''}>Texte (favori)</option>
           </select>
           <button type="button" onclick="removeTempCustomStat(${idx})" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition">
@@ -5020,8 +5027,12 @@
       lucide.createIcons();
     }
 
-    function addTempCustomStat() {
-      tempGameCustomStats.push({ key: 'stat_' + Date.now().toString(36) + '_' + tempGameCustomStats.length, label: '', type: 'number' });
+    function addTempCustomStat(defaultType = 'number') {
+      tempGameCustomStats.push({
+        key: 'stat_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        label: '',
+        type: defaultType === 'text' ? 'text' : 'number'
+      });
       renderGameCustomStatsBuilder();
     }
 
@@ -5049,6 +5060,7 @@
       const allCats = getAllCategories();
 
       tempGameCustomStats = cfg.customStats.map(cs => ({ ...cs }));
+      window.tempGameCustomStats = tempGameCustomStats;
 
       openModal(`
         <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
@@ -5127,14 +5139,19 @@
             </div>
 
             <div class="space-y-2">
-              <div class="flex items-center justify-between">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <label class="block text-[11px] font-semibold text-zinc-300 uppercase">Colonnes personnalisées du tableau complet</label>
-                  <p class="text-[11px] text-zinc-500">Saisies dans chaque match avec boutons − / +, puis ajoutées comme colonnes dans le Tableau statistique.</p>
+                  <p class="text-[11px] text-zinc-500">Saisies dans chaque match, puis ajoutées comme colonnes dans le Tableau statistique.</p>
                 </div>
-                <button type="button" onclick="addTempCustomStat()" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold shrink-0 transition">
-                  + Colonne
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="addTempCustomStat('number')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition">
+                    + Nombre
+                  </button>
+                  <button type="button" onclick="addTempCustomStat('text')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 text-xs font-bold transition">
+                    + Texte
+                  </button>
+                </div>
               </div>
               <div id="game-custom-stats-list" class="space-y-2"></div>
             </div>
@@ -5159,13 +5176,20 @@
           .map(s => s.trim())
           .filter(Boolean);
 
-        const cleanCustomStats = tempGameCustomStats
-          .filter(cs => cs.label && cs.label.trim())
-          .map((cs, i) => ({
-            key: cs.key || ('col_' + i + '_' + Date.now().toString(36)),
-            label: cs.label.trim(),
-            type: cs.type === 'text' ? 'text' : 'number'
-          }));
+        // Lecture directe des lignes du formulaire pour garantir 100% la sauvegarde des colonnes Nombre & Texte
+        const domRows = Array.from(document.querySelectorAll('#game-custom-stats-list .gm-custom-stat-row'));
+        const cleanCustomStats = domRows
+          .map((row, i) => {
+            const label = (row.querySelector('.gm-cs-label')?.value || '').trim();
+            const typeVal = row.querySelector('.gm-cs-type')?.value === 'text' ? 'text' : 'number';
+            const existingKey = (row.getAttribute('data-key') || '').trim();
+            return {
+              key: existingKey || ('col_' + i + '_' + Date.now().toString(36)),
+              label,
+              type: typeVal
+            };
+          })
+          .filter(cs => cs.label.length > 0);
 
         const item = {
           id: existing ? existing.id : generateId('gam'),
@@ -5187,6 +5211,7 @@
         showToast(existing ? 'Jeu et colonnes mis à jour !' : `Jeu "${name}" ajouté !`);
       });
     }
+    
 
     // -------------------------------------------------------------------------
     // 8C. CATEGORY MANAGER MODAL
