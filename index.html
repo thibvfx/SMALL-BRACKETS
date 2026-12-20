@@ -131,26 +131,27 @@
     .animate-fade {
       animation: fadeIn 0.2s ease-out forwards;
     }
-    /* Mode Lecture Seule (Viewer) : masque automatiquement les actions d'édition */
-    body.sb-readonly [data-edit-only],
-    body.sb-readonly [onclick*="openPlayerModal"],
-    body.sb-readonly [onclick*="openGameModal"],
-    body.sb-readonly [onclick*="openTournamentWizard"],
-    body.sb-readonly [onclick*="openTournamentEditModal"],
-    body.sb-readonly [onclick*="openCategoryManagerModal"],
-    body.sb-readonly [onclick*="confirmDelete"],
-    body.sb-readonly [onclick*="quickAddSuggestedGame"],
-    body.sb-readonly [onclick*="advanceSwissRound"],
-    body.sb-readonly [onclick*="startGroupsPlayoffs"],
-    body.sb-readonly [onclick*="forceCompleteTournament"],
-    body.sb-readonly [onclick*="reopenTournament"],
-    body.sb-readonly [onclick*="wipeAllData"],
-    body.sb-readonly [onclick*="importAllData"] {
+    /* Masque les actions Admin pour les Lecteurs et Éditeurs (sauf son propre profil joueur) */
+    body.sb-not-admin [data-edit-only],
+    body.sb-not-admin [onclick*="openPlayerModal"]:not(.sb-allow-self-edit),
+    body.sb-not-admin [onclick*="openGameModal"],
+    body.sb-not-admin [onclick*="openTournamentWizard"],
+    body.sb-not-admin [onclick*="openTournamentEditModal"],
+    body.sb-not-admin [onclick*="openCategoryManagerModal"],
+    body.sb-not-admin [onclick*="openSettingsModal"],
+    body.sb-not-admin [onclick*="confirmDelete"],
+    body.sb-not-admin [onclick*="removeCustomCategory"],
+    body.sb-not-admin [onclick*="advanceSwissRound"],
+    body.sb-not-admin [onclick*="startGroupsPlayoffs"],
+    body.sb-not-admin [onclick*="forceCompleteTournament"],
+    body.sb-not-admin [onclick*="reopenTournament"],
+    body.sb-not-admin [onclick*="wipeAllData"],
+    body.sb-not-admin [onclick*="importAllData"] {
       display: none !important;
     }
-    body.sb-readonly [onchange*="setTournamentMvp"] {
+    body.sb-not-admin [onchange*="setTournamentMvp"] {
       pointer-events: none;
-      opacity: 0.6;
+      opacity: 0.55;
     }
   </style>
 </head>
@@ -618,7 +619,7 @@
     }
 
     // =========================================================================
-    // 2. UNIFIED FIREBASE AUTH + ROLES + ACCOUNT UI + FIRESTORE SYNC
+    // 2. UNIFIED FIREBASE AUTH + ROLES STRICTS + ACCOUNT UI + DOUBLE CONFIRMATION
     // =========================================================================
     state.currentAccount = null;
     state.accounts = [];
@@ -626,11 +627,13 @@
     let accountUnsub = null;
     let adminAccountsUnsub = null;
     let dataSubscribed = false;
+    let selfEditObserver = null;
+    let pendingStrictDeleteAction = null;
 
     const ROLE_META = {
-      admin:   { label: 'Admin',    badge: 'bg-sky-500/20 text-sky-300 border-sky-400/40',       desc: 'Accès complet + gestion des comptes et des rôles.' },
-      editor:  { label: 'Éditeur',  badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40', desc: 'Peut créer et modifier tournois, matchs, joueurs et jeux.' },
-      viewer:  { label: 'Lecteur',  badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-400/35', desc: 'Consultation uniquement (stats, arbres, classements).' },
+      admin:   { label: 'Admin',    badge: 'bg-sky-500/20 text-sky-300 border-sky-400/40',       desc: 'Accès complet : tournois, règles, phases, joueurs, paramètres et gestion des comptes.' },
+      editor:  { label: 'Éditeur',  badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40', desc: 'Peut saisir les scores/stats des matchs en cours et modifier son propre profil joueur.' },
+      viewer:  { label: 'Lecteur',  badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-400/35', desc: 'Consultation du site + modification de son propre profil joueur associé.' },
       blocked: { label: 'Suspendu', badge: 'bg-rose-500/20 text-rose-300 border-rose-400/40',    desc: 'Accès coupé à l\'application.' }
     };
 
@@ -639,18 +642,51 @@
       return (state.currentAccount && state.currentAccount.role) || 'viewer';
     }
 
-    function canEdit() {
-      const r = getCurrentRole();
-      return r === 'admin' || r === 'editor';
-    }
-
     function isAdmin() {
       return getCurrentRole() === 'admin';
     }
 
+    function canEditMatches() {
+      const r = getCurrentRole();
+      return r === 'admin' || r === 'editor';
+    }
+
+    // Compatibilité avec les vues existantes (matchs éditables)
+    function canEdit() {
+      return canEditMatches();
+    }
+
+    function canEditPlayer(playerId) {
+      if (isAdmin()) return true;
+      if (!playerId) return false;
+      const role = getCurrentRole();
+      if (!['viewer', 'editor'].includes(role)) return false;
+      const linkedId = state.currentAccount && state.currentAccount.linkedPlayerId;
+      return Boolean(linkedId && linkedId === playerId);
+    }
+
+    function syncSelfEditButtons() {
+      const linkedId = state.currentAccount && state.currentAccount.linkedPlayerId;
+      document.querySelectorAll('[onclick*="openPlayerModal("]').forEach(el => {
+        if (el.hasAttribute('data-force-self-edit')) return;
+        const attr = el.getAttribute('onclick') || '';
+        const isOwn = !isAdmin() && Boolean(linkedId) && (
+          attr.includes(`openPlayerModal('${linkedId}')`) ||
+          attr.includes(`openPlayerModal("${linkedId}")`)
+        );
+        el.classList.toggle('sb-allow-self-edit', isOwn);
+      });
+    }
+
     function applyRoleUI() {
-      document.body.classList.toggle('sb-readonly', !canEdit());
+      const role = getCurrentRole();
+      document.body.classList.toggle('sb-not-admin', !isAdmin());
+      document.body.classList.toggle('sb-readonly', !canEditMatches());
+      document.body.classList.toggle('sb-role-admin', role === 'admin');
+      document.body.classList.toggle('sb-role-editor', role === 'editor');
+      document.body.classList.toggle('sb-role-viewer', role === 'viewer');
       updateSidebarAccountCard();
+      syncSelfEditButtons();
     }
 
     function updateSidebarAccountCard() {
@@ -769,7 +805,7 @@
         } else {
           overlay.style.display = 'none';
           useFirestore = false;
-          state.currentAccount = { uid: 'local', email: 'local', displayName: 'Local', role: 'admin' };
+          state.currentAccount = { uid: 'local', email: 'local', displayName: 'Local', role: 'admin', linkedPlayerId: null };
           applyRoleUI();
           dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
           txt.textContent = 'Mode Local';
@@ -795,7 +831,6 @@
       try {
         const snap = await getDoc(userRef);
         if (!snap.exists()) {
-          // Première connexion : création du profil avec rôle "viewer" (sécurisé par les Règles Firestore)
           const initialDoc = {
             uid: user.uid,
             email: user.email || '',
@@ -814,12 +849,13 @@
       }
 
       let previousRole = null;
+      let previousLinked = undefined;
       accountUnsub = onSnapshot(
         userRef,
         (snap) => {
           const acc = snap.exists()
             ? { uid: user.uid, ...snap.data() }
-            : { uid: user.uid, email: user.email || '', displayName: (user.email || 'Membre').split('@')[0], role: 'viewer' };
+            : { uid: user.uid, email: user.email || '', displayName: (user.email || 'Membre').split('@')[0], role: 'viewer', linkedPlayerId: null };
 
           state.currentAccount = acc;
           const role = acc.role || 'viewer';
@@ -861,8 +897,11 @@
           if (previousRole && previousRole !== role) {
             showToast(`Votre rôle a été mis à jour : ${(ROLE_META[role] || ROLE_META.viewer).label}`, 'info');
             render();
+          } else if (previousLinked !== undefined && previousLinked !== (acc.linkedPlayerId || null)) {
+            syncSelfEditButtons();
           }
           previousRole = role;
+          previousLinked = acc.linkedPlayerId || null;
         },
         (error) => {
           console.error('Account watch error:', error);
@@ -934,6 +973,10 @@
             updateSidebarBadges();
             updateSidebarAccountCard();
             render();
+            syncSelfEditButtons();
+            if (document.getElementById('sb-admin-accounts-list')) {
+              renderAdminAccountsList();
+            }
           },
           (error) => {
             console.error(`Firestore error on ${name}:`, error);
@@ -958,7 +1001,7 @@
     }
 
     async function saveCustomCategory(catName) {
-      if (!canEdit()) { showToast('Mode lecture seule : modification non autorisée.', 'error'); return null; }
+      if (!isAdmin()) { showToast('Action réservée aux Administrateurs.', 'error'); return null; }
       const clean = (catName || '').trim().toUpperCase();
       if (!clean) return null;
       if (!CORE_CATEGORIES.includes(clean) && !state.customCategories.includes(clean)) {
@@ -976,7 +1019,7 @@
     }
 
     async function removeCustomCategory(catName) {
-      if (!canEdit()) { showToast('Mode lecture seule : suppression non autorisée.', 'error'); return; }
+      if (!isAdmin()) { showToast('Action réservée aux Administrateurs.', 'error'); return; }
       state.customCategories = state.customCategories.filter(c => c !== catName);
       if (useFirestore && currentUser && db) {
         try {
@@ -990,7 +1033,31 @@
     }
 
     async function saveDoc(colName, item) {
-      if (!canEdit()) { showToast('Mode lecture seule : vous ne pouvez pas modifier les données.', 'error'); return null; }
+      const admin = isAdmin();
+
+      if (colName === 'players') {
+        const exists = state.players.some(p => p.id === item.id);
+        if (!admin && !(exists && canEditPlayer(item.id))) {
+          showToast('Vous ne pouvez modifier que votre propre fiche joueur associée.', 'error');
+          return null;
+        }
+      } else if (colName === 'tournaments') {
+        const existingT = state.tournaments.find(t => t.id === item.id);
+        if (!admin) {
+          if (!canEditMatches() || !existingT) {
+            showToast('Seul un Administrateur peut créer ou configurer un tournoi.', 'error');
+            return null;
+          }
+          if (existingT.status === 'completed') {
+            showToast('Ce tournoi est clôturé : seul un Administrateur peut le modifier.', 'error');
+            return null;
+          }
+        }
+      } else if (!admin) {
+        showToast('Action réservée aux Administrateurs.', 'error');
+        return null;
+      }
+
       if (!item.id) item.id = generateId(colName.slice(0, 3));
       const idx = state[colName].findIndex(x => x.id === item.id);
       if (idx >= 0) state[colName][idx] = item;
@@ -1000,17 +1067,24 @@
       if (useFirestore && currentUser && db) {
         try {
           const ref = doc(db, 'artifacts', appId, 'public', 'data', colName, item.id);
-          await setDoc(ref, JSON.parse(JSON.stringify(item)));
+          if (!admin && colName === 'tournaments') {
+            // Un Éditeur envoie UNIQUEMENT le tableau des matchs (sécurisé côté Firestore)
+            await updateDoc(ref, { matches: JSON.parse(JSON.stringify(item.matches || [])) });
+          } else if (!admin && colName === 'players') {
+            await updateDoc(ref, JSON.parse(JSON.stringify(item)));
+          } else {
+            await setDoc(ref, JSON.parse(JSON.stringify(item)));
+          }
         } catch (err) {
           console.error('Save error:', err);
-          showToast('Accès refusé ou erreur cloud.', 'error');
+          showToast('Accès refusé par le serveur ou erreur cloud.', 'error');
         }
       }
       return item;
     }
 
     async function removeDoc(colName, id) {
-      if (!canEdit()) { showToast('Mode lecture seule : suppression non autorisée.', 'error'); return; }
+      if (!isAdmin()) { showToast('Suppression réservée aux Administrateurs.', 'error'); return; }
       state[colName] = state[colName].filter(x => x.id !== id);
       updateSidebarBadges();
       if (useFirestore && currentUser && db) {
@@ -1025,7 +1099,94 @@
     }
 
     // -------------------------------------------------------------------------
-    // 2B. MODALE MON COMPTE + PANNEAU ADMIN GESTION DES ACCÈS
+    // 2A. MODALE DOUBLE CONFIRMATION DE SUPPRESSION (SÉCURITÉ RENFORCÉE)
+    // -------------------------------------------------------------------------
+    function checkStrictDeleteInputs() {
+      const cb = document.getElementById('sb-del-check');
+      const inp = document.getElementById('sb-del-input');
+      const btn = document.getElementById('sb-del-confirm-btn');
+      if (!cb || !inp || !btn) return;
+
+      const typed = (inp.value || '').trim().toLowerCase();
+      const expectedName = (inp.getAttribute('data-expected') || '').trim().toLowerCase();
+      const textOk = typed === 'supprimer' || (expectedName.length > 0 && typed === expectedName);
+      const valid = cb.checked && textOk;
+
+      btn.disabled = !valid;
+      btn.className = valid
+        ? 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-extrabold shadow-lg shadow-rose-500/20 cursor-pointer transition'
+        : 'px-5 py-2.5 rounded-xl bg-zinc-800 text-zinc-500 text-sm font-bold cursor-not-allowed transition';
+    }
+    window.checkStrictDeleteInputs = checkStrictDeleteInputs;
+
+    async function executeStrictDelete() {
+      const action = pendingStrictDeleteAction;
+      if (typeof action !== 'function') return;
+      pendingStrictDeleteAction = null;
+      await action();
+    }
+    window.executeStrictDelete = executeStrictDelete;
+
+    function openStrictDeleteModal({ title, targetLabel, warning, onConfirm }) {
+      if (!isAdmin()) {
+        showToast('Suppression réservée aux Administrateurs.', 'error');
+        return;
+      }
+      pendingStrictDeleteAction = onConfirm;
+      const safeTarget = targetLabel || 'cet élément';
+
+      openModal(`
+        <div class="px-6 py-4 border-b border-rose-500/30 bg-rose-500/10 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400">
+              <i data-lucide="shield-alert" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-base text-rose-300">${escapeHtml(title || 'Confirmation de suppression')}</h3>
+              <p class="text-[11px] text-rose-200/75">Double sécurité — action irréversible</p>
+            </div>
+          </div>
+          <button onclick="pendingStrictDeleteAction=null;closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <div class="rounded-xl bg-zinc-950 border border-rose-500/30 p-4 space-y-1.5">
+            <div class="text-xs text-zinc-400">Élément sélectionné pour suppression définitive :</div>
+            <div class="font-display font-extrabold text-lg text-white break-words">${escapeHtml(safeTarget)}</div>
+            ${warning ? `<p class="text-xs text-rose-300/90 pt-1">${escapeHtml(warning)}</p>` : ''}
+          </div>
+
+          <div class="space-y-3">
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-950 border border-zinc-800 cursor-pointer hover:border-rose-500/40 transition">
+              <input id="sb-del-check" type="checkbox" onchange="checkStrictDeleteInputs()" class="mt-0.5 w-4 h-4 accent-rose-500 rounded cursor-pointer" />
+              <span class="text-xs text-zinc-200 leading-relaxed">
+                <strong>Étape 1 :</strong> Je confirme vouloir supprimer définitivement cet élément et je comprends qu'il ne pourra pas être récupéré.
+              </span>
+            </label>
+
+            <div class="space-y-1.5">
+              <label for="sb-del-input" class="block text-xs text-zinc-300">
+                <strong>Étape 2 :</strong> Tapez <span class="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 font-mono font-bold text-rose-300">SUPPRIMER</span> (ou le nom exact) ci-dessous :
+              </label>
+              <input id="sb-del-input" type="text" autocomplete="off" data-expected="${escapeHtml(safeTarget)}" oninput="checkStrictDeleteInputs()" placeholder="Tapez SUPPRIMER..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white font-mono focus:outline-none focus:border-rose-500" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-zinc-800">
+            <button type="button" onclick="pendingStrictDeleteAction=null;closeModal()" class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-semibold transition">
+              Annuler
+            </button>
+            <button id="sb-del-confirm-btn" type="button" disabled onclick="executeStrictDelete()" class="px-5 py-2.5 rounded-xl bg-zinc-800 text-zinc-500 text-sm font-bold cursor-not-allowed transition">
+              Supprimer définitivement
+            </button>
+          </div>
+        </div>
+      `, 'max-w-lg');
+    }
+    window.openStrictDeleteModal = openStrictDeleteModal;
+
+    // -------------------------------------------------------------------------
+    // 2B. MODALE MON COMPTE + PANNEAU ADMIN (RÔLES & JOUEUR ASSOCIÉ)
     // -------------------------------------------------------------------------
     function openAccountModal(tab = 'profile') {
       const acc = state.currentAccount;
@@ -1063,29 +1224,45 @@
               </div>
               <div class="text-right">
                 <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold border ${meta.badge}">${meta.label}</span>
-                <div class="text-[11px] text-zinc-500 mt-1">${meta.desc}</div>
+                <div class="text-[11px] text-zinc-500 mt-1 max-w-xs">${meta.desc}</div>
               </div>
+            </div>
+
+            <!-- Carte Fiche Joueur associée (attribuée par l'Admin uniquement) -->
+            <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase text-zinc-400">Fiche Joueur associée</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-400">Géré par l'Admin</span>
+              </div>
+              ${linkedPlayer ? `
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    ${renderAvatar(linkedPlayer, 'w-11 h-11 text-lg')}
+                    <div class="min-w-0">
+                      <div class="font-display font-bold text-sm text-white truncate flex items-center gap-1.5">
+                        ${renderFlag(linkedPlayer)} ${escapeHtml(linkedPlayer.name)}
+                      </div>
+                      <div class="text-[11px] text-emerald-400">Vous pouvez modifier votre photo, nom et bio.</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="closeModal();navigate('player_detail', '${linkedPlayer.id}')" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 transition">
+                      Voir ma fiche
+                    </button>
+                    <button type="button" data-force-self-edit class="sb-allow-self-edit px-3.5 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-xs font-bold transition" onclick="closeModal();openPlayerModal('${linkedPlayer.id}')">
+                      ✏️ Modifier mon profil
+                    </button>
+                  </div>
+                </div>
+              ` : `
+                <p class="text-xs text-zinc-500">Aucune fiche joueur associée à votre compte. Demandez à un Administrateur de lier votre profil dans <em>Gestion des accès</em>.</p>
+              `}
             </div>
 
             <form id="account-profile-form" class="space-y-4">
               <div>
-                <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Nom affiché</label>
+                <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Nom de compte affiché</label>
                 <input id="acc-display-name" type="text" required value="${escapeHtml(acc.displayName || '')}" placeholder="Votre pseudo..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Fiche Joueur associée (raccourci)</label>
-                <div class="flex gap-2">
-                  <select id="acc-linked-player" class="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
-                    <option value="">-- Aucune fiche liée --</option>
-                    ${state.players.map(p => `<option value="${p.id}" ${acc.linkedPlayerId === p.id ? 'selected' : ''}>${escapeHtml(p.nationality || '')} ${escapeHtml(p.name)}</option>`).join('')}
-                  </select>
-                  ${linkedPlayer ? `
-                    <button type="button" onclick="closeModal();navigate('player_detail', '${linkedPlayer.id}')" class="px-3.5 py-2 rounded-xl bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-xs font-bold text-sky-300 shrink-0 transition">
-                      Voir ma fiche →
-                    </button>
-                  ` : ''}
-                </div>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-800">
@@ -1098,29 +1275,28 @@
               </div>
             </form>
           ` : `
-            <div class="rounded-xl bg-sky-500/10 border border-sky-400/30 p-3.5 text-xs text-sky-200">
-              <strong>Comment inviter quelqu'un :</strong> créez son e-mail & mot de passe dans <strong>Firebase Console → Authentication → Users</strong>. Dès sa première connexion, il apparaît automatiquement ci-dessous en <strong>Lecteur</strong> et vous pouvez changer ses droits ici.
+            <div class="rounded-xl bg-sky-500/10 border border-sky-400/30 p-3.5 text-xs text-sky-200 space-y-1">
+              <div><strong>Gestion centralisée :</strong> choisissez ici le <strong>rôle</strong> et la <strong>fiche joueur associée</strong> de chaque membre.</div>
+              <div class="text-sky-200/80">• <strong>Lecteur</strong> : consultation + édition de son profil joueur associé uniquement. • <strong>Éditeur</strong> : + saisie des matchs/stats en cours uniquement.</div>
             </div>
-            <div id="sb-admin-accounts-list" class="space-y-2.5"></div>
+            <div id="sb-admin-accounts-list" class="space-y-3"></div>
           `}
         </div>
-      `, 'max-w-2xl');
+      `, 'max-w-3xl');
 
       if (activeTab === 'profile') {
         document.getElementById('account-profile-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
           const newName = document.getElementById('acc-display-name').value.trim();
-          const linkedPlayerId = document.getElementById('acc-linked-player').value || null;
           if (!newName) return;
           try {
             if (useFirestore && currentUser && db) {
-              await updateDoc(doc(db, 'users', currentUser.uid), { displayName: newName, linkedPlayerId });
+              await updateDoc(doc(db, 'users', currentUser.uid), { displayName: newName });
             } else {
               state.currentAccount.displayName = newName;
-              state.currentAccount.linkedPlayerId = linkedPlayerId;
               updateSidebarAccountCard();
             }
-            showToast('Profil mis à jour !');
+            showToast('Nom de compte mis à jour !');
             closeModal();
           } catch (err) {
             console.error('Update profile error:', err);
@@ -1136,32 +1312,48 @@
       const container = document.getElementById('sb-admin-accounts-list');
       if (!container) return;
       if (state.accounts.length === 0) {
-        container.innerHTML = `<div class="text-xs text-zinc-500 text-center py-6">Aucun autre compte enregistré pour le moment.</div>`;
+        container.innerHTML = `<div class="text-xs text-zinc-500 text-center py-6">Aucun compte enregistré pour le moment.</div>`;
         return;
       }
+
+      const sortedPlayers = [...state.players].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 
       container.innerHTML = state.accounts.map(u => {
         const meta = ROLE_META[u.role] || ROLE_META.viewer;
         const isMe = currentUser && u.uid === currentUser.uid;
         const lastDate = u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
         return `
-          <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-bold text-white truncate">${escapeHtml(u.displayName || 'Membre')}</span>
-                ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-400/20 text-sky-300 font-bold">Vous</span>` : ''}
-                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold border ${meta.badge}">${meta.label}</span>
+          <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-bold text-white truncate">${escapeHtml(u.displayName || 'Membre')}</span>
+                  ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-400/20 text-sky-300 font-bold">Vous</span>` : ''}
+                  <span class="text-[10px] px-2 py-0.5 rounded-full font-bold border ${meta.badge}">${meta.label}</span>
+                </div>
+                <div class="text-xs text-zinc-400 truncate">${escapeHtml(u.email || u.uid)}</div>
+                <div class="text-[11px] text-zinc-500 mt-0.5">Dernière connexion : ${lastDate}</div>
               </div>
-              <div class="text-xs text-zinc-400 truncate">${escapeHtml(u.email || u.uid)}</div>
-              <div class="text-[11px] text-zinc-500 mt-0.5">Dernière connexion : ${lastDate}</div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <select onchange="adminUpdateUserRole('${u.uid}', this.value)" class="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-semibold text-white focus:outline-none focus:border-sky-400">
-                <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>👁️ Lecteur</option>
-                <option value="editor" ${u.role === 'editor' ? 'selected' : ''}>✏️ Éditeur</option>
-                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 Admin</option>
-                <option value="blocked" ${u.role === 'blocked' ? 'selected' : ''}>🔒 Suspendu</option>
-              </select>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-zinc-900">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-zinc-500 mb-1">Rôle d'accès</label>
+                <select onchange="adminUpdateUserRole('${u.uid}', this.value)" class="w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-semibold text-white focus:outline-none focus:border-sky-400">
+                  <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>👁️ Lecteur (profil perso seul)</option>
+                  <option value="editor" ${u.role === 'editor' ? 'selected' : ''}>✏️ Éditeur (matchs & stats)</option>
+                  <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 Admin (accès complet)</option>
+                  <option value="blocked" ${u.role === 'blocked' ? 'selected' : ''}>🔒 Suspendu</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-zinc-500 mb-1">Fiche Joueur associée</label>
+                <select onchange="adminUpdateUserLinkedPlayer('${u.uid}', this.value)" class="w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-semibold text-sky-200 focus:outline-none focus:border-sky-400">
+                  <option value="">-- Aucune fiche liée --</option>
+                  ${sortedPlayers.map(p => `<option value="${p.id}" ${u.linkedPlayerId === p.id ? 'selected' : ''}>${escapeHtml(p.nationality || '')} ${escapeHtml(p.name)}</option>`).join('')}
+                </select>
+              </div>
             </div>
           </div>
         `;
@@ -1188,6 +1380,21 @@
       }
     }
 
+    async function adminUpdateUserLinkedPlayer(targetUid, playerId) {
+      if (!isAdmin() || !db) return;
+      const cleanId = playerId || null;
+      try {
+        await updateDoc(doc(db, 'users', targetUid), { linkedPlayerId: cleanId });
+        const p = cleanId ? getPlayer(cleanId) : null;
+        showToast(p ? `Compte associé à la fiche "${p.name}" !` : 'Association de fiche joueur retirée.');
+      } catch (err) {
+        console.error('Linked player update error:', err);
+        showToast('Erreur lors de l\'association du joueur.', 'error');
+        renderAdminAccountsList();
+      }
+    }
+    window.adminUpdateUserLinkedPlayer = adminUpdateUserLinkedPlayer;
+
     async function sendAccountPasswordReset() {
       if (!auth || !currentUser || !currentUser.email) return;
       try {
@@ -1199,7 +1406,7 @@
       }
     }
 
-    // Modale lecture seule quand un Lecteur clique sur un match
+    // Modale lecture seule quand un Lecteur clique sur un match (ou Éditeur sur un tournoi clôturé)
     function openReadOnlyMatchModal(tournamentId, matchId) {
       const t = getTournament(tournamentId);
       if (!t) return;
@@ -1218,7 +1425,7 @@
         <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
           <div>
             <h3 class="font-display font-bold text-lg text-white">Détails du match</h3>
-            <p class="text-xs text-zinc-400">${escapeHtml(t.name)} • Mode lecture seule</p>
+            <p class="text-xs text-zinc-400">${escapeHtml(t.name)} • ${t.status === 'completed' ? 'Tournoi clôturé' : 'Mode lecture seule'}</p>
           </div>
           <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
@@ -1261,47 +1468,30 @@
           ` : ''}
 
           <div class="flex items-center justify-between pt-2 border-t border-zinc-800">
-            <span class="text-[11px] text-yellow-300/90">👁️ Lecture seule — contactez un Admin pour éditer</span>
+            <span class="text-[11px] text-yellow-300/90">👁️ Consultation uniquement</span>
             <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-bold transition">Fermer</button>
           </div>
         </div>
       `, 'max-w-lg');
     }
 
-    // Verrouillage automatique côté client de toutes les actions d'édition pour les Lecteurs
+    // Verrouillage automatique des actions selon le rôle + double confirmation de suppression
     function installPermissionGuards() {
-      const editOnlyFns = [
-        'openPlayerModal',
+      // 1. Actions STRICTEMENT réservées à l'Admin (interdites aux Éditeurs et Lecteurs)
+      const adminOnlyFns = [
         'openGameModal',
         'openCategoryManagerModal',
         'openTournamentWizard',
         'openTournamentEditModal',
         'openSettingsModal',
-        'confirmDelete',
         'setTournamentMvp',
         'advanceSwissRound',
         'startGroupsPlayoffs',
         'forceCompleteTournament',
         'reopenTournament',
-        'resetMatchScore',
-        'quickAddSuggestedGame',
-        'removeCustomCategory'
+        'importAllData'
       ];
 
-      editOnlyFns.forEach(fnName => {
-        const orig = window[fnName];
-        if (typeof orig === 'function') {
-          window[fnName] = function (...args) {
-            if (!canEdit()) {
-              showToast('Mode lecture seule : édition réservée aux Éditeurs et Admins.', 'info');
-              return;
-            }
-            return orig.apply(this, args);
-          };
-        }
-      });
-
-      const adminOnlyFns = ['wipeAllData', 'importAllData'];
       adminOnlyFns.forEach(fnName => {
         const orig = window[fnName];
         if (typeof orig === 'function') {
@@ -1315,16 +1505,145 @@
         }
       });
 
+      // 2. Joueurs : Admin = tous les joueurs ; Lecteur & Éditeur = uniquement leur propre fiche associée
+      const origPlayerModal = window.openPlayerModal;
+      if (typeof origPlayerModal === 'function') {
+        window.openPlayerModal = function (playerId = null, ...rest) {
+          if (!playerId) {
+            if (!isAdmin()) {
+              showToast('Seul un Administrateur peut créer un nouveau joueur.', 'error');
+              return;
+            }
+          } else if (!canEditPlayer(playerId)) {
+            showToast('Vous ne pouvez modifier que votre propre profil joueur associé.', 'error');
+            return;
+          }
+          return origPlayerModal.apply(this, [playerId, ...rest]);
+        };
+      }
+
+      // 3. Matchs & stats : Admin = toujours ; Éditeur = tournois en cours uniquement ; Lecteur = lecture seule
       const origScoreModal = window.openScoreModal;
       if (typeof origScoreModal === 'function') {
         window.openScoreModal = function (tournamentId, matchId) {
-          if (!canEdit()) {
+          if (!canEditMatches()) {
             openReadOnlyMatchModal(tournamentId, matchId);
+            return;
+          }
+          const t = getTournament(tournamentId);
+          if (!isAdmin() && t && t.status === 'completed') {
+            openReadOnlyMatchModal(tournamentId, matchId);
+            showToast('Tournoi clôturé : seul un Administrateur peut modifier un match terminé.', 'info');
             return;
           }
           return origScoreModal.apply(this, arguments);
         };
       }
+
+      const origResetMatch = window.resetMatchScore;
+      if (typeof origResetMatch === 'function') {
+        window.resetMatchScore = function (tournamentId, matchId) {
+          if (!canEditMatches()) {
+            showToast('Action non autorisée en mode lecteur.', 'error');
+            return;
+          }
+          const t = getTournament(tournamentId);
+          if (!isAdmin() && t && t.status === 'completed') {
+            showToast('Tournoi clôturé : réinitialisation réservée aux Administrateurs.', 'error');
+            return;
+          }
+          return origResetMatch.apply(this, arguments);
+        };
+      }
+
+      // 4. Double confirmation sécurisée pour TOUTES les suppressions (joueurs, jeux, tournois, catégories, reset total)
+      const origConfirmDelete = window.confirmDelete;
+      window.confirmDelete = function (colName, id, name) {
+        if (!isAdmin()) {
+          showToast('Suppression réservée aux Administrateurs.', 'error');
+          return;
+        }
+        const typeLabels = {
+          players: { title: 'Supprimer un joueur', warn: 'Son profil permanent sera définitivement effacé de la base.', route: 'players' },
+          games: { title: 'Supprimer un jeu', warn: 'Le jeu et sa configuration de colonnes seront définitivement effacés.', route: 'games' },
+          tournaments: { title: 'Supprimer un tournoi', warn: 'Tous les matchs, scores et classements de ce tournoi seront perdus.', route: 'tournaments' }
+        };
+
+        const meta = typeLabels[colName];
+        let resolvedName = name;
+        if (!resolvedName && meta && Array.isArray(state[colName])) {
+          const found = state[colName].find(x => x.id === id);
+          if (found) resolvedName = found.name;
+        }
+
+        openStrictDeleteModal({
+          title: meta ? meta.title : 'Supprimer cet élément',
+          targetLabel: resolvedName || id || 'Élément',
+          warning: meta ? meta.warn : 'Cette action supprimera définitivement les données sélectionnées.',
+          onConfirm: async () => {
+            if (meta) {
+              await removeDoc(colName, id);
+              closeModal();
+              if (state.routeId === id) {
+                navigate(meta.route);
+              } else {
+                render();
+              }
+              showToast(`"${resolvedName || 'Élément'}" supprimé définitivement.`);
+            } else if (typeof origConfirmDelete === 'function') {
+              closeModal();
+              origConfirmDelete.apply(this, [colName, id, name]);
+            }
+          }
+        });
+      };
+
+      const origRemoveCat = window.removeCustomCategory;
+      if (typeof origRemoveCat === 'function') {
+        window.removeCustomCategory = function (catName) {
+          if (!isAdmin()) {
+            showToast('Suppression réservée aux Administrateurs.', 'error');
+            return;
+          }
+          openStrictDeleteModal({
+            title: 'Supprimer une catégorie',
+            targetLabel: catName,
+            warning: 'La catégorie personnalisée sera retirée de votre liste.',
+            onConfirm: async () => {
+              await origRemoveCat.call(this, catName);
+              closeModal();
+              showToast(`Catégorie "${catName}" supprimée.`);
+            }
+          });
+        };
+      }
+
+      const origWipe = window.wipeAllData;
+      if (typeof origWipe === 'function') {
+        window.wipeAllData = function (...args) {
+          if (!isAdmin()) {
+            showToast('Action réservée aux Administrateurs.', 'error');
+            return;
+          }
+          openStrictDeleteModal({
+            title: 'EFFACER TOUTES LES DONNÉES',
+            targetLabel: 'TOUTE LA BASE SMALL BRACKETS',
+            warning: 'Attention : tous les joueurs, jeux et tournois seront définitivement supprimés !',
+            onConfirm: async () => {
+              closeModal();
+              await origWipe.apply(this, args);
+            }
+          });
+        };
+      }
+
+      // 5. Observateur DOM pour déverrouiller automatiquement le bouton "Modifier" sur son propre profil joueur
+      const appContent = document.getElementById('app-content');
+      if (appContent && !selfEditObserver) {
+        selfEditObserver = new MutationObserver(() => syncSelfEditButtons());
+        selfEditObserver.observe(appContent, { childList: true, subtree: true });
+      }
+      syncSelfEditButtons();
     }
 
     // =========================================================================
@@ -2671,48 +2990,6 @@
     // =========================================================================
     // 7A. DASHBOARD VIEW (JOUEURS DU MOMENT + JEUX PROPOSÉS + TOURNOIS)
     // =========================================================================
-    const DASHBOARD_SUGGESTED_GAMES = [
-      { name: 'EA Sports FC', category: 'SPORT', emoji: '⚽', color: '#10b981', preset: 'football' },
-      { name: 'Super Smash Bros', category: 'ESPORT', emoji: '🥊', color: '#f97316', preset: 'fighting' },
-      { name: 'Rocket League', category: 'ESPORT', emoji: '🚗', color: '#38bdf8', preset: 'football' },
-      { name: 'Mario Kart', category: 'ESPORT', emoji: '🏎️', color: '#f59e0b', preset: 'racing' },
-      { name: 'Échecs', category: 'SOCIÉTÉ', emoji: '♟️', color: '#eab308', preset: 'chess' },
-      { name: 'Ping-Pong', category: 'SPORT', emoji: '🏓', color: '#06b6d4', preset: 'racket' },
-      { name: 'Valorant', category: 'ESPORT', emoji: '🎯', color: '#ef4444', preset: 'fps' },
-      { name: 'Fléchettes', category: 'SOCIÉTÉ', emoji: '🎯', color: '#f43f5e', preset: 'default' }
-    ];
-
-    async function quickAddSuggestedGame(idx) {
-      const tpl = DASHBOARD_SUGGESTED_GAMES[idx];
-      if (!tpl) return;
-      const already = state.games.find(g => g.name.toLowerCase() === tpl.name.toLowerCase());
-      if (already) {
-        navigate('game_detail', already.id);
-        return;
-      }
-      const preset = (typeof GAME_STAT_PRESETS !== 'undefined' && GAME_STAT_PRESETS[tpl.preset])
-        ? GAME_STAT_PRESETS[tpl.preset]
-        : { scoreUnit: 'Points', winMethods: ['Score', 'Forfait'], customStats: [] };
-
-      const newGame = {
-        id: generateId('gam'),
-        name: tpl.name,
-        category: tpl.category,
-        imageUrl: '',
-        emoji: tpl.emoji,
-        color: tpl.color,
-        matchConfig: {
-          scoreUnit: preset.scoreUnit || 'Points',
-          winMethods: [...(preset.winMethods || ['Score', 'Forfait'])],
-          customStats: (preset.customStats || []).map(cs => ({ ...cs }))
-        },
-        createdAt: Date.now()
-      };
-      await saveDoc('games', newGame);
-      render();
-      showToast(`Jeu "${tpl.name}" ajouté à votre bibliothèque !`);
-    }
-    window.quickAddSuggestedGame = quickAddSuggestedGame;
 
     function getDashboardHotPlayers() {
       const now = Date.now();
@@ -2783,11 +3060,6 @@
         .sort((a, b) => b.stats.tournamentsCount - a.stats.tournamentsCount || b.stats.completedMatches - a.stats.completedMatches || a.game.name.localeCompare(b.game.name))
         .slice(0, 8);
 
-      const existingGameNames = new Set(state.games.map(g => g.name.toLowerCase()));
-      const availableSuggestions = DASHBOARD_SUGGESTED_GAMES
-        .map((s, idx) => ({ ...s, idx }))
-        .filter(s => !existingGameNames.has(s.name.toLowerCase()))
-        .slice(0, 5);
 
       const displayTournaments = [...ongoing, ...completed].slice(0, 6);
 
@@ -2941,12 +3213,12 @@
             `}
           </section>
 
-          <!-- SECTION 2 : JEUX À L'AFFICHE & PROPOSÉS -->
+          <!-- SECTION 2 : JEUX À L'AFFICHE -->
           <section class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-display font-bold text-lg sm:text-xl text-white flex items-center gap-2">
-                  <i data-lucide="gamepad-2" class="w-5 h-5 text-sky-400"></i> Jeux à l'affiche & proposés
+                  <i data-lucide="gamepad-2" class="w-5 h-5 text-sky-400"></i> Jeux à l'affiche
                 </h3>
                 <p class="text-xs text-zinc-400 mt-0.5">Accédez à vos disciplines ou lancez un tournoi directement depuis un jeu.</p>
               </div>
@@ -2995,28 +3267,10 @@
               </div>
             ` : `
               <div class="surface-card rounded-2xl p-8 text-center space-y-3">
-                <p class="text-sm text-zinc-400">Aucun jeu ajouté pour le moment. Choisissez une proposition rapide ci-dessous ou créez le vôtre !</p>
+                <p class="text-sm text-zinc-400">Aucun jeu ajouté pour le moment.</p>
               </div>
             `}
 
-            <!-- Propositions de jeux rapides à ajouter en 1 clic -->
-            ${availableSuggestions.length > 0 ? `
-              <div class="surface-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-2 text-xs font-semibold text-zinc-300 shrink-0">
-                  <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
-                  <span>Jeux proposés (ajout en 1 clic) :</span>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                  ${availableSuggestions.map(s => `
-                    <button type="button" onclick="quickAddSuggestedGame(${s.idx})" class="px-3 py-1.5 rounded-xl bg-zinc-950 hover:bg-sky-400/15 border border-zinc-800 hover:border-sky-400/50 text-xs font-semibold text-zinc-200 hover:text-sky-200 flex items-center gap-1.5 transition">
-                      <span>${s.emoji}</span>
-                      <span>${escapeHtml(s.name)}</span>
-                      <span class="text-sky-400 font-bold">+</span>
-                    </button>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
           </section>
 
           <!-- SECTION 3 : TOURNOIS EN COURS & RÉCENTS + CLASSEMENT GÉNÉRAL -->
@@ -7043,10 +7297,12 @@
           resolveAllByes(t.matches);
         }
 
-        if (t.status === 'completed') {
-          t.standings = computeFinalStandings(t);
-        } else {
-          checkTournamentAutoComplete(t);
+        if (isAdmin()) {
+          if (t.status === 'completed') {
+            t.standings = computeFinalStandings(t);
+          } else {
+            checkTournamentAutoComplete(t);
+          }
         }
 
         await saveDoc('tournaments', t);
