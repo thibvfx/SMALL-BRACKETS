@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" class="dark">
 <head>
-  <script>
+  <script type="text/javascript" src="https://ff.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=UAooWiZ7Mu06ZOcLXGeoDYkqYocnsautyF1RakK3dyB-RUrX9s2UzGVnlj1wB0aaAcQggh7VQogU6MePK2Fr9xiF-TJ7CtaqAksOfNRffmKx4a1sADX_9ixym6wDmv8Z4h9HGiNwxeqb1nwhPnj6htKb-i42dsN0xJSUm8xekg3TRJWvmJ413-92nlWcr2J18sGtY9JE2mQKfKa6xDErCeFzrIH0_RmJ5SUN_pJ-xpDFOxhTCO70Na8gqeUlKdfKuRJ473kelF6ziikylitRm28RmPj4rLVKjNLB3hxz6YJdpbzzkD7PQPJKq5WQ48M0" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://ff.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24tcXcudXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCa09HSTRaalkzWW1Gak5EZ3haV0UxTURBd05qWXpNVGRtTmpVeE9HSm1NekExWm1VMlpEVmpOR0l4TkRNMlpETVNDeElIRUpXdzN0ZmJDUmdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script>
     window.__app_id = "small-brackets";
     window.__firebase_config = JSON.stringify({
       apiKey: "AIzaSyAMMt7s9_DWTVaWBke5PruiHu-5c7Tocu0",
@@ -341,15 +341,30 @@
     import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
-    // 1. GLOBAL STATE, CATEGORIES, NATIONALITIES, PRESETS & PRO BOT POOL
+    // SMALL BRACKETS — ARCHITECTURE DU SCRIPT (8 SECTIONS)
+    //   1. Configuration, État Global & Thème
+    //   2. Firebase, Authentification, Rôles & Sécurité
+    //   3. Utilitaires, Bots & Composants UI
+    //   4. Moteur de Statistiques
+    //   5. Moteur de Tournois & Classements
+    //   6. Routeur & Vues Principales
+    //   7. Modales & Actions Métier
+    //   8. Exports Window & Initialisation
     // =========================================================================
+
+    // =========================================================================
+    // 1. CONFIGURATION, ÉTAT GLOBAL & THÈME
+    // =========================================================================
+
+    // -------------------------------------------------------------------------
+    // État global, catégories, nationalités, bots & presets
+    // -------------------------------------------------------------------------
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'small-brackets';
     let db = null;
     let auth = null;
     let currentUser = null;
     let useFirestore = false;
     let unsubscribes = [];
-
     const CORE_CATEGORIES = ['ESPORT', 'SPORT', 'JEUX DE SOCIÉTÉ'];
 
     const CATEGORY_META = {
@@ -383,7 +398,6 @@
       { flag: '🌍', label: 'Monde' }
     ];
 
-    // Pool de noms aléatoires de joueurs pro Esport & Sport pour les Bots (jamais enregistrés dans state.players)
     const PRO_BOT_POOL = [
       // Esport
       { name: 'Faker', nationality: '🇰🇷', tag: 'Esport' },
@@ -505,9 +519,9 @@
       groups_playoffs: 'Poules + Playoffs'
     };
 
-    // =========================================================================
-    // 1B. SUBTLE AMBIENT IMAGE GLOW (REDUCED INTENSITY FOR DARK MOODY LOOK)
-    // =========================================================================
+    // -------------------------------------------------------------------------
+    // Glow ambiant dynamique & helpers de configuration
+    // -------------------------------------------------------------------------
     const gameGlowCache = {};
 
     function hexToRgbString(hex) {
@@ -643,12 +657,6 @@
       };
     }
 
-    function getMatchSpread(m) {
-      if (!m || m.status !== 'completed') return 0;
-      return Math.abs(Number(m.score1 || 0) - Number(m.score2 || 0));
-    }
-
-    // Palette Vert -> Jaune -> Orange -> Rouge pour les tableaux et taux
     function getRateColorClasses(pct) {
       if (pct >= 70) return { text: 'text-emerald-400', bar: 'bg-emerald-400', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' };
       if (pct >= 50) return { text: 'text-yellow-300', bar: 'bg-yellow-400', badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/35' };
@@ -657,11 +665,14 @@
     }
 
     // =========================================================================
-    // 2. UNIFIED FIREBASE AUTH + ROLES STRICTS + ACCOUNT UI + DOUBLE CONFIRMATION
+    // 2. FIREBASE, AUTHENTIFICATION, RÔLES & SÉCURITÉ
     // =========================================================================
+
+    // -------------------------------------------------------------------------
+    // Rôles, permissions & synchronisation Firestore
+    // -------------------------------------------------------------------------
     state.currentAccount = null;
     state.accounts = [];
-
     let accountUnsub = null;
     let adminAccountsUnsub = null;
     let dataSubscribed = false;
@@ -689,7 +700,6 @@
       return r === 'admin' || r === 'editor';
     }
 
-    // Compatibilité avec les vues existantes (matchs éditables)
     function canEdit() {
       return canEditMatches();
     }
@@ -1137,7 +1147,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 2A. MODALE DOUBLE CONFIRMATION DE SUPPRESSION (SÉCURITÉ RENFORCÉE)
+    // Double confirmation de suppression
     // -------------------------------------------------------------------------
     function checkStrictDeleteInputs() {
       const cb = document.getElementById('sb-del-check');
@@ -1155,7 +1165,6 @@
         ? 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-extrabold shadow-lg shadow-rose-500/20 cursor-pointer transition'
         : 'px-5 py-2.5 rounded-xl bg-zinc-800 text-zinc-500 text-sm font-bold cursor-not-allowed transition';
     }
-    window.checkStrictDeleteInputs = checkStrictDeleteInputs;
 
     async function executeStrictDelete() {
       const action = pendingStrictDeleteAction;
@@ -1163,7 +1172,6 @@
       pendingStrictDeleteAction = null;
       await action();
     }
-    window.executeStrictDelete = executeStrictDelete;
 
     function openStrictDeleteModal({ title, targetLabel, warning, onConfirm }) {
       if (!isAdmin()) {
@@ -1221,10 +1229,9 @@
         </div>
       `, 'max-w-lg');
     }
-    window.openStrictDeleteModal = openStrictDeleteModal;
 
     // -------------------------------------------------------------------------
-    // 2B. MODALE MON COMPTE + PANNEAU ADMIN (RÔLES & JOUEUR ASSOCIÉ)
+    // Gestion du compte, panneau Admin & verrouillage des permissions
     // -------------------------------------------------------------------------
     function openAccountModal(tab = 'profile') {
       const acc = state.currentAccount;
@@ -1431,7 +1438,6 @@
         renderAdminAccountsList();
       }
     }
-    window.adminUpdateUserLinkedPlayer = adminUpdateUserLinkedPlayer;
 
     async function sendAccountPasswordReset() {
       if (!auth || !currentUser || !currentUser.email) return;
@@ -1444,7 +1450,6 @@
       }
     }
 
-    // Modale lecture seule quand un Lecteur clique sur un match (ou Éditeur sur un tournoi clôturé)
     function openReadOnlyMatchModal(tournamentId, matchId) {
       const t = getTournament(tournamentId);
       if (!t) return;
@@ -1513,7 +1518,6 @@
       `, 'max-w-lg');
     }
 
-    // Verrouillage automatique des actions selon le rôle + double confirmation de suppression
     function installPermissionGuards() {
       // 1. Actions STRICTEMENT réservées à l'Admin (interdites aux Éditeurs et Lecteurs)
       const adminOnlyFns = [
@@ -1685,8 +1689,12 @@
     }
 
     // =========================================================================
-    // 3. UTILITIES, BOT HELPERS & SQUARE +/- NUMBER STEPPERS
+    // 3. UTILITAIRES, BOTS & COMPOSANTS UI
     // =========================================================================
+
+    // -------------------------------------------------------------------------
+    // Helpers généraux, bots, steppers & rendu des composants
+    // -------------------------------------------------------------------------
     function generateId(prefix = 'id') {
       return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
     }
@@ -1701,13 +1709,10 @@
         .replace(/'/g, '&#39;');
     }
 
-    function formatDate(ts) {
-      if (!ts) return '—';
-      return new Date(ts).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
-    }
-
     function getPlayer(id) { return state.players.find(p => p.id === id) || null; }
+
     function getGame(id) { return state.games.find(g => g.id === id) || null; }
+
     function getTournament(id) { return state.tournaments.find(t => t.id === id) || null; }
 
     function isBotId(id) {
@@ -1757,7 +1762,6 @@
       };
     }
 
-    // Composant réutilisable de champ numérique avec boutons carrés - et +
     function renderNumberStepper({
       id,
       value = 0,
@@ -1845,11 +1849,6 @@
       const ids = new Set();
       getTournamentEntries(t).forEach(e => (e.playerIds || []).forEach(pid => ids.add(pid)));
       return Array.from(ids).map(pid => getParticipantInfo(pid, t)).filter(Boolean);
-    }
-
-    function getTeamSizeLabel(teamSize) {
-      const s = Number(teamSize || 1);
-      return `${s}v${s}`;
     }
 
     function renderFlag(player, extraClass = '') {
@@ -1980,7 +1979,7 @@
     }
 
     // =========================================================================
-    // 4. ADVANCED STATISTICS ENGINE
+    // 4. MOTEUR DE STATISTIQUES
     // =========================================================================
     function computePlayerStats(playerId, gameIdFilter = 'all', modeFilter = 'all') {
       const stats = {
@@ -2140,158 +2139,235 @@
       return stats;
     }
 
-    function computeTournamentStats(t) {
-      const game = getGame(t.gameId);
-      const cfg = getGameMatchConfig(game);
-      const ptsCfg = getTournamentPointsConfig(t);
-      const playable = (t.matches || []).filter(m => m.status !== 'bye');
-      const completed = playable.filter(m => m.status === 'completed');
+    function computeExtendedPlayerMetrics(playerId, gameFilter = 'all', modeFilter = 'all') {
+      const formatAvgRank = (ranks) => {
+        if (!ranks || ranks.length === 0) return { label: '—', num: null };
+        const avg = ranks.reduce((a, b) => a + b, 0) / ranks.length;
+        const rounded = Math.round(avg * 10) / 10;
+        return { label: rounded === 1 ? '1er' : `${rounded}e`, num: rounded };
+      };
 
-      let totalScore = 0;
-      let totalSpread = 0;
-      let biggestBlowout = null;
-      let closestMatch = null;
-      let highestScoringMatch = null;
-      const winMethods = {};
-      const entryPerf = {};
-
-      getTournamentEntries(t).forEach(e => {
-        const customCols = {};
-        cfg.customStats.forEach(cs => {
-          customCols[cs.key] = cs.type === 'number' ? 0 : {};
-        });
-        entryPerf[e.id] = {
-          entry: e,
-          played: 0,
-          wins: 0,
-          draws: 0,
-          losses: 0,
-          points: 0,
-          sf: 0,
-          sa: 0,
-          diff: 0,
-          winRate: 0,
-          customCols
-        };
+      const makeBucket = () => ({
+        tournaments: 0,
+        completedTournaments: 0,
+        titles: 0,
+        finals: 0,
+        podiums: 0,
+        mvpCount: 0,
+        ranks: [],
+        bestRank: null,
+        worstRank: null,
+        played: 0,
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        pointsFor: 0,
+        pointsAgainst: 0,
+        winSpreads: [],
+        lossSpreads: [],
+        maxWinSpread: 0,
+        maxLossSpread: 0
       });
 
-      completed.forEach(m => {
-        const s1 = Number(m.score1 || 0);
-        const s2 = Number(m.score2 || 0);
-        const sum = s1 + s2;
-        const spread = Math.abs(s1 - s2);
-        const details = m.details || {};
+      const overall = makeBucket();
+      const solo = makeBucket();
+      const team = makeBucket();
+      const byGameMap = {};
+      const opponentsMap = {};
+      const chronologicalMatches = [];
 
-        totalScore += sum;
-        totalSpread += spread;
-
-        if (!biggestBlowout || spread > biggestBlowout.spread) {
-          biggestBlowout = { match: m, spread, s1, s2 };
+      const applyTournamentToBucket = (b, rank, isCompleted, isMvp) => {
+        b.tournaments++;
+        if (isMvp) b.mvpCount++;
+        if (isCompleted && rank && rank > 0) {
+          b.completedTournaments++;
+          b.ranks.push(rank);
+          if (rank === 1) b.titles++;
+          if (rank <= 2) b.finals++;
+          if (rank <= 3) b.podiums++;
+          if (b.bestRank === null || rank < b.bestRank) b.bestRank = rank;
+          if (b.worstRank === null || rank > b.worstRank) b.worstRank = rank;
         }
-        if (!closestMatch || spread < closestMatch.spread) {
-          closestMatch = { match: m, spread, s1, s2 };
+      };
+
+      const applyMatchToBucket = (b, result, myScore, oppScore) => {
+        b.played++;
+        b.pointsFor += myScore;
+        b.pointsAgainst += oppScore;
+        const spread = myScore - oppScore;
+        if (result === 'win') {
+          b.wins++;
+          b.winSpreads.push(Math.max(0, spread));
+          if (spread > b.maxWinSpread) b.maxWinSpread = spread;
+        } else if (result === 'draw') {
+          b.draws++;
+        } else {
+          b.losses++;
+          b.lossSpreads.push(Math.max(0, -spread));
+          if (-spread > b.maxLossSpread) b.maxLossSpread = -spread;
         }
-        if (!highestScoringMatch || sum > highestScoringMatch.sum) {
-          highestScoringMatch = { match: m, sum, s1, s2 };
-        }
+      };
 
-        const method = details.winMethod || (m.winnerId === 'DRAW' ? 'Égalité' : 'Standard');
-        winMethods[method] = (winMethods[method] || 0) + 1;
-
-        if (entryPerf[m.p1Id] && entryPerf[m.p2Id]) {
-          const p1 = entryPerf[m.p1Id];
-          const p2 = entryPerf[m.p2Id];
-          p1.played++; p2.played++;
-          p1.sf += s1; p1.sa += s2; p1.diff = p1.sf - p1.sa;
-          p2.sf += s2; p2.sa += s1; p2.diff = p2.sf - p2.sa;
-
-          if (m.winnerId === 'DRAW') {
-            p1.draws++; p2.draws++;
-            p1.points += ptsCfg.draw;
-            p2.points += ptsCfg.draw;
-          } else if (m.winnerId === m.p1Id) {
-            p1.wins++; p2.losses++;
-            p1.points += ptsCfg.win;
-            p2.points += ptsCfg.loss;
-          } else if (m.winnerId === m.p2Id) {
-            p2.wins++; p1.losses++;
-            p2.points += ptsCfg.win;
-            p1.points += ptsCfg.loss;
-          }
-
-          cfg.customStats.forEach(cs => {
-            const raw1 = (details.stats1 || {})[cs.key];
-            const raw2 = (details.stats2 || {})[cs.key];
-            if (cs.type === 'number') {
-              const v1 = Number(raw1);
-              const v2 = Number(raw2);
-              if (raw1 !== '' && raw1 !== undefined && !Number.isNaN(v1)) p1.customCols[cs.key] += v1;
-              if (raw2 !== '' && raw2 !== undefined && !Number.isNaN(v2)) p2.customCols[cs.key] += v2;
-            } else {
-              if (raw1 && String(raw1).trim()) {
-                const k1 = String(raw1).trim();
-                p1.customCols[cs.key][k1] = (p1.customCols[cs.key][k1] || 0) + 1;
-              }
-              if (raw2 && String(raw2).trim()) {
-                const k2 = String(raw2).trim();
-                p2.customCols[cs.key][k2] = (p2.customCols[cs.key][k2] || 0) + 1;
-              }
-            }
-          });
-        }
-      });
-
-      const customColumnMax = {};
-      cfg.customStats.filter(cs => cs.type === 'number').forEach(cs => {
-        const vals = Object.values(entryPerf).map(p => Number(p.customCols[cs.key] || 0));
-        const maxVal = Math.max(0, ...vals);
-        customColumnMax[cs.key] = maxVal > 0 ? maxVal : null;
-      });
-
-      const perfList = Object.values(entryPerf).map(p => {
-        const resolvedCustom = {};
-        cfg.customStats.forEach(cs => {
-          if (cs.type === 'number') {
-            resolvedCustom[cs.key] = p.customCols[cs.key];
-          } else {
-            const sortedTxt = Object.entries(p.customCols[cs.key] || {}).sort((a, b) => b[1] - a[1]);
-            resolvedCustom[cs.key] = sortedTxt[0] ? sortedTxt[0][0] : '—';
-          }
-        });
+      const finalizeBucket = (b) => {
+        const winRate = b.played > 0 ? Math.round((b.wins / b.played) * 100) : 0;
+        const avgRankObj = formatAvgRank(b.ranks);
+        const titleRate = b.completedTournaments > 0 ? Math.round((b.titles / b.completedTournaments) * 100) : 0;
+        const podiumRate = b.completedTournaments > 0 ? Math.round((b.podiums / b.completedTournaments) * 100) : 0;
+        const mvpRate = b.tournaments > 0 ? Math.round((b.mvpCount / b.tournaments) * 100) : 0;
+        const avgFor = b.played > 0 ? (b.pointsFor / b.played).toFixed(1) : '0.0';
+        const avgAgainst = b.played > 0 ? (b.pointsAgainst / b.played).toFixed(1) : '0.0';
+        const avgWinSpread = b.winSpreads.length > 0
+          ? (b.winSpreads.reduce((a, v) => a + v, 0) / b.winSpreads.length).toFixed(1)
+          : '0.0';
         return {
-          ...p,
-          resolvedCustom,
-          avgFor: p.played > 0 ? Number((p.sf / p.played).toFixed(1)) : 0,
-          avgAgainst: p.played > 0 ? Number((p.sa / p.played).toFixed(1)) : 0,
-          winRate: p.played > 0 ? Math.round((p.wins / p.played) * 100) : 0
+          ...b,
+          winRate,
+          avgRankLabel: avgRankObj.label,
+          avgRankNum: avgRankObj.num,
+          titleRate,
+          podiumRate,
+          mvpRate,
+          diff: b.pointsFor - b.pointsAgainst,
+          avgFor,
+          avgAgainst,
+          avgWinSpread
         };
+      };
+
+      const sortedTournaments = [...state.tournaments].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+      sortedTournaments.forEach(t => {
+        const entries = getTournamentEntries(t);
+        const myEntry = entries.find(e => (e.playerIds || []).includes(playerId));
+        if (!myEntry) return;
+
+        const isTeam = Number(t.teamSize || 1) > 1;
+        if (modeFilter === 'solo' && isTeam) return;
+        if (modeFilter === 'team' && !isTeam) return;
+
+        const isCompleted = t.status === 'completed';
+        const stRow = isCompleted && Array.isArray(t.standings)
+          ? t.standings.find(s => (s.entryId || s.playerId) === myEntry.id)
+          : null;
+        const rank = stRow ? Number(stRow.rank) : null;
+        const isMvp = t.mvpPlayerId === playerId;
+
+        // Par jeu (toujours calculé sur tous les jeux du joueur pour le mode choisi)
+        if (!byGameMap[t.gameId]) {
+          byGameMap[t.gameId] = { gameId: t.gameId, ...makeBucket() };
+        }
+        applyTournamentToBucket(byGameMap[t.gameId], rank, isCompleted, isMvp);
+
+        const matchesGameFilter = gameFilter === 'all' || t.gameId === gameFilter;
+        if (matchesGameFilter) {
+          applyTournamentToBucket(overall, rank, isCompleted, isMvp);
+          applyTournamentToBucket(isTeam ? team : solo, rank, isCompleted, isMvp);
+        }
+
+        (t.matches || []).forEach((m, idx) => {
+          if (m.status !== 'completed' || m.p1Id === 'BYE' || m.p2Id === 'BYE') return;
+          const isP1 = m.p1Id === myEntry.id;
+          const isP2 = m.p2Id === myEntry.id;
+          if (!isP1 && !isP2) return;
+
+          const myScore = Number(isP1 ? m.score1 : m.score2) || 0;
+          const oppScore = Number(isP1 ? m.score2 : m.score1) || 0;
+          const result = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === myEntry.id ? 'win' : 'loss');
+
+          applyMatchToBucket(byGameMap[t.gameId], result, myScore, oppScore);
+
+          if (matchesGameFilter) {
+            applyMatchToBucket(overall, result, myScore, oppScore);
+            applyMatchToBucket(isTeam ? team : solo, result, myScore, oppScore);
+
+            const ts = (m.details && m.details.playedAt) || ((t.createdAt || 0) + idx);
+            chronologicalMatches.push({ result, ts });
+
+            const oppId = isP1 ? m.p2Id : m.p1Id;
+            const oppEntry = getEntry(t, oppId);
+            if (oppEntry) {
+              const oppKey = (oppEntry.playerIds && oppEntry.playerIds.length === 1 && !oppEntry.isBot)
+                ? oppEntry.playerIds[0]
+                : (oppEntry.isBot ? 'bot_' : 'tm_') + (oppEntry.name || '').toLowerCase();
+              if (!opponentsMap[oppKey]) {
+                opponentsMap[oppKey] = {
+                  name: oppEntry.name,
+                  isBot: !!oppEntry.isBot,
+                  played: 0,
+                  wins: 0,
+                  draws: 0,
+                  losses: 0,
+                  diff: 0
+                };
+              }
+              const o = opponentsMap[oppKey];
+              o.played++;
+              o.diff += (myScore - oppScore);
+              if (result === 'win') o.wins++;
+              else if (result === 'draw') o.draws++;
+              else o.losses++;
+            }
+          }
+        });
       });
 
-      const playedOnly = perfList.filter(p => p.played > 0);
-      const bestAttack = [...playedOnly].sort((a, b) => b.sf - a.sf || b.avgFor - a.avgFor)[0] || null;
-      const bestDefense = [...playedOnly].sort((a, b) => a.avgAgainst - b.avgAgainst || b.played - a.played)[0] || null;
-      const bestDiff = [...playedOnly].sort((a, b) => b.diff - a.diff || b.wins - a.wins)[0] || null;
+      // Séries & Forme récente
+      chronologicalMatches.sort((a, b) => a.ts - b.ts);
+      let bestWinStreak = 0;
+      let runWin = 0;
+      chronologicalMatches.forEach(cm => {
+        if (cm.result === 'win') {
+          runWin++;
+          if (runWin > bestWinStreak) bestWinStreak = runWin;
+        } else {
+          runWin = 0;
+        }
+      });
+
+      let currentStreak = { type: null, count: 0 };
+      for (let i = chronologicalMatches.length - 1; i >= 0; i--) {
+        const r = chronologicalMatches[i].result;
+        if (!currentStreak.type) {
+          currentStreak = { type: r, count: 1 };
+        } else if (currentStreak.type === r) {
+          currentStreak.count++;
+        } else {
+          break;
+        }
+      }
+      const recentForm = chronologicalMatches.slice(-8).map(x => x.result);
+
+      // Rivalités
+      const oppList = Object.values(opponentsMap);
+      const mostFaced = oppList.length > 0
+        ? [...oppList].sort((a, b) => b.played - a.played || b.wins - a.wins)[0]
+        : null;
+      const bestMatchupPool = oppList.filter(o => o.wins > 0);
+      const bestMatchup = bestMatchupPool.length > 0
+        ? [...bestMatchupPool].sort((a, b) => (b.wins / b.played) - (a.wins / a.played) || b.wins - a.wins)[0]
+        : null;
+      const nemesisPool = oppList.filter(o => o.losses > 0);
+      const nemesis = nemesisPool.length > 0
+        ? [...nemesisPool].sort((a, b) => (b.losses / b.played) - (a.losses / a.played) || b.losses - a.losses)[0]
+        : null;
+
+      // Liste par jeu finalisée
+      const byGame = Object.values(byGameMap)
+        .map(g => ({ ...finalizeBucket(g), game: getGame(g.gameId) }))
+        .filter(g => g.game)
+        .sort((a, b) => b.titles - a.titles || b.tournaments - a.tournaments || b.winRate - a.winRate);
 
       return {
-        scoreUnit: cfg.scoreUnit,
-        customStatsDefs: cfg.customStats,
-        customColumnMax,
-        pointsConfig: ptsCfg,
-        mvpPlayer: t.mvpPlayerId ? getParticipantInfo(t.mvpPlayerId, t) : null,
-        totalMatches: playable.length,
-        completedMatches: completed.length,
-        completionPct: playable.length > 0 ? Math.round((completed.length / playable.length) * 100) : 0,
-        totalScore,
-        avgScorePerMatch: completed.length > 0 ? Number((totalScore / completed.length).toFixed(1)) : 0,
-        avgSpread: completed.length > 0 ? Number((totalSpread / completed.length).toFixed(1)) : 0,
-        biggestBlowout,
-        closestMatch,
-        highestScoringMatch,
-        winMethods: Object.entries(winMethods).sort((a, b) => b[1] - a[1]),
-        perfList: perfList.sort((a, b) => b.points - a.points || b.wins - a.wins || b.diff - a.diff || b.sf - a.sf),
-        bestAttack,
-        bestDefense,
-        bestDiff
+        overall: finalizeBucket(overall),
+        solo: finalizeBucket(solo),
+        team: finalizeBucket(team),
+        byGame,
+        bestWinStreak,
+        currentStreak,
+        recentForm,
+        mostFaced,
+        bestMatchup,
+        nemesis
       };
     }
 
@@ -2333,13 +2409,6 @@
       };
     }
 
-    function getGameLeaderboard(gameId) {
-      return state.players
-        .map(p => ({ player: p, stats: computePlayerStats(p.id, gameId, 'all') }))
-        .filter(x => x.stats.tournamentsPlayed > 0)
-        .sort((a, b) => b.stats.titles - a.stats.titles || b.stats.podiums - a.stats.podiums || b.stats.wins - a.stats.wins || b.stats.winRate - a.stats.winRate);
-    }
-
     function getGameUniquePlayersCount(gameId) {
       const set = new Set();
       state.tournaments.filter(t => t.gameId === gameId).forEach(t => {
@@ -2349,8 +2418,54 @@
       });
       return set.size;
     }
+
+    function getDashboardHotPlayers() {
+      const now = Date.now();
+      const recentWindowMs = 30 * 24 * 60 * 60 * 1000;
+
+      return state.players.map(player => {
+        const stats = computePlayerStats(player.id);
+        const chrono = [];
+
+        state.tournaments.forEach(t => {
+          const entries = getTournamentEntries(t);
+          const myEntry = entries.find(e => (e.playerIds || []).includes(player.id));
+          if (!myEntry) return;
+          (t.matches || []).forEach((m, idx) => {
+            if (m.status !== 'completed' || m.p1Id === 'BYE' || m.p2Id === 'BYE') return;
+            if (m.p1Id !== myEntry.id && m.p2Id !== myEntry.id) return;
+            const res = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === myEntry.id ? 'win' : 'loss');
+            const ts = (m.details && m.details.playedAt) || ((t.createdAt || 0) + idx);
+            chrono.push({ res, ts });
+          });
+        });
+
+        chrono.sort((a, b) => a.ts - b.ts);
+        const recentForm = chrono.slice(-5).map(x => x.res);
+        const recentWins = recentForm.filter(r => r === 'win').length;
+        const activeRecently = chrono.some(x => (now - x.ts) < recentWindowMs);
+
+        // Score de forme du moment : forme récente + titres + MVP + win rate + volume
+        const hotScore =
+          (recentWins * 18) +
+          (stats.titles * 25) +
+          (stats.mvpCount * 15) +
+          (stats.podiums * 8) +
+          (stats.winRate * 0.4) +
+          (stats.wins * 2) +
+          (activeRecently ? 10 : 0);
+
+        return { player, stats, recentForm, recentWins, hotScore };
+      }).sort((a, b) =>
+        b.hotScore - a.hotScore ||
+        b.stats.titles - a.stats.titles ||
+        b.stats.wins - a.stats.wins ||
+        b.stats.winRate - a.stats.winRate
+      );
+    }
+
     // =========================================================================
-    // 5. TOURNAMENT ALGORITHMS & STANDINGS ENGINE
+    // 5. MOTEUR DE TOURNOIS & CLASSEMENTS
     // =========================================================================
     function nextPow2(n) {
       let p = 1;
@@ -2976,8 +3091,12 @@
     }
 
     // =========================================================================
-    // 6. MAIN RENDER ROUTER (BLUE MAIN UI + SUBTLE GLOW)
+    // 6. ROUTEUR & VUES PRINCIPALES
     // =========================================================================
+
+    // -------------------------------------------------------------------------
+    // Routeur principal
+    // -------------------------------------------------------------------------
     function render() {
       updateSidebarBadges();
 
@@ -3025,55 +3144,9 @@
       lucide.createIcons();
     }
 
-    // =========================================================================
-    // 7A. DASHBOARD VIEW (JOUEURS DU MOMENT + JEUX PROPOSÉS + TOURNOIS)
-    // =========================================================================
-
-    function getDashboardHotPlayers() {
-      const now = Date.now();
-      const recentWindowMs = 30 * 24 * 60 * 60 * 1000;
-
-      return state.players.map(player => {
-        const stats = computePlayerStats(player.id);
-        const chrono = [];
-
-        state.tournaments.forEach(t => {
-          const entries = getTournamentEntries(t);
-          const myEntry = entries.find(e => (e.playerIds || []).includes(player.id));
-          if (!myEntry) return;
-          (t.matches || []).forEach((m, idx) => {
-            if (m.status !== 'completed' || m.p1Id === 'BYE' || m.p2Id === 'BYE') return;
-            if (m.p1Id !== myEntry.id && m.p2Id !== myEntry.id) return;
-            const res = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === myEntry.id ? 'win' : 'loss');
-            const ts = (m.details && m.details.playedAt) || ((t.createdAt || 0) + idx);
-            chrono.push({ res, ts });
-          });
-        });
-
-        chrono.sort((a, b) => a.ts - b.ts);
-        const recentForm = chrono.slice(-5).map(x => x.res);
-        const recentWins = recentForm.filter(r => r === 'win').length;
-        const activeRecently = chrono.some(x => (now - x.ts) < recentWindowMs);
-
-        // Score de forme du moment : forme récente + titres + MVP + win rate + volume
-        const hotScore =
-          (recentWins * 18) +
-          (stats.titles * 25) +
-          (stats.mvpCount * 15) +
-          (stats.podiums * 8) +
-          (stats.winRate * 0.4) +
-          (stats.wins * 2) +
-          (activeRecently ? 10 : 0);
-
-        return { player, stats, recentForm, recentWins, hotScore };
-      }).sort((a, b) =>
-        b.hotScore - a.hotScore ||
-        b.stats.titles - a.stats.titles ||
-        b.stats.wins - a.stats.wins ||
-        b.stats.winRate - a.stats.winRate
-      );
-    }
-
+    // -------------------------------------------------------------------------
+    // Tableau de bord (Dashboard)
+    // -------------------------------------------------------------------------
     function renderDashboard() {
       const ongoing = state.tournaments
         .filter(t => t.status === 'ongoing')
@@ -3499,9 +3572,9 @@
       `;
     }
 
-    // =========================================================================
-    // 7B. TOURNAMENTS LIST VIEW
-    // =========================================================================
+    // -------------------------------------------------------------------------
+    // Tournois — Liste, bannières, arbre, matchs & statistiques complètes
+    // -------------------------------------------------------------------------
     function renderTournamentsList() {
       const f = state.tournamentFilter;
       const filtered = [...state.tournaments]
@@ -3557,9 +3630,764 @@
       `;
     }
 
-    // =========================================================================
-    // 7C-BIS. STATISTIQUES COMPLÈTES DU TOURNOI (BARRES + % + CUMUL TEXTE/CHOIX)
-    // =========================================================================
+    function renderTournamentHeroBanner(t) {
+      const game = getGame(t.gameId);
+      const catMeta = getCategoryMeta((game && game.category) || 'ESPORT');
+      const gameColor = (game && game.color) || catMeta.color || '#38bdf8';
+      const rgb = hexToRgbString(gameColor);
+      const cfg = getGameMatchConfig(game);
+      const ptsCfg = getTournamentPointsConfig(t);
+      const entries = getTournamentEntries(t);
+      const admin = typeof isAdmin === 'function' ? isAdmin() : true;
+
+      const realMatches = (t.matches || []).filter(m => {
+        if (m.p1Id === 'BYE' || m.p2Id === 'BYE') return false;
+        if (m.id === 'GF-2' && !m.p1Id && !m.p2Id) return false;
+        return true;
+      });
+      const completedMatches = realMatches.filter(m => m.status === 'completed' && m.p1Id && m.p2Id);
+      const progressPct = realMatches.length > 0
+        ? Math.round((completedMatches.length / realMatches.length) * 100)
+        : 0;
+
+      const isCompleted = t.status === 'completed';
+      const formatLabel = FORMAT_LABELS[t.format] || FORMAT_SHORT[t.format] || t.format || 'Tournoi';
+      const modeLabel = t.teamSize && Number(t.teamSize) > 1
+        ? `${t.teamSize}v${t.teamSize}`
+        : (t.mode === 'team' ? 'Équipes' : '1v1');
+      const dateLabel = t.createdAt
+        ? new Date(t.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+        : '';
+
+      // Liste des joueurs réels éligibles au titre MVP
+      const mvpIds = new Set();
+      entries.forEach(e => {
+        if (e.isBot) return;
+        (e.playerIds || []).forEach(pid => { if (pid) mvpIds.add(pid); });
+      });
+      const mvpPlayers = Array.from(mvpIds)
+        .map(pid => getPlayer(pid))
+        .filter(Boolean)
+        .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+
+      const podium = isCompleted && Array.isArray(t.standings)
+        ? [...t.standings].sort((a, b) => Number(a.rank) - Number(b.rank)).slice(0, 3)
+        : [];
+
+      return `
+        <div style="--game-rgb: ${rgb};" class="game-hero-banner rounded-3xl">
+          <!-- Arrière-plan image du jeu + dégradé couleur du jeu -->
+          ${game && game.imageUrl ? `
+            <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="absolute inset-0 w-full h-full object-cover object-center scale-105 opacity-45 blur-[2px] pointer-events-none" />
+          ` : `
+            <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 22% 30%, rgba(${rgb}, 0.34) 0%, #141417 72%);"></div>
+          `}
+          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(105deg, rgba(9, 9, 11, 0.88) 0%, rgba(${rgb}, 0.24) 48%, rgba(9, 9, 11, 0.94) 100%);"></div>
+          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, rgba(9, 9, 11, 0.28) 0%, rgba(9, 9, 11, 0.55) 60%, rgba(9, 9, 11, 0.96) 100%);"></div>
+
+          <div class="relative z-10 p-5 sm:p-7 space-y-5">
+            <!-- Barre retour + actions Admin -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="navigate('tournaments')" class="px-3 py-1.5 rounded-xl bg-zinc-950/75 hover:bg-zinc-900 border border-white/15 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 backdrop-blur-md transition">
+                  <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Tournois
+                </button>
+                ${game ? `
+                  <button type="button" onclick="navigate('game_detail', '${game.id}')" class="px-3 py-1.5 rounded-xl backdrop-blur-md text-xs font-bold flex items-center gap-1.5 transition hover:brightness-110" style="background: rgba(${rgb}, 0.22); border: 1px solid rgba(${rgb}, 0.5); color: #f4f4f5;">
+                    <span>${escapeHtml(game.emoji || '🎮')}</span>
+                    <span>${escapeHtml(game.name)}</span>
+                  </button>
+                ` : ''}
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button data-edit-only type="button" onclick="openTournamentEditModal('${t.id}')" class="px-3 py-1.5 rounded-xl bg-zinc-950/80 hover:bg-zinc-900 border border-white/15 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 backdrop-blur-md transition">
+                  <i data-lucide="sliders" class="w-3.5 h-3.5 text-sky-400"></i> Règles & Infos
+                </button>
+                ${isCompleted ? `
+                  <button data-edit-only type="button" onclick="reopenTournament('${t.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-xs font-bold text-amber-200 flex items-center gap-1.5 backdrop-blur-md transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Rouvrir
+                  </button>
+                ` : `
+                  <button data-edit-only type="button" onclick="forceCompleteTournament('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-200 flex items-center gap-1.5 backdrop-blur-md transition">
+                    <i data-lucide="flag" class="w-3.5 h-3.5"></i> Clôturer
+                  </button>
+                `}
+                <button data-edit-only type="button" onclick="confirmDelete('tournaments', '${t.id}')" class="p-1.5 rounded-xl bg-zinc-950/80 hover:bg-rose-500/25 border border-white/15 hover:border-rose-400/50 text-zinc-300 hover:text-rose-200 backdrop-blur-md transition" title="Supprimer le tournoi">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Corps du Hero : Jaquette portrait grand format + Infos tournoi -->
+            <div class="flex flex-col md:flex-row items-start md:items-end gap-5 sm:gap-7">
+              <!-- Jaquette du jeu grand format -->
+              <div ${game ? `onclick="navigate('game_detail', '${game.id}')"` : ''} class="game-hero-cover relative w-32 sm:w-40 md:w-44 aspect-[3/4] rounded-2xl overflow-hidden shrink-0 ${game ? 'cursor-pointer' : ''} bg-zinc-950">
+                ${game && game.imageUrl ? `
+                  <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="w-full h-full object-cover" />
+                ` : `
+                  <div class="w-full h-full flex items-center justify-center text-6xl select-none" style="background: radial-gradient(circle at 50% 35%, rgba(${rgb}, 0.38) 0%, #141417 78%);">
+                    <span>${escapeHtml((game && game.emoji) || '🏆')}</span>
+                  </div>
+                `}
+                <div class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/80 to-transparent flex items-end p-2.5">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md backdrop-blur-md border ${catMeta.badgeClass} truncate">${escapeHtml((game && game.category) || 'TOURNOI')}</span>
+                </div>
+              </div>
+
+              <!-- Infos principales -->
+              <div class="flex-1 min-w-0 space-y-3.5 w-full">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${isCompleted ? `
+                    <span class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-500/20 border border-amber-400/50 text-amber-200">🏆 Terminé</span>
+                  ` : `
+                    <span class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> En cours
+                    </span>
+                  `}
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-950/75 border border-white/15 text-zinc-100">${escapeHtml(formatLabel)}</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-950/75 border border-white/15 text-zinc-200">${escapeHtml(modeLabel)}</span>
+                  ${dateLabel ? `<span class="text-xs text-zinc-300/80 ml-auto">${escapeHtml(dateLabel)}</span>` : ''}
+                </div>
+
+                <div>
+                  <h2 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight leading-tight drop-shadow">
+                    ${escapeHtml(t.name)}
+                  </h2>
+                  <p class="text-xs sm:text-sm text-zinc-300/90 mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span><strong class="text-white">${entries.length}</strong> participants</span>
+                    <span>•</span>
+                    <span><strong class="text-white">${completedMatches.length}/${realMatches.length}</strong> matchs (${progressPct}%)</span>
+                    <span>•</span>
+                    <span>Score : <strong class="text-zinc-100">${escapeHtml(cfg.scoreUnit)}</strong></span>
+                    <span>•</span>
+                    <span>Barème <strong class="text-emerald-300">${ptsCfg.win}V</strong>/<strong class="text-yellow-300">${ptsCfg.draw}N</strong>/<strong class="text-rose-300">${ptsCfg.loss}D</strong></span>
+                  </p>
+                </div>
+
+                <!-- Podium officiel si terminé + Sélecteur MVP -->
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                  ${podium.length > 0 ? `
+                    <div class="flex flex-wrap items-center gap-2">
+                      ${podium.map((s, i) => {
+                        const ent = getEntry(t, s.entryId || s.playerId);
+                        if (!ent) return '';
+                        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉';
+                        const cls = i === 0
+                          ? 'bg-amber-500/20 border-amber-400/50 text-amber-100'
+                          : i === 1
+                            ? 'bg-zinc-200/15 border-zinc-400/40 text-zinc-100'
+                            : 'bg-orange-500/20 border-orange-400/40 text-orange-100';
+                        return `
+                          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border backdrop-blur-md ${cls}">
+                            <span>${medal}</span>
+                            <span>${renderEntryFlags(ent, t)} ${escapeHtml(ent.name)}</span>
+                          </span>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : ''}
+
+                  ${mvpPlayers.length > 0 ? `
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-950/75 border border-amber-400/35 backdrop-blur-md">
+                      <span class="text-[11px] font-bold text-amber-300 shrink-0">⭐ MVP :</span>
+                      <select ${!admin ? 'disabled' : ''} onchange="setTournamentMvp('${t.id}', this.value)" class="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer">
+                        <option value="" class="bg-zinc-950 text-zinc-400">-- Aucun --</option>
+                        ${mvpPlayers.map(p => `<option value="${p.id}" class="bg-zinc-950 text-white" ${t.mvpPlayerId === p.id ? 'selected' : ''}>${escapeHtml(p.nationality || '')} ${escapeHtml(p.name)}</option>`).join('')}
+                      </select>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- Barre de progression couleur du jeu -->
+                <div class="pt-1">
+                  <div class="h-2 w-full rounded-full bg-zinc-950/85 overflow-hidden border border-white/10">
+                    <div class="h-full rounded-full transition-all duration-500" style="width:${progressPct}%; background: linear-gradient(90deg, rgba(${rgb}, 0.72), ${escapeHtml(gameColor)});"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTournamentDetail(tournamentId) {
+      const t = getTournament(tournamentId);
+      if (!t) {
+        return `
+          <div class="surface-card rounded-3xl p-10 text-center space-y-4">
+            <div class="text-4xl">🏆</div>
+            <h2 class="font-display font-bold text-xl text-white">Tournoi introuvable</h2>
+            <p class="text-sm text-zinc-400">Ce tournoi n'existe plus ou a été supprimé.</p>
+            <button type="button" onclick="navigate('tournaments')" class="px-5 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold transition">
+              Retour aux tournois
+            </button>
+          </div>
+        `;
+      }
+
+      const tab = state.tournamentDetailTab || 'bracket';
+
+      return `
+        <div class="space-y-6">
+          ${renderTournamentHeroBanner(t)}
+
+          <!-- Onglets Arbre & Matchs / Statistiques complètes -->
+          <div class="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-zinc-950/90 border border-zinc-800/90 w-fit">
+            <button type="button" onclick="state.tournamentDetailTab='bracket';render()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition ${tab === 'bracket' ? 'bg-sky-400 text-zinc-950 shadow-lg shadow-sky-500/20' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'}">
+              <i data-lucide="git-branch" class="w-4 h-4"></i>
+              Arbre & Matchs
+            </button>
+            <button type="button" onclick="state.tournamentDetailTab='stats';render()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition ${tab === 'stats' ? 'bg-sky-400 text-zinc-950 shadow-lg shadow-sky-500/20' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'}">
+              <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+              Statistiques complètes
+            </button>
+          </div>
+
+          ${tab === 'bracket' ? renderTournamentBracketWithOverview(t) : renderTournamentFullStats(t)}
+        </div>
+      `;
+    }
+
+    function getMatchContextLabel(t, m) {
+      if (m.label) return m.label;
+      if (m.id === 'GF-1') return 'Grande Finale';
+      if (m.id === 'GF-2') return 'Grande Finale (Reset)';
+      if (m.isThirdPlace || String(m.id || '').includes('3RD')) return 'Petite Finale (3e)';
+      if (m.stage === 'group') {
+        const letter = String.fromCharCode(65 + Number(m.groupIndex || 0));
+        return `Poule ${letter}${m.round ? ` • J${m.round}` : ''}`;
+      }
+      if (t.format === 'swiss') return `Ronde Suisse ${m.round || 1}`;
+      if (t.format === 'round_robin') return `Journée ${m.round || 1}`;
+      if (m.stage === 'lower' || String(m.id || '').startsWith('LB')) return `Lower • Tour ${m.round || 1}`;
+      if (m.stage === 'upper' || String(m.id || '').startsWith('UB')) return `Upper • Tour ${m.round || 1}`;
+      if (m.stage === 'playoff' || String(m.id || '').startsWith('PO')) return `Playoffs • Tour ${m.round || 1}`;
+      return m.round ? `Tour ${m.round}` : (m.id || 'Match');
+    }
+
+    function renderTournamentBracketWithOverview(t) {
+      const game = getGame(t.gameId);
+      const cfg = getGameMatchConfig(game);
+      const ptsCfg = getTournamentPointsConfig(t);
+      const entries = getTournamentEntries(t);
+      const editable = typeof canEdit === 'function' ? canEdit() : true;
+
+      // Filtrage des matchs réels (hors BYE et hors GF-2 non activé)
+      const realMatches = (t.matches || []).filter(m => {
+        if (m.p1Id === 'BYE' || m.p2Id === 'BYE') return false;
+        if (m.id === 'GF-2' && !m.p1Id && !m.p2Id) return false;
+        return true;
+      });
+
+      const completed = realMatches.filter(m => m.status === 'completed' && m.p1Id && m.p2Id);
+      const readyMatches = realMatches.filter(m => m.status !== 'completed' && m.p1Id && m.p2Id);
+      const pendingMatches = realMatches.filter(m => m.status !== 'completed' && (!m.p1Id || !m.p2Id));
+      const remainingCount = readyMatches.length + pendingMatches.length;
+      const completionPct = realMatches.length > 0 ? Math.round((completed.length / realMatches.length) * 100) : 0;
+
+      // Calcul rapide des stats essentielles
+      let totalScore = 0;
+      const perfMap = {};
+      entries.forEach(e => {
+        perfMap[e.id] = { entry: e, played: 0, wins: 0, draws: 0, losses: 0, points: 0, scored: 0, conceded: 0 };
+      });
+
+      completed.forEach(m => {
+        const s1 = Number(m.score1 || 0);
+        const s2 = Number(m.score2 || 0);
+        totalScore += (s1 + s2);
+
+        const apply = (id, myS, oppS, res) => {
+          const r = perfMap[id];
+          if (!r) return;
+          r.played++;
+          r.scored += myS;
+          r.conceded += oppS;
+          if (res === 'win') { r.wins++; r.points += ptsCfg.win; }
+          else if (res === 'draw') { r.draws++; r.points += ptsCfg.draw; }
+          else { r.losses++; r.points += ptsCfg.loss; }
+        };
+
+        const r1 = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === m.p1Id ? 'win' : 'loss');
+        const r2 = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === m.p2Id ? 'win' : 'loss');
+        apply(m.p1Id, s1, s2, r1);
+        apply(m.p2Id, s2, s1, r2);
+      });
+
+      const ranked = Object.values(perfMap)
+        .map(r => ({
+          ...r,
+          diff: r.scored - r.conceded,
+          winRate: r.played > 0 ? Math.round((r.wins / r.played) * 100) : 0
+        }))
+        .sort((a, b) => b.points - a.points || b.wins - a.wins || b.diff - a.diff || b.scored - a.scored);
+
+      // Leader actuel (ou Champion officiel si tournoi terminé)
+      let leaderEntry = null;
+      let leaderSub = 'Aucun match joué';
+      if (t.status === 'completed' && Array.isArray(t.standings) && t.standings.length > 0) {
+        const champRow = t.standings.find(s => Number(s.rank) === 1) || t.standings[0];
+        const champId = champRow.entryId || champRow.playerId;
+        leaderEntry = getEntry(t, champId);
+        const p = perfMap[champId];
+        leaderSub = p ? `Champion • ${p.wins}V-${p.losses}D` : 'Champion officiel';
+      } else if (ranked.length > 0 && ranked[0].played > 0) {
+        leaderEntry = ranked[0].entry;
+        leaderSub = `${ranked[0].wins}V-${ranked[0].losses}D • ${ranked[0].points} pts (${ranked[0].winRate}%)`;
+      }
+
+      // Meilleure attaque / meilleur scoreur
+      const playedRanked = ranked.filter(r => r.played > 0);
+      const topScorer = playedRanked.length > 0
+        ? [...playedRanked].sort((a, b) => b.scored - a.scored || b.diff - a.diff)[0]
+        : null;
+
+      // MVP désigné
+      const mvpInfo = t.mvpPlayerId
+        ? (typeof getParticipantInfo === 'function' ? getParticipantInfo(t.mvpPlayerId, t) : getPlayer(t.mvpPlayerId))
+        : null;
+
+      const avgScorePerMatch = completed.length > 0 ? (totalScore / completed.length).toFixed(1) : '0.0';
+
+      // Tri des matchs prêts à jouer (par tour puis poule)
+      const sortedReady = [...readyMatches].sort((a, b) =>
+        (Number(a.round || 0) - Number(b.round || 0)) ||
+        (Number(a.groupIndex || 0) - Number(b.groupIndex || 0))
+      );
+
+      const showAll = state.showAllUpcomingMatches === t.id;
+      const visibleReady = showAll ? sortedReady : sortedReady.slice(0, 6);
+
+      return `
+        <div class="space-y-6">
+          <!-- 1. STATS ESSENTIELLES DU TOURNOI -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <!-- Avancement -->
+            <div class="surface-card rounded-2xl p-4 space-y-2">
+              <div class="flex items-center justify-between text-[11px] font-bold uppercase text-zinc-400">
+                <span>Avancement</span>
+                <span class="text-sky-400">${completionPct}%</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2">
+                <div class="font-display font-extrabold text-2xl text-white">${completed.length}<span class="text-sm text-zinc-500 font-semibold"> / ${realMatches.length}</span></div>
+                <span class="text-[11px] font-semibold ${remainingCount > 0 ? 'text-amber-300' : 'text-emerald-400'}">
+                  ${remainingCount > 0 ? `${remainingCount} restant${remainingCount > 1 ? 's' : ''}` : 'Terminé'}
+                </span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-zinc-900 overflow-hidden">
+                <div class="h-full rounded-full ${completionPct === 100 ? 'bg-emerald-400' : 'bg-sky-400'} transition-all" style="width:${completionPct}%"></div>
+              </div>
+            </div>
+
+            <!-- Leader / Champion -->
+            <div class="surface-card rounded-2xl p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[11px] font-bold uppercase text-amber-300">
+                <span>${t.status === 'completed' ? '🏆 Champion' : '👑 En tête'}</span>
+                ${mvpInfo ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-400/35 truncate max-w-[110px]" title="MVP : ${escapeHtml(mvpInfo.name)}">⭐ ${escapeHtml(mvpInfo.name)}</span>` : ''}
+              </div>
+              ${leaderEntry ? `
+                <div class="mt-1.5 font-display font-bold text-base text-white truncate flex items-center gap-1.5">
+                  ${renderEntryFlags(leaderEntry, t)} ${escapeHtml(leaderEntry.name)}
+                </div>
+                <div class="text-xs text-zinc-400 mt-0.5 truncate">${leaderSub}</div>
+              ` : `<div class="mt-2 text-xs text-zinc-500">En attente du 1er match</div>`}
+            </div>
+
+            <!-- Meilleur scoreur -->
+            <div class="surface-card rounded-2xl p-4 flex flex-col justify-between">
+              <div class="text-[11px] font-bold uppercase text-emerald-400">⚡ Meilleure Attaque</div>
+              ${topScorer ? `
+                <div class="mt-1.5 font-display font-bold text-base text-white truncate flex items-center gap-1.5">
+                  ${renderEntryFlags(topScorer.entry, t)} ${escapeHtml(topScorer.entry.name)}
+                </div>
+                <div class="text-xs text-zinc-400 mt-0.5">
+                  <strong class="text-emerald-300">${topScorer.scored}</strong> ${escapeHtml(cfg.scoreUnit)} • diff <strong class="${topScorer.diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${topScorer.diff > 0 ? '+' : ''}${topScorer.diff}</strong>
+                </div>
+              ` : `<div class="mt-2 text-xs text-zinc-500">—</div>`}
+            </div>
+
+            <!-- Rythme + Accès rapide Stats complètes -->
+            <div class="surface-card rounded-2xl p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[11px] font-bold uppercase text-zinc-400">
+                <span>Moy. / Match</span>
+                <button type="button" onclick="state.tournamentDetailTab='stats';render()" class="text-[11px] font-bold text-sky-400 hover:text-sky-300 normal-case transition">
+                  Stats complètes →
+                </button>
+              </div>
+              <div class="mt-1 font-display font-extrabold text-2xl text-yellow-300">${avgScorePerMatch} <span class="text-xs font-semibold text-zinc-400">${escapeHtml(cfg.scoreUnit)}</span></div>
+              <div class="text-xs text-zinc-400 mt-0.5">${entries.length} participants • ${totalScore} total</div>
+            </div>
+          </div>
+
+          <!-- 2. MATCHS À VENIR (PRÊTS À JOUER) -->
+          ${sortedReady.length > 0 ? `
+            <div class="surface-card rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <h3 class="font-display font-bold text-base text-white flex items-center gap-2">
+                    <i data-lucide="calendar-clock" class="w-5 h-5 text-sky-400"></i> Matchs à venir
+                  </h3>
+                  <span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-xs font-bold text-sky-300">
+                    ${sortedReady.length} prêt${sortedReady.length > 1 ? 's' : ''}
+                  </span>
+                  ${pendingMatches.length > 0 ? `
+                    <span class="px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-semibold text-zinc-400">
+                      + ${pendingMatches.length} en attente de qualifiés
+                    </span>
+                  ` : ''}
+                </div>
+                ${sortedReady.length > 6 ? `
+                  <button type="button" onclick="state.showAllUpcomingMatches = state.showAllUpcomingMatches === '${t.id}' ? null : '${t.id}'; render();" class="text-xs font-bold text-sky-400 hover:text-sky-300 transition">
+                    ${showAll ? 'Réduire la liste ▲' : `Voir les ${sortedReady.length} matchs ▼`}
+                  </button>
+                ` : ''}
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                ${visibleReady.map(m => {
+                  const e1 = getEntry(t, m.p1Id);
+                  const e2 = getEntry(t, m.p2Id);
+                  const ctxLabel = getMatchContextLabel(t, m);
+                  return `
+                    <div onclick="openScoreModal('${t.id}', '${m.id}')" class="rounded-xl bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-400/55 p-3.5 cursor-pointer transition group space-y-2.5">
+                      <div class="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider">
+                        <span class="text-sky-300 truncate">${escapeHtml(ctxLabel)}</span>
+                        <span class="text-zinc-500 group-hover:text-sky-300 transition shrink-0">${editable ? 'Saisir score →' : 'Détails →'}</span>
+                      </div>
+                      <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                          ${renderEntryAvatars(e1, 'w-7 h-7 text-xs shrink-0', t)}
+                          <span class="text-xs font-bold text-white truncate">${renderEntryFlags(e1, t)} ${escapeHtml(e1 ? e1.name : 'P1')}</span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-extrabold text-amber-300">VS</span>
+                        <div class="flex items-center justify-end gap-2 min-w-0 text-right">
+                          <span class="text-xs font-bold text-white truncate">${escapeHtml(e2 ? e2.name : 'P2')} ${renderEntryFlags(e2, t)}</span>
+                          ${renderEntryAvatars(e2, 'w-7 h-7 text-xs shrink-0', t)}
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : pendingMatches.length > 0 ? `
+            <div class="rounded-2xl bg-zinc-950/70 border border-zinc-800 px-4 py-3 text-xs text-zinc-400 flex items-center gap-2">
+              <i data-lucide="clock" class="w-4 h-4 text-amber-400 shrink-0"></i>
+              <span>${pendingMatches.length} match${pendingMatches.length > 1 ? 's' : ''} en attente de qualifiés dans la suite du tournoi.</span>
+            </div>
+          ` : completed.length > 0 ? `
+            <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-3 text-xs font-semibold text-emerald-300 flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4"></i> Tous les matchs du tournoi sont terminés (${completed.length}/${realMatches.length}).</span>
+              <button type="button" onclick="state.tournamentDetailTab='stats';render()" class="text-emerald-200 hover:text-white underline shrink-0">Voir le bilan complet →</button>
+            </div>
+          ` : ''}
+
+          <!-- 3. ARBRE / POULES / MATCHS EXISTANTS -->
+          ${renderTournamentBracketSection(t)}
+        </div>
+      `;
+    }
+
+    function renderTournamentBracketSection(t) {
+      const entries = getTournamentEntries(t);
+      const matches = t.matches || [];
+
+      let podiumHtml = '';
+      if (t.status === 'completed' && t.standings && t.standings.length > 0) {
+        const top3 = t.standings.slice(0, 3);
+        podiumHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            ${top3.map(s => {
+              const ent = getEntry(t, s.entryId || s.playerId);
+              const style = s.rank === 1
+                ? 'border-emerald-500/45 bg-emerald-500/10'
+                : s.rank === 2
+                  ? 'border-yellow-400/40 bg-yellow-500/10'
+                  : 'border-orange-500/40 bg-orange-500/10';
+              return `
+                <div class="rounded-2xl border p-4 flex items-center gap-3 ${style}">
+                  ${renderRankBadge(s.rank, s.label)}
+                  ${renderEntryAvatars(ent, 'w-9 h-9 text-sm', t)}
+                  <div class="min-w-0 flex-1">
+                    <div class="font-display font-bold text-white truncate flex items-center gap-1.5">
+                      ${renderEntryFlags(ent, t)} ${escapeHtml(ent ? ent.name : 'Inconnu')} ${renderBotBadge(ent)}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      if (t.format === 'single_elim') {
+        const upper = matches.filter(m => m.bracket === 'upper');
+        const third = matches.find(m => m.bracket === 'third');
+        return `
+          <div class="space-y-6">
+            ${podiumHtml}
+            ${renderEliminationGrid(t, upper, 'Arbre Principal')}
+            ${third ? `
+              <div class="space-y-2 max-w-xs">
+                <h4 class="font-display font-bold text-sm uppercase tracking-wider text-orange-300">Petite Finale (3e place)</h4>
+                ${renderMatchCard(t, third)}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      if (t.format === 'double_elim') {
+        const upper = matches.filter(m => m.bracket === 'upper');
+        const lower = matches.filter(m => m.bracket === 'lower');
+        const grand = matches.filter(m => m.bracket === 'grand');
+        return `
+          <div class="space-y-8">
+            ${podiumHtml}
+            ${renderEliminationGrid(t, upper, 'Upper Bracket (Gagnants)')}
+            ${renderEliminationGrid(t, lower, 'Lower Bracket (Repêchage)')}
+            <div class="space-y-3">
+              <h4 class="font-display font-bold text-sm uppercase tracking-wider text-amber-300">Grande Finale & Bracket Reset</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+                ${grand.map((m, idx) => `
+                  <div class="space-y-1.5">
+                    <div class="text-xs font-semibold text-zinc-400">${idx === 0 ? 'Grande Finale' : 'Bracket Reset (si le finaliste Lower gagne)'}</div>
+                    ${renderMatchCard(t, m)}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (t.format === 'round_robin' || t.format === 'swiss') {
+        const entryIds = entries.map(e => e.id);
+        const table = computeLeagueTable(entryIds, matches, t);
+        const rounds = [...new Set(matches.map(m => m.round))].sort((a, b) => a - b);
+
+        return `
+          <div class="space-y-6">
+            ${podiumHtml}
+            ${renderLeagueTableCard(t, table, t.format === 'swiss' ? 'Classement Suisse' : 'Classement Championnat', 0)}
+            <div class="space-y-5">
+              ${rounds.map(r => {
+                const rMatches = matches.filter(m => m.round === r);
+                return `
+                  <div class="space-y-2.5">
+                    <h4 class="font-display font-bold text-sm uppercase tracking-wider text-sky-300">Journée / Ronde ${r}</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      ${rMatches.map(m => renderMatchCard(t, m)).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (t.format === 'groups_playoffs') {
+        const groupCount = Number(t.groupCount || 2);
+        const groups = Array.from({ length: groupCount }, () => []);
+        entries.forEach((e, idx) => groups[idx % groupCount].push(e.id));
+        const qualPerGroup = Math.max(1, Math.floor(Number(t.playoffQualifiers || 4) / groupCount));
+        const poUpper = matches.filter(m => m.stage === 'playoff' && m.bracket === 'upper');
+        const poThird = matches.find(m => m.stage === 'playoff' && m.bracket === 'third');
+
+        return `
+          <div class="space-y-8">
+            ${podiumHtml}
+
+            ${t.playoffsStarted ? `
+              <div class="space-y-5">
+                <h3 class="font-display font-bold text-lg text-amber-300 flex items-center gap-2">
+                  <i data-lucide="trophy" class="w-5 h-5"></i> Phase Finale (Playoffs)
+                </h3>
+                ${renderEliminationGrid(t, poUpper, 'Tableau Final')}
+                ${poThird ? `
+                  <div class="space-y-2 max-w-xs">
+                    <h4 class="font-display font-bold text-sm uppercase tracking-wider text-orange-300">Petite Finale (3e place)</h4>
+                    ${renderMatchCard(t, poThird)}
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+
+            <div class="space-y-6">
+              <h3 class="font-display font-bold text-lg text-white">Phase de Poules</h3>
+              <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                ${groups.map((gIds, gIdx) => {
+                  const gMatches = matches.filter(m => m.stage === 'group' && m.groupIndex === gIdx);
+                  const gTable = computeLeagueTable(gIds, gMatches, t);
+                  const letter = String.fromCharCode(65 + gIdx);
+                  return `
+                    <div class="space-y-3">
+                      ${renderLeagueTableCard(t, gTable, `Poule ${letter}`, qualPerGroup)}
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${gMatches.map(m => renderMatchCard(t, m)).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return '';
+    }
+
+    function renderEliminationGrid(t, bracketMatches, title) {
+      if (!bracketMatches || bracketMatches.length === 0) return '';
+      const rounds = [...new Set(bracketMatches.map(m => m.round))].sort((a, b) => a - b);
+      const maxR = rounds[rounds.length - 1];
+
+      const getRoundLabel = (r) => {
+        if (title.includes('Lower')) return `Lower R${r}`;
+        const diff = maxR - r;
+        if (diff === 0) return 'Finale';
+        if (diff === 1) return 'Demi-finales';
+        if (diff === 2) return 'Quarts de finale';
+        if (diff === 3) return '8es de finale';
+        return `Tour ${r}`;
+      };
+
+      return `
+        <div class="space-y-3">
+          <h4 class="font-display font-bold text-sm uppercase tracking-wider text-sky-300">${escapeHtml(title)}</h4>
+          <div class="bracket-scroll flex gap-6">
+            ${rounds.map(r => {
+              const rMatches = bracketMatches.filter(m => m.round === r).sort((a, b) => a.matchIndex - b.matchIndex);
+              return `
+                <div class="bracket-round">
+                  <div class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3 text-center">${getRoundLabel(r)}</div>
+                  <div class="flex flex-col justify-around flex-1 gap-3">
+                    ${rMatches.map(m => `<div class="bracket-match-wrapper">${renderMatchCard(t, m)}</div>`).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMatchCard(t, m) {
+      const e1 = getEntry(t, m.p1Id);
+      const e2 = getEntry(t, m.p2Id);
+      const isBye = m.status === 'bye' || m.p1Id === 'BYE' || m.p2Id === 'BYE';
+      const clickable = !isBye && m.p1Id && m.p2Id;
+      const p1Win = m.status === 'completed' && m.winnerId === m.p1Id;
+      const p2Win = m.status === 'completed' && m.winnerId === m.p2Id;
+      const isDraw = m.status === 'completed' && m.winnerId === 'DRAW';
+      const method = m.details && m.details.winMethod ? m.details.winMethod : '';
+
+      const renderRow = (entry, rawId, score, isWin, isLose) => {
+        const isByeSlot = rawId === 'BYE';
+        const label = isByeSlot ? 'BYE (Exempt)' : (entry ? entry.name : 'À déterminer');
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 ${isWin ? 'bg-emerald-500/12' : isDraw ? 'bg-yellow-500/10' : ''}">
+            <div class="flex items-center gap-2 min-w-0">
+              ${entry ? renderEntryAvatars(entry, 'w-5 h-5 text-[10px]', t) : '<div class="w-5 h-5 rounded-full bg-zinc-800/80 shrink-0"></div>'}
+              <span class="text-xs truncate flex items-center gap-1 ${isWin ? 'font-bold text-emerald-300' : isLose ? 'text-zinc-500' : entry ? 'text-zinc-200 font-medium' : 'text-zinc-600 italic'}">
+                ${entry ? renderEntryFlags(entry, t) : ''}
+                <span class="truncate">${escapeHtml(label)}</span>
+                ${entry ? renderBotBadge(entry) : ''}
+              </span>
+            </div>
+            <span class="font-display font-bold text-xs px-1.5 py-0.5 rounded ${
+              isWin ? 'bg-emerald-500/20 text-emerald-300'
+              : isDraw ? 'bg-yellow-500/20 text-yellow-300'
+              : m.status === 'completed' ? 'bg-rose-500/15 text-rose-300'
+              : 'text-zinc-600'
+            }">${m.status === 'completed' ? score : '—'}</span>
+          </div>
+        `;
+      };
+
+      return `
+        <div ${clickable ? `onclick="openScoreModal('${t.id}', '${m.id}')"` : ''} class="w-full rounded-xl bg-zinc-950/90 border ${
+          m.status === 'completed' ? 'border-zinc-700/90 hover:border-sky-400/70'
+          : clickable ? 'border-sky-400/35 hover:border-sky-400'
+          : 'border-zinc-800/80 opacity-75'
+        } overflow-hidden transition ${clickable ? 'cursor-pointer shadow-sm hover:shadow-sky-500/10' : ''}">
+          <div class="divide-y divide-zinc-800/80">
+            ${renderRow(e1, m.p1Id, m.score1, p1Win, p2Win)}
+            ${renderRow(e2, m.p2Id, m.score2, p2Win, p1Win)}
+          </div>
+          ${method || (clickable && m.status !== 'completed') ? `
+            <div class="px-3 py-1 bg-zinc-900/80 border-t border-zinc-800/70 flex items-center justify-between text-[10px]">
+              <span class="text-zinc-400 truncate">${method ? escapeHtml(method) : 'Cliquer pour saisir'}</span>
+              ${clickable ? `<span class="text-sky-400 font-semibold">${m.status === 'completed' ? 'Modifier' : 'Score →'}</span>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderLeagueTableCard(t, table, title, qualifiersCount = 0) {
+      return `
+        <div class="surface-card rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
+            <h4 class="font-display font-bold text-sm text-white">${escapeHtml(title)}</h4>
+            ${qualifiersCount > 0 ? `<span class="text-[11px] font-semibold text-emerald-400">Top ${qualifiersCount} qualifiés</span>` : ''}
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-[10px] uppercase tracking-wider text-zinc-400 border-b border-zinc-800 bg-zinc-950/60">
+                  <th class="py-2.5 px-3 text-left">#</th>
+                  <th class="py-2.5 px-3 text-left">Participant</th>
+                  <th class="py-2.5 px-2 text-center">J</th>
+                  <th class="py-2.5 px-2 text-center text-emerald-400">V</th>
+                  <th class="py-2.5 px-2 text-center text-yellow-300">N</th>
+                  <th class="py-2.5 px-2 text-center text-rose-400">D</th>
+                  <th class="py-2.5 px-2 text-center">Diff</th>
+                  <th class="py-2.5 px-3 text-center text-amber-300">Pts</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-800/70">
+                ${table.map((row, idx) => {
+                  const ent = getEntry(t, row.entryId);
+                  const rank = idx + 1;
+                  const isQual = qualifiersCount > 0 && rank <= qualifiersCount;
+                  const isDanger = table.length >= 4 && rank === table.length;
+                  const rowBg = isQual
+                    ? 'bg-emerald-500/8 border-l-2 border-l-emerald-400'
+                    : isDanger
+                      ? 'bg-rose-500/8 border-l-2 border-l-rose-500'
+                      : rank === 1 ? 'bg-emerald-500/8' : rank === 2 ? 'bg-yellow-500/5' : rank === 3 ? 'bg-orange-500/5' : '';
+                  return `
+                    <tr class="${rowBg} hover:bg-zinc-900/60 transition">
+                      <td class="py-2.5 px-3 font-display font-bold ${rank === 1 ? 'text-emerald-400' : rank === 2 ? 'text-yellow-300' : rank === 3 ? 'text-orange-400' : isDanger ? 'text-rose-400' : 'text-zinc-400'}">${rank}</td>
+                      <td class="py-2.5 px-3">
+                        <div class="flex items-center gap-2">
+                          ${renderEntryAvatars(ent, 'w-6 h-6 text-[10px]', t)}
+                          <span class="font-semibold text-white flex items-center gap-1.5">
+                            ${renderEntryFlags(ent, t)} ${escapeHtml(ent ? ent.name : 'Inconnu')} ${renderBotBadge(ent)}
+                          </span>
+                        </div>
+                      </td>
+                      <td class="py-2.5 px-2 text-center text-zinc-300">${row.played}</td>
+                      <td class="py-2.5 px-2 text-center font-bold text-emerald-400">${row.wins}</td>
+                      <td class="py-2.5 px-2 text-center font-bold text-yellow-300">${row.draws}</td>
+                      <td class="py-2.5 px-2 text-center font-bold text-rose-400">${row.losses}</td>
+                      <td class="py-2.5 px-2 text-center font-bold ${row.diff > 0 ? 'text-emerald-400' : row.diff < 0 ? 'text-rose-400' : 'text-zinc-400'}">${row.diff > 0 ? '+' : ''}${row.diff}</td>
+                      <td class="py-2.5 px-3 text-center font-display font-extrabold text-amber-300">${row.points}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
     function renderTournamentFullStats(t) {
       const game = getGame(t.gameId);
       const cfg = getGameMatchConfig(game);
@@ -4090,1058 +4918,10 @@
         </div>
       `;
     }
-    window.renderTournamentFullStats = renderTournamentFullStats;
 
-    // =========================================================================
-    // 7C-TER. VUE ARBRE & MATCHS : STATS ESSENTIELLES + MATCHS À VENIR + ARBRE
-    // =========================================================================
-    function getMatchContextLabel(t, m) {
-      if (m.label) return m.label;
-      if (m.id === 'GF-1') return 'Grande Finale';
-      if (m.id === 'GF-2') return 'Grande Finale (Reset)';
-      if (m.isThirdPlace || String(m.id || '').includes('3RD')) return 'Petite Finale (3e)';
-      if (m.stage === 'group') {
-        const letter = String.fromCharCode(65 + Number(m.groupIndex || 0));
-        return `Poule ${letter}${m.round ? ` • J${m.round}` : ''}`;
-      }
-      if (t.format === 'swiss') return `Ronde Suisse ${m.round || 1}`;
-      if (t.format === 'round_robin') return `Journée ${m.round || 1}`;
-      if (m.stage === 'lower' || String(m.id || '').startsWith('LB')) return `Lower • Tour ${m.round || 1}`;
-      if (m.stage === 'upper' || String(m.id || '').startsWith('UB')) return `Upper • Tour ${m.round || 1}`;
-      if (m.stage === 'playoff' || String(m.id || '').startsWith('PO')) return `Playoffs • Tour ${m.round || 1}`;
-      return m.round ? `Tour ${m.round}` : (m.id || 'Match');
-    }
-
-    function renderTournamentBracketWithOverview(t) {
-      const game = getGame(t.gameId);
-      const cfg = getGameMatchConfig(game);
-      const ptsCfg = getTournamentPointsConfig(t);
-      const entries = getTournamentEntries(t);
-      const editable = typeof canEdit === 'function' ? canEdit() : true;
-
-      // Filtrage des matchs réels (hors BYE et hors GF-2 non activé)
-      const realMatches = (t.matches || []).filter(m => {
-        if (m.p1Id === 'BYE' || m.p2Id === 'BYE') return false;
-        if (m.id === 'GF-2' && !m.p1Id && !m.p2Id) return false;
-        return true;
-      });
-
-      const completed = realMatches.filter(m => m.status === 'completed' && m.p1Id && m.p2Id);
-      const readyMatches = realMatches.filter(m => m.status !== 'completed' && m.p1Id && m.p2Id);
-      const pendingMatches = realMatches.filter(m => m.status !== 'completed' && (!m.p1Id || !m.p2Id));
-      const remainingCount = readyMatches.length + pendingMatches.length;
-      const completionPct = realMatches.length > 0 ? Math.round((completed.length / realMatches.length) * 100) : 0;
-
-      // Calcul rapide des stats essentielles
-      let totalScore = 0;
-      const perfMap = {};
-      entries.forEach(e => {
-        perfMap[e.id] = { entry: e, played: 0, wins: 0, draws: 0, losses: 0, points: 0, scored: 0, conceded: 0 };
-      });
-
-      completed.forEach(m => {
-        const s1 = Number(m.score1 || 0);
-        const s2 = Number(m.score2 || 0);
-        totalScore += (s1 + s2);
-
-        const apply = (id, myS, oppS, res) => {
-          const r = perfMap[id];
-          if (!r) return;
-          r.played++;
-          r.scored += myS;
-          r.conceded += oppS;
-          if (res === 'win') { r.wins++; r.points += ptsCfg.win; }
-          else if (res === 'draw') { r.draws++; r.points += ptsCfg.draw; }
-          else { r.losses++; r.points += ptsCfg.loss; }
-        };
-
-        const r1 = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === m.p1Id ? 'win' : 'loss');
-        const r2 = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === m.p2Id ? 'win' : 'loss');
-        apply(m.p1Id, s1, s2, r1);
-        apply(m.p2Id, s2, s1, r2);
-      });
-
-      const ranked = Object.values(perfMap)
-        .map(r => ({
-          ...r,
-          diff: r.scored - r.conceded,
-          winRate: r.played > 0 ? Math.round((r.wins / r.played) * 100) : 0
-        }))
-        .sort((a, b) => b.points - a.points || b.wins - a.wins || b.diff - a.diff || b.scored - a.scored);
-
-      // Leader actuel (ou Champion officiel si tournoi terminé)
-      let leaderEntry = null;
-      let leaderSub = 'Aucun match joué';
-      if (t.status === 'completed' && Array.isArray(t.standings) && t.standings.length > 0) {
-        const champRow = t.standings.find(s => Number(s.rank) === 1) || t.standings[0];
-        const champId = champRow.entryId || champRow.playerId;
-        leaderEntry = getEntry(t, champId);
-        const p = perfMap[champId];
-        leaderSub = p ? `Champion • ${p.wins}V-${p.losses}D` : 'Champion officiel';
-      } else if (ranked.length > 0 && ranked[0].played > 0) {
-        leaderEntry = ranked[0].entry;
-        leaderSub = `${ranked[0].wins}V-${ranked[0].losses}D • ${ranked[0].points} pts (${ranked[0].winRate}%)`;
-      }
-
-      // Meilleure attaque / meilleur scoreur
-      const playedRanked = ranked.filter(r => r.played > 0);
-      const topScorer = playedRanked.length > 0
-        ? [...playedRanked].sort((a, b) => b.scored - a.scored || b.diff - a.diff)[0]
-        : null;
-
-      // MVP désigné
-      const mvpInfo = t.mvpPlayerId
-        ? (typeof getParticipantInfo === 'function' ? getParticipantInfo(t.mvpPlayerId, t) : getPlayer(t.mvpPlayerId))
-        : null;
-
-      const avgScorePerMatch = completed.length > 0 ? (totalScore / completed.length).toFixed(1) : '0.0';
-
-      // Tri des matchs prêts à jouer (par tour puis poule)
-      const sortedReady = [...readyMatches].sort((a, b) =>
-        (Number(a.round || 0) - Number(b.round || 0)) ||
-        (Number(a.groupIndex || 0) - Number(b.groupIndex || 0))
-      );
-
-      const showAll = state.showAllUpcomingMatches === t.id;
-      const visibleReady = showAll ? sortedReady : sortedReady.slice(0, 6);
-
-      return `
-        <div class="space-y-6">
-          <!-- 1. STATS ESSENTIELLES DU TOURNOI -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <!-- Avancement -->
-            <div class="surface-card rounded-2xl p-4 space-y-2">
-              <div class="flex items-center justify-between text-[11px] font-bold uppercase text-zinc-400">
-                <span>Avancement</span>
-                <span class="text-sky-400">${completionPct}%</span>
-              </div>
-              <div class="flex items-baseline justify-between gap-2">
-                <div class="font-display font-extrabold text-2xl text-white">${completed.length}<span class="text-sm text-zinc-500 font-semibold"> / ${realMatches.length}</span></div>
-                <span class="text-[11px] font-semibold ${remainingCount > 0 ? 'text-amber-300' : 'text-emerald-400'}">
-                  ${remainingCount > 0 ? `${remainingCount} restant${remainingCount > 1 ? 's' : ''}` : 'Terminé'}
-                </span>
-              </div>
-              <div class="h-1.5 w-full rounded-full bg-zinc-900 overflow-hidden">
-                <div class="h-full rounded-full ${completionPct === 100 ? 'bg-emerald-400' : 'bg-sky-400'} transition-all" style="width:${completionPct}%"></div>
-              </div>
-            </div>
-
-            <!-- Leader / Champion -->
-            <div class="surface-card rounded-2xl p-4 flex flex-col justify-between">
-              <div class="flex items-center justify-between text-[11px] font-bold uppercase text-amber-300">
-                <span>${t.status === 'completed' ? '🏆 Champion' : '👑 En tête'}</span>
-                ${mvpInfo ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-400/35 truncate max-w-[110px]" title="MVP : ${escapeHtml(mvpInfo.name)}">⭐ ${escapeHtml(mvpInfo.name)}</span>` : ''}
-              </div>
-              ${leaderEntry ? `
-                <div class="mt-1.5 font-display font-bold text-base text-white truncate flex items-center gap-1.5">
-                  ${renderEntryFlags(leaderEntry, t)} ${escapeHtml(leaderEntry.name)}
-                </div>
-                <div class="text-xs text-zinc-400 mt-0.5 truncate">${leaderSub}</div>
-              ` : `<div class="mt-2 text-xs text-zinc-500">En attente du 1er match</div>`}
-            </div>
-
-            <!-- Meilleur scoreur -->
-            <div class="surface-card rounded-2xl p-4 flex flex-col justify-between">
-              <div class="text-[11px] font-bold uppercase text-emerald-400">⚡ Meilleure Attaque</div>
-              ${topScorer ? `
-                <div class="mt-1.5 font-display font-bold text-base text-white truncate flex items-center gap-1.5">
-                  ${renderEntryFlags(topScorer.entry, t)} ${escapeHtml(topScorer.entry.name)}
-                </div>
-                <div class="text-xs text-zinc-400 mt-0.5">
-                  <strong class="text-emerald-300">${topScorer.scored}</strong> ${escapeHtml(cfg.scoreUnit)} • diff <strong class="${topScorer.diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${topScorer.diff > 0 ? '+' : ''}${topScorer.diff}</strong>
-                </div>
-              ` : `<div class="mt-2 text-xs text-zinc-500">—</div>`}
-            </div>
-
-            <!-- Rythme + Accès rapide Stats complètes -->
-            <div class="surface-card rounded-2xl p-4 flex flex-col justify-between">
-              <div class="flex items-center justify-between text-[11px] font-bold uppercase text-zinc-400">
-                <span>Moy. / Match</span>
-                <button type="button" onclick="state.tournamentDetailTab='stats';render()" class="text-[11px] font-bold text-sky-400 hover:text-sky-300 normal-case transition">
-                  Stats complètes →
-                </button>
-              </div>
-              <div class="mt-1 font-display font-extrabold text-2xl text-yellow-300">${avgScorePerMatch} <span class="text-xs font-semibold text-zinc-400">${escapeHtml(cfg.scoreUnit)}</span></div>
-              <div class="text-xs text-zinc-400 mt-0.5">${entries.length} participants • ${totalScore} total</div>
-            </div>
-          </div>
-
-          <!-- 2. MATCHS À VENIR (PRÊTS À JOUER) -->
-          ${sortedReady.length > 0 ? `
-            <div class="surface-card rounded-2xl p-5 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-2.5">
-                  <h3 class="font-display font-bold text-base text-white flex items-center gap-2">
-                    <i data-lucide="calendar-clock" class="w-5 h-5 text-sky-400"></i> Matchs à venir
-                  </h3>
-                  <span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-xs font-bold text-sky-300">
-                    ${sortedReady.length} prêt${sortedReady.length > 1 ? 's' : ''}
-                  </span>
-                  ${pendingMatches.length > 0 ? `
-                    <span class="px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-semibold text-zinc-400">
-                      + ${pendingMatches.length} en attente de qualifiés
-                    </span>
-                  ` : ''}
-                </div>
-                ${sortedReady.length > 6 ? `
-                  <button type="button" onclick="state.showAllUpcomingMatches = state.showAllUpcomingMatches === '${t.id}' ? null : '${t.id}'; render();" class="text-xs font-bold text-sky-400 hover:text-sky-300 transition">
-                    ${showAll ? 'Réduire la liste ▲' : `Voir les ${sortedReady.length} matchs ▼`}
-                  </button>
-                ` : ''}
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                ${visibleReady.map(m => {
-                  const e1 = getEntry(t, m.p1Id);
-                  const e2 = getEntry(t, m.p2Id);
-                  const ctxLabel = getMatchContextLabel(t, m);
-                  return `
-                    <div onclick="openScoreModal('${t.id}', '${m.id}')" class="rounded-xl bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-400/55 p-3.5 cursor-pointer transition group space-y-2.5">
-                      <div class="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider">
-                        <span class="text-sky-300 truncate">${escapeHtml(ctxLabel)}</span>
-                        <span class="text-zinc-500 group-hover:text-sky-300 transition shrink-0">${editable ? 'Saisir score →' : 'Détails →'}</span>
-                      </div>
-                      <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                        <div class="flex items-center gap-2 min-w-0">
-                          ${renderEntryAvatars(e1, 'w-7 h-7 text-xs shrink-0', t)}
-                          <span class="text-xs font-bold text-white truncate">${renderEntryFlags(e1, t)} ${escapeHtml(e1 ? e1.name : 'P1')}</span>
-                        </div>
-                        <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-extrabold text-amber-300">VS</span>
-                        <div class="flex items-center justify-end gap-2 min-w-0 text-right">
-                          <span class="text-xs font-bold text-white truncate">${escapeHtml(e2 ? e2.name : 'P2')} ${renderEntryFlags(e2, t)}</span>
-                          ${renderEntryAvatars(e2, 'w-7 h-7 text-xs shrink-0', t)}
-                        </div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          ` : pendingMatches.length > 0 ? `
-            <div class="rounded-2xl bg-zinc-950/70 border border-zinc-800 px-4 py-3 text-xs text-zinc-400 flex items-center gap-2">
-              <i data-lucide="clock" class="w-4 h-4 text-amber-400 shrink-0"></i>
-              <span>${pendingMatches.length} match${pendingMatches.length > 1 ? 's' : ''} en attente de qualifiés dans la suite du tournoi.</span>
-            </div>
-          ` : completed.length > 0 ? `
-            <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-3 text-xs font-semibold text-emerald-300 flex items-center justify-between gap-2">
-              <span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4"></i> Tous les matchs du tournoi sont terminés (${completed.length}/${realMatches.length}).</span>
-              <button type="button" onclick="state.tournamentDetailTab='stats';render()" class="text-emerald-200 hover:text-white underline shrink-0">Voir le bilan complet →</button>
-            </div>
-          ` : ''}
-
-          <!-- 3. ARBRE / POULES / MATCHS EXISTANTS -->
-          ${renderTournamentBracketSection(t)}
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // 7C-QUATER. BANNIÈRES GRAND FORMAT (PAGE TOURNOI & PAGE JEU)
-    // =========================================================================
-    function renderTournamentHeroBanner(t) {
-      const game = getGame(t.gameId);
-      const catMeta = getCategoryMeta((game && game.category) || 'ESPORT');
-      const gameColor = (game && game.color) || catMeta.color || '#38bdf8';
-      const rgb = hexToRgbString(gameColor);
-      const cfg = getGameMatchConfig(game);
-      const ptsCfg = getTournamentPointsConfig(t);
-      const entries = getTournamentEntries(t);
-      const admin = typeof isAdmin === 'function' ? isAdmin() : true;
-
-      const realMatches = (t.matches || []).filter(m => {
-        if (m.p1Id === 'BYE' || m.p2Id === 'BYE') return false;
-        if (m.id === 'GF-2' && !m.p1Id && !m.p2Id) return false;
-        return true;
-      });
-      const completedMatches = realMatches.filter(m => m.status === 'completed' && m.p1Id && m.p2Id);
-      const progressPct = realMatches.length > 0
-        ? Math.round((completedMatches.length / realMatches.length) * 100)
-        : 0;
-
-      const isCompleted = t.status === 'completed';
-      const formatLabel = FORMAT_LABELS[t.format] || FORMAT_SHORT[t.format] || t.format || 'Tournoi';
-      const modeLabel = t.teamSize && Number(t.teamSize) > 1
-        ? `${t.teamSize}v${t.teamSize}`
-        : (t.mode === 'team' ? 'Équipes' : '1v1');
-      const dateLabel = t.createdAt
-        ? new Date(t.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
-        : '';
-
-      // Liste des joueurs réels éligibles au titre MVP
-      const mvpIds = new Set();
-      entries.forEach(e => {
-        if (e.isBot) return;
-        (e.playerIds || []).forEach(pid => { if (pid) mvpIds.add(pid); });
-      });
-      const mvpPlayers = Array.from(mvpIds)
-        .map(pid => getPlayer(pid))
-        .filter(Boolean)
-        .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-
-      const podium = isCompleted && Array.isArray(t.standings)
-        ? [...t.standings].sort((a, b) => Number(a.rank) - Number(b.rank)).slice(0, 3)
-        : [];
-
-      return `
-        <div style="--game-rgb: ${rgb};" class="game-hero-banner rounded-3xl">
-          <!-- Arrière-plan image du jeu + dégradé couleur du jeu -->
-          ${game && game.imageUrl ? `
-            <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="absolute inset-0 w-full h-full object-cover object-center scale-105 opacity-45 blur-[2px] pointer-events-none" />
-          ` : `
-            <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 22% 30%, rgba(${rgb}, 0.34) 0%, #141417 72%);"></div>
-          `}
-          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(105deg, rgba(9, 9, 11, 0.88) 0%, rgba(${rgb}, 0.24) 48%, rgba(9, 9, 11, 0.94) 100%);"></div>
-          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, rgba(9, 9, 11, 0.28) 0%, rgba(9, 9, 11, 0.55) 60%, rgba(9, 9, 11, 0.96) 100%);"></div>
-
-          <div class="relative z-10 p-5 sm:p-7 space-y-5">
-            <!-- Barre retour + actions Admin -->
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="navigate('tournaments')" class="px-3 py-1.5 rounded-xl bg-zinc-950/75 hover:bg-zinc-900 border border-white/15 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 backdrop-blur-md transition">
-                  <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Tournois
-                </button>
-                ${game ? `
-                  <button type="button" onclick="navigate('game_detail', '${game.id}')" class="px-3 py-1.5 rounded-xl backdrop-blur-md text-xs font-bold flex items-center gap-1.5 transition hover:brightness-110" style="background: rgba(${rgb}, 0.22); border: 1px solid rgba(${rgb}, 0.5); color: #f4f4f5;">
-                    <span>${escapeHtml(game.emoji || '🎮')}</span>
-                    <span>${escapeHtml(game.name)}</span>
-                  </button>
-                ` : ''}
-              </div>
-
-              <div class="flex flex-wrap items-center gap-2">
-                <button data-edit-only type="button" onclick="openTournamentEditModal('${t.id}')" class="px-3 py-1.5 rounded-xl bg-zinc-950/80 hover:bg-zinc-900 border border-white/15 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 backdrop-blur-md transition">
-                  <i data-lucide="sliders" class="w-3.5 h-3.5 text-sky-400"></i> Règles & Infos
-                </button>
-                ${isCompleted ? `
-                  <button data-edit-only type="button" onclick="reopenTournament('${t.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-xs font-bold text-amber-200 flex items-center gap-1.5 backdrop-blur-md transition">
-                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Rouvrir
-                  </button>
-                ` : `
-                  <button data-edit-only type="button" onclick="forceCompleteTournament('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-200 flex items-center gap-1.5 backdrop-blur-md transition">
-                    <i data-lucide="flag" class="w-3.5 h-3.5"></i> Clôturer
-                  </button>
-                `}
-                <button data-edit-only type="button" onclick="confirmDelete('tournaments', '${t.id}')" class="p-1.5 rounded-xl bg-zinc-950/80 hover:bg-rose-500/25 border border-white/15 hover:border-rose-400/50 text-zinc-300 hover:text-rose-200 backdrop-blur-md transition" title="Supprimer le tournoi">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
-              </div>
-            </div>
-
-            <!-- Corps du Hero : Jaquette portrait grand format + Infos tournoi -->
-            <div class="flex flex-col md:flex-row items-start md:items-end gap-5 sm:gap-7">
-              <!-- Jaquette du jeu grand format -->
-              <div ${game ? `onclick="navigate('game_detail', '${game.id}')"` : ''} class="game-hero-cover relative w-32 sm:w-40 md:w-44 aspect-[3/4] rounded-2xl overflow-hidden shrink-0 ${game ? 'cursor-pointer' : ''} bg-zinc-950">
-                ${game && game.imageUrl ? `
-                  <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="w-full h-full object-cover" />
-                ` : `
-                  <div class="w-full h-full flex items-center justify-center text-6xl select-none" style="background: radial-gradient(circle at 50% 35%, rgba(${rgb}, 0.38) 0%, #141417 78%);">
-                    <span>${escapeHtml((game && game.emoji) || '🏆')}</span>
-                  </div>
-                `}
-                <div class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/80 to-transparent flex items-end p-2.5">
-                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md backdrop-blur-md border ${catMeta.badgeClass} truncate">${escapeHtml((game && game.category) || 'TOURNOI')}</span>
-                </div>
-              </div>
-
-              <!-- Infos principales -->
-              <div class="flex-1 min-w-0 space-y-3.5 w-full">
-                <div class="flex flex-wrap items-center gap-2">
-                  ${isCompleted ? `
-                    <span class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-500/20 border border-amber-400/50 text-amber-200">🏆 Terminé</span>
-                  ` : `
-                    <span class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 flex items-center gap-1.5">
-                      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> En cours
-                    </span>
-                  `}
-                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-950/75 border border-white/15 text-zinc-100">${escapeHtml(formatLabel)}</span>
-                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-950/75 border border-white/15 text-zinc-200">${escapeHtml(modeLabel)}</span>
-                  ${dateLabel ? `<span class="text-xs text-zinc-300/80 ml-auto">${escapeHtml(dateLabel)}</span>` : ''}
-                </div>
-
-                <div>
-                  <h2 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight leading-tight drop-shadow">
-                    ${escapeHtml(t.name)}
-                  </h2>
-                  <p class="text-xs sm:text-sm text-zinc-300/90 mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span><strong class="text-white">${entries.length}</strong> participants</span>
-                    <span>•</span>
-                    <span><strong class="text-white">${completedMatches.length}/${realMatches.length}</strong> matchs (${progressPct}%)</span>
-                    <span>•</span>
-                    <span>Score : <strong class="text-zinc-100">${escapeHtml(cfg.scoreUnit)}</strong></span>
-                    <span>•</span>
-                    <span>Barème <strong class="text-emerald-300">${ptsCfg.win}V</strong>/<strong class="text-yellow-300">${ptsCfg.draw}N</strong>/<strong class="text-rose-300">${ptsCfg.loss}D</strong></span>
-                  </p>
-                </div>
-
-                <!-- Podium officiel si terminé + Sélecteur MVP -->
-                <div class="flex flex-wrap items-center gap-3 pt-1">
-                  ${podium.length > 0 ? `
-                    <div class="flex flex-wrap items-center gap-2">
-                      ${podium.map((s, i) => {
-                        const ent = getEntry(t, s.entryId || s.playerId);
-                        if (!ent) return '';
-                        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉';
-                        const cls = i === 0
-                          ? 'bg-amber-500/20 border-amber-400/50 text-amber-100'
-                          : i === 1
-                            ? 'bg-zinc-200/15 border-zinc-400/40 text-zinc-100'
-                            : 'bg-orange-500/20 border-orange-400/40 text-orange-100';
-                        return `
-                          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border backdrop-blur-md ${cls}">
-                            <span>${medal}</span>
-                            <span>${renderEntryFlags(ent, t)} ${escapeHtml(ent.name)}</span>
-                          </span>
-                        `;
-                      }).join('')}
-                    </div>
-                  ` : ''}
-
-                  ${mvpPlayers.length > 0 ? `
-                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-950/75 border border-amber-400/35 backdrop-blur-md">
-                      <span class="text-[11px] font-bold text-amber-300 shrink-0">⭐ MVP :</span>
-                      <select ${!admin ? 'disabled' : ''} onchange="setTournamentMvp('${t.id}', this.value)" class="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer">
-                        <option value="" class="bg-zinc-950 text-zinc-400">-- Aucun --</option>
-                        ${mvpPlayers.map(p => `<option value="${p.id}" class="bg-zinc-950 text-white" ${t.mvpPlayerId === p.id ? 'selected' : ''}>${escapeHtml(p.nationality || '')} ${escapeHtml(p.name)}</option>`).join('')}
-                      </select>
-                    </div>
-                  ` : ''}
-                </div>
-
-                <!-- Barre de progression couleur du jeu -->
-                <div class="pt-1">
-                  <div class="h-2 w-full rounded-full bg-zinc-950/85 overflow-hidden border border-white/10">
-                    <div class="h-full rounded-full transition-all duration-500" style="width:${progressPct}%; background: linear-gradient(90deg, rgba(${rgb}, 0.72), ${escapeHtml(gameColor)});"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderGameHeroBanner(game) {
-      const catMeta = getCategoryMeta(game.category || 'ESPORT');
-      const gameColor = game.color || catMeta.color || '#38bdf8';
-      const rgb = hexToRgbString(gameColor);
-      const cfg = getGameMatchConfig(game);
-
-      const gameTournaments = (state.tournaments || []).filter(t => t.gameId === game.id);
-      const ongoingCount = gameTournaments.filter(t => t.status === 'ongoing').length;
-      const completedMatchesCount = gameTournaments.reduce((acc, t) =>
-        acc + (t.matches || []).filter(m => m.status === 'completed' && m.p1Id !== 'BYE' && m.p2Id !== 'BYE').length, 0);
-      const uniquePlayers = typeof getGameUniquePlayersCount === 'function'
-        ? getGameUniquePlayersCount(game.id)
-        : new Set(gameTournaments.flatMap(t => getTournamentEntries(t).flatMap(e => e.playerIds || []))).size;
-
-      return `
-        <div style="--game-rgb: ${rgb};" class="game-hero-banner rounded-3xl">
-          <!-- Arrière-plan image du jeu en plein cadre + dégradé couleur du jeu -->
-          ${game.imageUrl ? `
-            <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="absolute inset-0 w-full h-full object-cover object-center scale-105 opacity-45 blur-[2px] pointer-events-none" />
-          ` : `
-            <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 20% 25%, rgba(${rgb}, 0.36) 0%, #141417 72%);"></div>
-          `}
-          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(108deg, rgba(9, 9, 11, 0.88) 0%, rgba(${rgb}, 0.28) 46%, rgba(9, 9, 11, 0.94) 100%);"></div>
-          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, rgba(9, 9, 11, 0.24) 0%, rgba(9, 9, 11, 0.52) 58%, rgba(9, 9, 11, 0.96) 100%);"></div>
-
-          <div class="relative z-10 p-5 sm:p-7 space-y-6">
-            <!-- Barre haut : Retour + Boutons d'action -->
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <button type="button" onclick="navigate('games')" class="px-3 py-1.5 rounded-xl bg-zinc-950/75 hover:bg-zinc-900 border border-white/15 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 backdrop-blur-md transition">
-                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Tous les jeux
-              </button>
-
-              <div class="flex flex-wrap items-center gap-2">
-                <button data-edit-only type="button" onclick="openTournamentWizard('${game.id}')" style="background: ${escapeHtml(gameColor)};" class="px-4 py-2 rounded-xl hover:brightness-110 text-zinc-950 text-xs font-extrabold flex items-center gap-1.5 shadow-lg transition">
-                  <i data-lucide="play" class="w-3.5 h-3.5"></i> Nouveau Tournoi
-                </button>
-                <button data-edit-only type="button" onclick="openGameModal('${game.id}')" class="px-3.5 py-2 rounded-xl bg-zinc-950/80 hover:bg-zinc-900 border border-white/15 text-xs font-semibold text-zinc-100 flex items-center gap-1.5 backdrop-blur-md transition">
-                  <i data-lucide="pencil" class="w-3.5 h-3.5 text-sky-400"></i> Modifier & Colonnes
-                </button>
-                <button data-edit-only type="button" onclick="confirmDelete('games', '${game.id}')" class="p-2 rounded-xl bg-zinc-950/80 hover:bg-rose-500/25 border border-white/15 hover:border-rose-400/50 text-zinc-300 hover:text-rose-200 backdrop-blur-md transition" title="Supprimer ce jeu">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
-              </div>
-            </div>
-
-            <!-- Corps façon Fiche Perso : Grande jaquette portrait + Identité & KPIs -->
-            <div class="flex flex-col md:flex-row items-center md:items-end gap-6 sm:gap-8">
-              <!-- Grande carte portrait du jeu -->
-              <div class="game-hero-cover relative w-44 sm:w-52 md:w-56 aspect-[3/4] rounded-3xl overflow-hidden shrink-0 bg-zinc-950">
-                ${game.imageUrl ? `
-                  <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="w-full h-full object-cover" />
-                ` : `
-                  <div class="w-full h-full flex items-center justify-center text-7xl select-none" style="background: radial-gradient(circle at 50% 34%, rgba(${rgb}, 0.42) 0%, #141417 78%);">
-                    <span>${escapeHtml(game.emoji || '🎮')}</span>
-                  </div>
-                `}
-                <div class="absolute top-3 left-3">
-                  <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md border ${catMeta.badgeClass}">${escapeHtml(game.category || 'ESPORT')}</span>
-                </div>
-              </div>
-
-              <!-- Infos, règles et statistiques clés -->
-              <div class="flex-1 min-w-0 w-full space-y-5 text-center md:text-left">
-                <div class="space-y-2">
-                  <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold backdrop-blur-md" style="background: rgba(${rgb}, 0.22); border: 1px solid rgba(${rgb}, 0.5); color: #f4f4f5;">
-                      Unité : ${escapeHtml(cfg.scoreUnit)}
-                    </span>
-                    ${ongoingCount > 0 ? `
-                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 border border-emerald-400/45 text-emerald-200">
-                        ${ongoingCount} tournoi${ongoingCount > 1 ? 's' : ''} en cours
-                      </span>
-                    ` : ''}
-                  </div>
-
-                  <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-white tracking-tight leading-none drop-shadow">
-                    ${escapeHtml(game.name)}
-                  </h2>
-
-                  <!-- Aperçu des colonnes statistiques configurées -->
-                  ${cfg.customStats.length > 0 ? `
-                    <div class="flex flex-wrap items-center justify-center md:justify-start gap-1.5 pt-1">
-                      <span class="text-[11px] text-zinc-400 mr-1">Colonnes :</span>
-                      ${cfg.customStats.map(cs => `
-                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border backdrop-blur-md ${cs.type === 'text' ? 'bg-sky-500/15 text-sky-200 border-sky-400/35' : 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'}">
-                          ${escapeHtml(cs.label)}${cs.type === 'text' && Array.isArray(cs.options) && cs.options.length > 0 ? ` (${escapeHtml(cs.options.join(' / '))})` : ''}
-                        </span>
-                      `).join('')}
-                    </div>
-                  ` : ''}
-                </div>
-
-                <!-- 4 tuiles KPI intégrées dans la bannière -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div class="rounded-2xl px-4 py-3 backdrop-blur-md text-left" style="background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(${rgb}, 0.32);">
-                    <div class="text-[10px] font-bold uppercase text-zinc-400">Tournois</div>
-                    <div class="mt-0.5 font-display font-extrabold text-2xl text-amber-300">${gameTournaments.length}</div>
-                  </div>
-                  <div class="rounded-2xl px-4 py-3 backdrop-blur-md text-left" style="background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(${rgb}, 0.32);">
-                    <div class="text-[10px] font-bold uppercase text-zinc-400">Matchs joués</div>
-                    <div class="mt-0.5 font-display font-extrabold text-2xl text-yellow-300">${completedMatchesCount}</div>
-                  </div>
-                  <div class="rounded-2xl px-4 py-3 backdrop-blur-md text-left" style="background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(${rgb}, 0.32);">
-                    <div class="text-[10px] font-bold uppercase text-zinc-400">Joueurs</div>
-                    <div class="mt-0.5 font-display font-extrabold text-2xl text-emerald-400">${uniquePlayers}</div>
-                  </div>
-                  <div class="rounded-2xl px-4 py-3 backdrop-blur-md text-left" style="background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(${rgb}, 0.32);">
-                    <div class="text-[10px] font-bold uppercase text-zinc-400">Finitions</div>
-                    <div class="mt-0.5 font-display font-extrabold text-2xl" style="color: ${escapeHtml(gameColor)};">${cfg.winMethods.length}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-    // =========================================================================
-    // 7C. TOURNAMENT DETAIL VIEW (SUBTLE GLOW + BLUE TABS + COLORFUL STATS TABLE)
-    // =========================================================================
-    function renderTournamentDetail(tournamentId) {
-      const t = getTournament(tournamentId);
-      if (!t) {
-        return `
-          <div class="surface-card rounded-3xl p-10 text-center space-y-4">
-            <div class="text-4xl">🏆</div>
-            <h2 class="font-display font-bold text-xl text-white">Tournoi introuvable</h2>
-            <p class="text-sm text-zinc-400">Ce tournoi n'existe plus ou a été supprimé.</p>
-            <button type="button" onclick="navigate('tournaments')" class="px-5 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold transition">
-              Retour aux tournois
-            </button>
-          </div>
-        `;
-      }
-
-      const tab = state.tournamentDetailTab || 'bracket';
-
-      return `
-        <div class="space-y-6">
-          ${renderTournamentHeroBanner(t)}
-
-          <!-- Onglets Arbre & Matchs / Statistiques complètes -->
-          <div class="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-zinc-950/90 border border-zinc-800/90 w-fit">
-            <button type="button" onclick="state.tournamentDetailTab='bracket';render()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition ${tab === 'bracket' ? 'bg-sky-400 text-zinc-950 shadow-lg shadow-sky-500/20' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'}">
-              <i data-lucide="git-branch" class="w-4 h-4"></i>
-              Arbre & Matchs
-            </button>
-            <button type="button" onclick="state.tournamentDetailTab='stats';render()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition ${tab === 'stats' ? 'bg-sky-400 text-zinc-950 shadow-lg shadow-sky-500/20' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'}">
-              <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-              Statistiques complètes
-            </button>
-          </div>
-
-          ${tab === 'bracket' ? renderTournamentBracketWithOverview(t) : renderTournamentFullStats(t)}
-        </div>
-      `;
-    }
-
-    function renderTournamentBracketSection(t) {
-      const entries = getTournamentEntries(t);
-      const matches = t.matches || [];
-
-      let podiumHtml = '';
-      if (t.status === 'completed' && t.standings && t.standings.length > 0) {
-        const top3 = t.standings.slice(0, 3);
-        podiumHtml = `
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            ${top3.map(s => {
-              const ent = getEntry(t, s.entryId || s.playerId);
-              const style = s.rank === 1
-                ? 'border-emerald-500/45 bg-emerald-500/10'
-                : s.rank === 2
-                  ? 'border-yellow-400/40 bg-yellow-500/10'
-                  : 'border-orange-500/40 bg-orange-500/10';
-              return `
-                <div class="rounded-2xl border p-4 flex items-center gap-3 ${style}">
-                  ${renderRankBadge(s.rank, s.label)}
-                  ${renderEntryAvatars(ent, 'w-9 h-9 text-sm', t)}
-                  <div class="min-w-0 flex-1">
-                    <div class="font-display font-bold text-white truncate flex items-center gap-1.5">
-                      ${renderEntryFlags(ent, t)} ${escapeHtml(ent ? ent.name : 'Inconnu')} ${renderBotBadge(ent)}
-                    </div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `;
-      }
-
-      if (t.format === 'single_elim') {
-        const upper = matches.filter(m => m.bracket === 'upper');
-        const third = matches.find(m => m.bracket === 'third');
-        return `
-          <div class="space-y-6">
-            ${podiumHtml}
-            ${renderEliminationGrid(t, upper, 'Arbre Principal')}
-            ${third ? `
-              <div class="space-y-2 max-w-xs">
-                <h4 class="font-display font-bold text-sm uppercase tracking-wider text-orange-300">Petite Finale (3e place)</h4>
-                ${renderMatchCard(t, third)}
-              </div>
-            ` : ''}
-          </div>
-        `;
-      }
-
-      if (t.format === 'double_elim') {
-        const upper = matches.filter(m => m.bracket === 'upper');
-        const lower = matches.filter(m => m.bracket === 'lower');
-        const grand = matches.filter(m => m.bracket === 'grand');
-        return `
-          <div class="space-y-8">
-            ${podiumHtml}
-            ${renderEliminationGrid(t, upper, 'Upper Bracket (Gagnants)')}
-            ${renderEliminationGrid(t, lower, 'Lower Bracket (Repêchage)')}
-            <div class="space-y-3">
-              <h4 class="font-display font-bold text-sm uppercase tracking-wider text-amber-300">Grande Finale & Bracket Reset</h4>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-                ${grand.map((m, idx) => `
-                  <div class="space-y-1.5">
-                    <div class="text-xs font-semibold text-zinc-400">${idx === 0 ? 'Grande Finale' : 'Bracket Reset (si le finaliste Lower gagne)'}</div>
-                    ${renderMatchCard(t, m)}
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      if (t.format === 'round_robin' || t.format === 'swiss') {
-        const entryIds = entries.map(e => e.id);
-        const table = computeLeagueTable(entryIds, matches, t);
-        const rounds = [...new Set(matches.map(m => m.round))].sort((a, b) => a - b);
-
-        return `
-          <div class="space-y-6">
-            ${podiumHtml}
-            ${renderLeagueTableCard(t, table, t.format === 'swiss' ? 'Classement Suisse' : 'Classement Championnat', 0)}
-            <div class="space-y-5">
-              ${rounds.map(r => {
-                const rMatches = matches.filter(m => m.round === r);
-                return `
-                  <div class="space-y-2.5">
-                    <h4 class="font-display font-bold text-sm uppercase tracking-wider text-sky-300">Journée / Ronde ${r}</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      ${rMatches.map(m => renderMatchCard(t, m)).join('')}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-      }
-
-      if (t.format === 'groups_playoffs') {
-        const groupCount = Number(t.groupCount || 2);
-        const groups = Array.from({ length: groupCount }, () => []);
-        entries.forEach((e, idx) => groups[idx % groupCount].push(e.id));
-        const qualPerGroup = Math.max(1, Math.floor(Number(t.playoffQualifiers || 4) / groupCount));
-        const poUpper = matches.filter(m => m.stage === 'playoff' && m.bracket === 'upper');
-        const poThird = matches.find(m => m.stage === 'playoff' && m.bracket === 'third');
-
-        return `
-          <div class="space-y-8">
-            ${podiumHtml}
-
-            ${t.playoffsStarted ? `
-              <div class="space-y-5">
-                <h3 class="font-display font-bold text-lg text-amber-300 flex items-center gap-2">
-                  <i data-lucide="trophy" class="w-5 h-5"></i> Phase Finale (Playoffs)
-                </h3>
-                ${renderEliminationGrid(t, poUpper, 'Tableau Final')}
-                ${poThird ? `
-                  <div class="space-y-2 max-w-xs">
-                    <h4 class="font-display font-bold text-sm uppercase tracking-wider text-orange-300">Petite Finale (3e place)</h4>
-                    ${renderMatchCard(t, poThird)}
-                  </div>
-                ` : ''}
-              </div>
-            ` : ''}
-
-            <div class="space-y-6">
-              <h3 class="font-display font-bold text-lg text-white">Phase de Poules</h3>
-              <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                ${groups.map((gIds, gIdx) => {
-                  const gMatches = matches.filter(m => m.stage === 'group' && m.groupIndex === gIdx);
-                  const gTable = computeLeagueTable(gIds, gMatches, t);
-                  const letter = String.fromCharCode(65 + gIdx);
-                  return `
-                    <div class="space-y-3">
-                      ${renderLeagueTableCard(t, gTable, `Poule ${letter}`, qualPerGroup)}
-                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        ${gMatches.map(m => renderMatchCard(t, m)).join('')}
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      return '';
-    }
-
-    function renderEliminationGrid(t, bracketMatches, title) {
-      if (!bracketMatches || bracketMatches.length === 0) return '';
-      const rounds = [...new Set(bracketMatches.map(m => m.round))].sort((a, b) => a - b);
-      const maxR = rounds[rounds.length - 1];
-
-      const getRoundLabel = (r) => {
-        if (title.includes('Lower')) return `Lower R${r}`;
-        const diff = maxR - r;
-        if (diff === 0) return 'Finale';
-        if (diff === 1) return 'Demi-finales';
-        if (diff === 2) return 'Quarts de finale';
-        if (diff === 3) return '8es de finale';
-        return `Tour ${r}`;
-      };
-
-      return `
-        <div class="space-y-3">
-          <h4 class="font-display font-bold text-sm uppercase tracking-wider text-sky-300">${escapeHtml(title)}</h4>
-          <div class="bracket-scroll flex gap-6">
-            ${rounds.map(r => {
-              const rMatches = bracketMatches.filter(m => m.round === r).sort((a, b) => a.matchIndex - b.matchIndex);
-              return `
-                <div class="bracket-round">
-                  <div class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3 text-center">${getRoundLabel(r)}</div>
-                  <div class="flex flex-col justify-around flex-1 gap-3">
-                    ${rMatches.map(m => `<div class="bracket-match-wrapper">${renderMatchCard(t, m)}</div>`).join('')}
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderMatchCard(t, m) {
-      const e1 = getEntry(t, m.p1Id);
-      const e2 = getEntry(t, m.p2Id);
-      const isBye = m.status === 'bye' || m.p1Id === 'BYE' || m.p2Id === 'BYE';
-      const clickable = !isBye && m.p1Id && m.p2Id;
-      const p1Win = m.status === 'completed' && m.winnerId === m.p1Id;
-      const p2Win = m.status === 'completed' && m.winnerId === m.p2Id;
-      const isDraw = m.status === 'completed' && m.winnerId === 'DRAW';
-      const method = m.details && m.details.winMethod ? m.details.winMethod : '';
-
-      const renderRow = (entry, rawId, score, isWin, isLose) => {
-        const isByeSlot = rawId === 'BYE';
-        const label = isByeSlot ? 'BYE (Exempt)' : (entry ? entry.name : 'À déterminer');
-        return `
-          <div class="flex items-center justify-between gap-2 px-3 py-2 ${isWin ? 'bg-emerald-500/12' : isDraw ? 'bg-yellow-500/10' : ''}">
-            <div class="flex items-center gap-2 min-w-0">
-              ${entry ? renderEntryAvatars(entry, 'w-5 h-5 text-[10px]', t) : '<div class="w-5 h-5 rounded-full bg-zinc-800/80 shrink-0"></div>'}
-              <span class="text-xs truncate flex items-center gap-1 ${isWin ? 'font-bold text-emerald-300' : isLose ? 'text-zinc-500' : entry ? 'text-zinc-200 font-medium' : 'text-zinc-600 italic'}">
-                ${entry ? renderEntryFlags(entry, t) : ''}
-                <span class="truncate">${escapeHtml(label)}</span>
-                ${entry ? renderBotBadge(entry) : ''}
-              </span>
-            </div>
-            <span class="font-display font-bold text-xs px-1.5 py-0.5 rounded ${
-              isWin ? 'bg-emerald-500/20 text-emerald-300'
-              : isDraw ? 'bg-yellow-500/20 text-yellow-300'
-              : m.status === 'completed' ? 'bg-rose-500/15 text-rose-300'
-              : 'text-zinc-600'
-            }">${m.status === 'completed' ? score : '—'}</span>
-          </div>
-        `;
-      };
-
-      return `
-        <div ${clickable ? `onclick="openScoreModal('${t.id}', '${m.id}')"` : ''} class="w-full rounded-xl bg-zinc-950/90 border ${
-          m.status === 'completed' ? 'border-zinc-700/90 hover:border-sky-400/70'
-          : clickable ? 'border-sky-400/35 hover:border-sky-400'
-          : 'border-zinc-800/80 opacity-75'
-        } overflow-hidden transition ${clickable ? 'cursor-pointer shadow-sm hover:shadow-sky-500/10' : ''}">
-          <div class="divide-y divide-zinc-800/80">
-            ${renderRow(e1, m.p1Id, m.score1, p1Win, p2Win)}
-            ${renderRow(e2, m.p2Id, m.score2, p2Win, p1Win)}
-          </div>
-          ${method || (clickable && m.status !== 'completed') ? `
-            <div class="px-3 py-1 bg-zinc-900/80 border-t border-zinc-800/70 flex items-center justify-between text-[10px]">
-              <span class="text-zinc-400 truncate">${method ? escapeHtml(method) : 'Cliquer pour saisir'}</span>
-              ${clickable ? `<span class="text-sky-400 font-semibold">${m.status === 'completed' ? 'Modifier' : 'Score →'}</span>` : ''}
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }
-
-    function renderLeagueTableCard(t, table, title, qualifiersCount = 0) {
-      return `
-        <div class="surface-card rounded-2xl overflow-hidden">
-          <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
-            <h4 class="font-display font-bold text-sm text-white">${escapeHtml(title)}</h4>
-            ${qualifiersCount > 0 ? `<span class="text-[11px] font-semibold text-emerald-400">Top ${qualifiersCount} qualifiés</span>` : ''}
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead>
-                <tr class="text-[10px] uppercase tracking-wider text-zinc-400 border-b border-zinc-800 bg-zinc-950/60">
-                  <th class="py-2.5 px-3 text-left">#</th>
-                  <th class="py-2.5 px-3 text-left">Participant</th>
-                  <th class="py-2.5 px-2 text-center">J</th>
-                  <th class="py-2.5 px-2 text-center text-emerald-400">V</th>
-                  <th class="py-2.5 px-2 text-center text-yellow-300">N</th>
-                  <th class="py-2.5 px-2 text-center text-rose-400">D</th>
-                  <th class="py-2.5 px-2 text-center">Diff</th>
-                  <th class="py-2.5 px-3 text-center text-amber-300">Pts</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-zinc-800/70">
-                ${table.map((row, idx) => {
-                  const ent = getEntry(t, row.entryId);
-                  const rank = idx + 1;
-                  const isQual = qualifiersCount > 0 && rank <= qualifiersCount;
-                  const isDanger = table.length >= 4 && rank === table.length;
-                  const rowBg = isQual
-                    ? 'bg-emerald-500/8 border-l-2 border-l-emerald-400'
-                    : isDanger
-                      ? 'bg-rose-500/8 border-l-2 border-l-rose-500'
-                      : rank === 1 ? 'bg-emerald-500/8' : rank === 2 ? 'bg-yellow-500/5' : rank === 3 ? 'bg-orange-500/5' : '';
-                  return `
-                    <tr class="${rowBg} hover:bg-zinc-900/60 transition">
-                      <td class="py-2.5 px-3 font-display font-bold ${rank === 1 ? 'text-emerald-400' : rank === 2 ? 'text-yellow-300' : rank === 3 ? 'text-orange-400' : isDanger ? 'text-rose-400' : 'text-zinc-400'}">${rank}</td>
-                      <td class="py-2.5 px-3">
-                        <div class="flex items-center gap-2">
-                          ${renderEntryAvatars(ent, 'w-6 h-6 text-[10px]', t)}
-                          <span class="font-semibold text-white flex items-center gap-1.5">
-                            ${renderEntryFlags(ent, t)} ${escapeHtml(ent ? ent.name : 'Inconnu')} ${renderBotBadge(ent)}
-                          </span>
-                        </div>
-                      </td>
-                      <td class="py-2.5 px-2 text-center text-zinc-300">${row.played}</td>
-                      <td class="py-2.5 px-2 text-center font-bold text-emerald-400">${row.wins}</td>
-                      <td class="py-2.5 px-2 text-center font-bold text-yellow-300">${row.draws}</td>
-                      <td class="py-2.5 px-2 text-center font-bold text-rose-400">${row.losses}</td>
-                      <td class="py-2.5 px-2 text-center font-bold ${row.diff > 0 ? 'text-emerald-400' : row.diff < 0 ? 'text-rose-400' : 'text-zinc-400'}">${row.diff > 0 ? '+' : ''}${row.diff}</td>
-                      <td class="py-2.5 px-3 text-center font-display font-extrabold text-amber-300">${row.points}</td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderTournamentStatsSection(t, s) {
-      const game = getGame(t.gameId);
-      const customDefs = s.customStatsDefs || [];
-      const totalEntries = s.perfList.length;
-
-      return `
-        <div class="space-y-6">
-          <!-- KPIs colorés (Vert / Jaune / Orange / Ambre) -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="surface-card rounded-2xl p-4">
-              <div class="text-[11px] font-semibold uppercase text-zinc-400">Matchs complétés</div>
-              <div class="mt-1 font-display font-extrabold text-2xl text-emerald-400">${s.completedMatches}<span class="text-sm text-zinc-500">/${s.totalMatches}</span></div>
-              <div class="text-xs text-zinc-500 mt-0.5">${s.completionPct}% terminés</div>
-            </div>
-            <div class="surface-card rounded-2xl p-4">
-              <div class="text-[11px] font-semibold uppercase text-zinc-400">Moyenne / match</div>
-              <div class="mt-1 font-display font-extrabold text-2xl text-yellow-300">${s.avgScorePerMatch}</div>
-              <div class="text-xs text-zinc-500 mt-0.5">${escapeHtml(s.scoreUnit)} par match</div>
-            </div>
-            <div class="surface-card rounded-2xl p-4">
-              <div class="text-[11px] font-semibold uppercase text-zinc-400">Écart moyen</div>
-              <div class="mt-1 font-display font-extrabold text-2xl text-orange-400">${s.avgSpread}</div>
-              <div class="text-xs text-zinc-500 mt-0.5">${s.biggestBlowout ? `Max : ${s.biggestBlowout.spread}` : 'Aucun match'}</div>
-            </div>
-            <div class="surface-card rounded-2xl p-4">
-              <div class="text-[11px] font-semibold uppercase text-zinc-400">⭐ MVP du tournoi</div>
-              <div class="mt-1 font-display font-extrabold text-lg text-amber-300 truncate">
-                ${s.mvpPlayer ? `${s.mvpPlayer.isBot ? '🤖 ' : ''}${escapeHtml(s.mvpPlayer.nationality || '')} ${escapeHtml(s.mvpPlayer.name)}` : 'Non désigné'}
-              </div>
-              <div class="text-xs text-zinc-500 mt-0.5">Sélectionnable en haut</div>
-            </div>
-          </div>
-
-          <!-- Leaders rapides -->
-          ${s.completedMatches > 0 ? `
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              ${s.bestAttack ? `
-                <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4">
-                  <div class="text-[11px] font-bold uppercase text-emerald-400">🔥 Meilleure Attaque</div>
-                  <div class="mt-1 font-display font-bold text-white flex items-center gap-1.5">${renderEntryFlags(s.bestAttack.entry, t)} ${escapeHtml(s.bestAttack.entry.name)} ${renderBotBadge(s.bestAttack.entry)}</div>
-                  <div class="text-xs text-emerald-200 mt-0.5">${s.bestAttack.sf} ${escapeHtml(s.scoreUnit)} (${s.bestAttack.avgFor}/match)</div>
-                </div>
-              ` : ''}
-              ${s.bestDefense ? `
-                <div class="rounded-2xl bg-yellow-500/10 border border-yellow-400/30 p-4">
-                  <div class="text-[11px] font-bold uppercase text-yellow-300">🛡️ Meilleure Défense</div>
-                  <div class="mt-1 font-display font-bold text-white flex items-center gap-1.5">${renderEntryFlags(s.bestDefense.entry, t)} ${escapeHtml(s.bestDefense.entry.name)} ${renderBotBadge(s.bestDefense.entry)}</div>
-                  <div class="text-xs text-yellow-200 mt-0.5">${s.bestDefense.avgAgainst} ${escapeHtml(s.scoreUnit)} concédés / match</div>
-                </div>
-              ` : ''}
-              ${s.bestDiff ? `
-                <div class="rounded-2xl bg-orange-500/10 border border-orange-500/30 p-4">
-                  <div class="text-[11px] font-bold uppercase text-orange-400">⚡ Meilleur Différentiel</div>
-                  <div class="mt-1 font-display font-bold text-white flex items-center gap-1.5">${renderEntryFlags(s.bestDiff.entry, t)} ${escapeHtml(s.bestDiff.entry.name)} ${renderBotBadge(s.bestDiff.entry)}</div>
-                  <div class="text-xs text-orange-200 mt-0.5">${s.bestDiff.diff > 0 ? '+' : ''}${s.bestDiff.diff} (${s.bestDiff.winRate}% de victoires)</div>
-                </div>
-              ` : ''}
-            </div>
-          ` : ''}
-
-          <!-- Tableau Statistique Complet (colonnes standards + colonnes custom du jeu + code couleur) -->
-          <div class="surface-card rounded-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 class="font-display font-bold text-base text-white">Tableau Statistique Complet</h3>
-                <p class="text-xs text-zinc-400">Barème : V ${s.pointsConfig.win} pts • N ${s.pointsConfig.draw} pt • D ${s.pointsConfig.loss} pt${customDefs.length > 0 ? ` • ${customDefs.length} colonne${customDefs.length > 1 ? 's' : ''} spécifique${customDefs.length > 1 ? 's' : ''} au jeu` : ''}</p>
-              </div>
-              ${game ? `
-                <button onclick="openGameModal('${game.id}')" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-sky-400/50 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 transition">
-                  <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Gérer les colonnes du jeu
-                </button>
-              ` : ''}
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs whitespace-nowrap">
-                <thead>
-                  <tr class="text-[10px] uppercase tracking-wider text-zinc-400 border-b border-zinc-800 bg-zinc-950/75">
-                    <th class="py-3 px-3 text-left">#</th>
-                    <th class="py-3 px-3 text-left">Participant</th>
-                    <th class="py-3 px-2.5 text-center">J</th>
-                    <th class="py-3 px-2.5 text-center text-emerald-400">V</th>
-                    <th class="py-3 px-2.5 text-center text-yellow-300">N</th>
-                    <th class="py-3 px-2.5 text-center text-rose-400">D</th>
-                    <th class="py-3 px-2.5 text-center text-amber-300">Pts</th>
-                    <th class="py-3 px-2.5 text-center">Win%</th>
-                    <th class="py-3 px-2.5 text-center">Pour</th>
-                    <th class="py-3 px-2.5 text-center">Contre</th>
-                    <th class="py-3 px-2.5 text-center">Diff</th>
-                    ${customDefs.map(cs => `<th class="py-3 px-3 text-center text-orange-300 border-l border-zinc-800/80">${escapeHtml(cs.label)}</th>`).join('')}
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-800/70">
-                  ${s.perfList.map((row, idx) => {
-                    const rank = idx + 1;
-                    const rc = getRateColorClasses(row.winRate);
-                    const zoneClass = rank === 1
-                      ? 'bg-emerald-500/10 border-l-2 border-l-emerald-400'
-                      : rank === 2
-                        ? 'bg-yellow-500/8 border-l-2 border-l-yellow-400'
-                        : rank === 3
-                          ? 'bg-orange-500/8 border-l-2 border-l-orange-400'
-                          : (totalEntries >= 4 && rank === totalEntries)
-                            ? 'bg-rose-500/8 border-l-2 border-l-rose-500'
-                            : '';
-
-                    const isMvpEntry = t.mvpPlayerId && (row.entry.playerIds || []).includes(t.mvpPlayerId);
-
-                    return `
-                      <tr class="${zoneClass} hover:bg-zinc-900/60 transition">
-                        <td class="py-3 px-3 font-display font-bold ${rank === 1 ? 'text-emerald-400' : rank === 2 ? 'text-yellow-300' : rank === 3 ? 'text-orange-400' : (totalEntries >= 4 && rank === totalEntries) ? 'text-rose-400' : 'text-zinc-400'}">${rank}</td>
-                        <td class="py-3 px-3">
-                          <div class="flex items-center gap-2">
-                            ${renderEntryAvatars(row.entry, 'w-6 h-6 text-[10px]', t)}
-                            <span class="font-bold text-white flex items-center gap-1.5">
-                              ${renderEntryFlags(row.entry, t)} ${escapeHtml(row.entry.name)} ${renderBotBadge(row.entry)}
-                              ${isMvpEntry ? `<span class="text-amber-300 text-[11px]" title="MVP du tournoi">⭐</span>` : ''}
-                            </span>
-                          </div>
-                        </td>
-                        <td class="py-3 px-2.5 text-center text-zinc-300">${row.played}</td>
-                        <td class="py-3 px-2.5 text-center font-bold text-emerald-400">${row.wins}</td>
-                        <td class="py-3 px-2.5 text-center font-bold text-yellow-300">${row.draws}</td>
-                        <td class="py-3 px-2.5 text-center font-bold text-rose-400">${row.losses}</td>
-                        <td class="py-3 px-2.5 text-center font-display font-extrabold text-amber-300">${row.points}</td>
-                        <td class="py-3 px-2.5 text-center">
-                          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${rc.badge}">${row.winRate}%</span>
-                        </td>
-                        <td class="py-3 px-2.5 text-center text-zinc-200 font-medium">${row.sf}</td>
-                        <td class="py-3 px-2.5 text-center text-zinc-400">${row.sa}</td>
-                        <td class="py-3 px-2.5 text-center font-bold ${row.diff > 0 ? 'text-emerald-400' : row.diff < 0 ? 'text-rose-400' : 'text-zinc-400'}">${row.diff > 0 ? '+' : ''}${row.diff}</td>
-                        ${customDefs.map(cs => {
-                          const val = row.resolvedCustom[cs.key];
-                          const isTopNum = cs.type === 'number' && s.customColumnMax[cs.key] && Number(val) === s.customColumnMax[cs.key];
-                          return `
-                            <td class="py-3 px-3 text-center border-l border-zinc-800/70 ${isTopNum ? 'font-extrabold text-emerald-300 bg-emerald-500/10' : 'text-zinc-200 font-medium'}">
-                              ${escapeHtml(val)}
-                            </td>
-                          `;
-                        }).join('')}
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          ${s.winMethods.length > 0 ? `
-            <div class="surface-card rounded-2xl p-5 space-y-3">
-              <h4 class="font-display font-bold text-sm text-white">Répartition des manières de gagner</h4>
-              <div class="flex flex-wrap gap-2">
-                ${s.winMethods.map(([method, count]) => `
-                  <span class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 font-medium">
-                    ${escapeHtml(method)} <strong class="text-amber-300 ml-1">${count}</strong>
-                  </span>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // 7D. PLAYERS LIST VIEW (LARGE PORTRAIT CARDS + BLUE FILTERS)
-    // =========================================================================
+    // -------------------------------------------------------------------------
+    // Joueurs — Liste & profil détaillé
+    // -------------------------------------------------------------------------
     function renderPlayersList() {
       const f = state.playerFilter;
       const nats = [...new Set(state.players.map(p => p.nationality).filter(Boolean))];
@@ -5246,241 +5026,6 @@
           `}
         </div>
       `;
-    }
-
-    // =========================================================================
-    // 7E. PLAYER DETAIL VIEW (CARTE PORTRAIT + GRANDES CASES + STATS GÉNÉRALES & PAR JEU)
-    // =========================================================================
-    function computeExtendedPlayerMetrics(playerId, gameFilter = 'all', modeFilter = 'all') {
-      const formatAvgRank = (ranks) => {
-        if (!ranks || ranks.length === 0) return { label: '—', num: null };
-        const avg = ranks.reduce((a, b) => a + b, 0) / ranks.length;
-        const rounded = Math.round(avg * 10) / 10;
-        return { label: rounded === 1 ? '1er' : `${rounded}e`, num: rounded };
-      };
-
-      const makeBucket = () => ({
-        tournaments: 0,
-        completedTournaments: 0,
-        titles: 0,
-        finals: 0,
-        podiums: 0,
-        mvpCount: 0,
-        ranks: [],
-        bestRank: null,
-        worstRank: null,
-        played: 0,
-        wins: 0,
-        draws: 0,
-        losses: 0,
-        pointsFor: 0,
-        pointsAgainst: 0,
-        winSpreads: [],
-        lossSpreads: [],
-        maxWinSpread: 0,
-        maxLossSpread: 0
-      });
-
-      const overall = makeBucket();
-      const solo = makeBucket();
-      const team = makeBucket();
-      const byGameMap = {};
-      const opponentsMap = {};
-      const chronologicalMatches = [];
-
-      const applyTournamentToBucket = (b, rank, isCompleted, isMvp) => {
-        b.tournaments++;
-        if (isMvp) b.mvpCount++;
-        if (isCompleted && rank && rank > 0) {
-          b.completedTournaments++;
-          b.ranks.push(rank);
-          if (rank === 1) b.titles++;
-          if (rank <= 2) b.finals++;
-          if (rank <= 3) b.podiums++;
-          if (b.bestRank === null || rank < b.bestRank) b.bestRank = rank;
-          if (b.worstRank === null || rank > b.worstRank) b.worstRank = rank;
-        }
-      };
-
-      const applyMatchToBucket = (b, result, myScore, oppScore) => {
-        b.played++;
-        b.pointsFor += myScore;
-        b.pointsAgainst += oppScore;
-        const spread = myScore - oppScore;
-        if (result === 'win') {
-          b.wins++;
-          b.winSpreads.push(Math.max(0, spread));
-          if (spread > b.maxWinSpread) b.maxWinSpread = spread;
-        } else if (result === 'draw') {
-          b.draws++;
-        } else {
-          b.losses++;
-          b.lossSpreads.push(Math.max(0, -spread));
-          if (-spread > b.maxLossSpread) b.maxLossSpread = -spread;
-        }
-      };
-
-      const finalizeBucket = (b) => {
-        const winRate = b.played > 0 ? Math.round((b.wins / b.played) * 100) : 0;
-        const avgRankObj = formatAvgRank(b.ranks);
-        const titleRate = b.completedTournaments > 0 ? Math.round((b.titles / b.completedTournaments) * 100) : 0;
-        const podiumRate = b.completedTournaments > 0 ? Math.round((b.podiums / b.completedTournaments) * 100) : 0;
-        const mvpRate = b.tournaments > 0 ? Math.round((b.mvpCount / b.tournaments) * 100) : 0;
-        const avgFor = b.played > 0 ? (b.pointsFor / b.played).toFixed(1) : '0.0';
-        const avgAgainst = b.played > 0 ? (b.pointsAgainst / b.played).toFixed(1) : '0.0';
-        const avgWinSpread = b.winSpreads.length > 0
-          ? (b.winSpreads.reduce((a, v) => a + v, 0) / b.winSpreads.length).toFixed(1)
-          : '0.0';
-        return {
-          ...b,
-          winRate,
-          avgRankLabel: avgRankObj.label,
-          avgRankNum: avgRankObj.num,
-          titleRate,
-          podiumRate,
-          mvpRate,
-          diff: b.pointsFor - b.pointsAgainst,
-          avgFor,
-          avgAgainst,
-          avgWinSpread
-        };
-      };
-
-      const sortedTournaments = [...state.tournaments].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-
-      sortedTournaments.forEach(t => {
-        const entries = getTournamentEntries(t);
-        const myEntry = entries.find(e => (e.playerIds || []).includes(playerId));
-        if (!myEntry) return;
-
-        const isTeam = Number(t.teamSize || 1) > 1;
-        if (modeFilter === 'solo' && isTeam) return;
-        if (modeFilter === 'team' && !isTeam) return;
-
-        const isCompleted = t.status === 'completed';
-        const stRow = isCompleted && Array.isArray(t.standings)
-          ? t.standings.find(s => (s.entryId || s.playerId) === myEntry.id)
-          : null;
-        const rank = stRow ? Number(stRow.rank) : null;
-        const isMvp = t.mvpPlayerId === playerId;
-
-        // Par jeu (toujours calculé sur tous les jeux du joueur pour le mode choisi)
-        if (!byGameMap[t.gameId]) {
-          byGameMap[t.gameId] = { gameId: t.gameId, ...makeBucket() };
-        }
-        applyTournamentToBucket(byGameMap[t.gameId], rank, isCompleted, isMvp);
-
-        const matchesGameFilter = gameFilter === 'all' || t.gameId === gameFilter;
-        if (matchesGameFilter) {
-          applyTournamentToBucket(overall, rank, isCompleted, isMvp);
-          applyTournamentToBucket(isTeam ? team : solo, rank, isCompleted, isMvp);
-        }
-
-        (t.matches || []).forEach((m, idx) => {
-          if (m.status !== 'completed' || m.p1Id === 'BYE' || m.p2Id === 'BYE') return;
-          const isP1 = m.p1Id === myEntry.id;
-          const isP2 = m.p2Id === myEntry.id;
-          if (!isP1 && !isP2) return;
-
-          const myScore = Number(isP1 ? m.score1 : m.score2) || 0;
-          const oppScore = Number(isP1 ? m.score2 : m.score1) || 0;
-          const result = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === myEntry.id ? 'win' : 'loss');
-
-          applyMatchToBucket(byGameMap[t.gameId], result, myScore, oppScore);
-
-          if (matchesGameFilter) {
-            applyMatchToBucket(overall, result, myScore, oppScore);
-            applyMatchToBucket(isTeam ? team : solo, result, myScore, oppScore);
-
-            const ts = (m.details && m.details.playedAt) || ((t.createdAt || 0) + idx);
-            chronologicalMatches.push({ result, ts });
-
-            const oppId = isP1 ? m.p2Id : m.p1Id;
-            const oppEntry = getEntry(t, oppId);
-            if (oppEntry) {
-              const oppKey = (oppEntry.playerIds && oppEntry.playerIds.length === 1 && !oppEntry.isBot)
-                ? oppEntry.playerIds[0]
-                : (oppEntry.isBot ? 'bot_' : 'tm_') + (oppEntry.name || '').toLowerCase();
-              if (!opponentsMap[oppKey]) {
-                opponentsMap[oppKey] = {
-                  name: oppEntry.name,
-                  isBot: !!oppEntry.isBot,
-                  played: 0,
-                  wins: 0,
-                  draws: 0,
-                  losses: 0,
-                  diff: 0
-                };
-              }
-              const o = opponentsMap[oppKey];
-              o.played++;
-              o.diff += (myScore - oppScore);
-              if (result === 'win') o.wins++;
-              else if (result === 'draw') o.draws++;
-              else o.losses++;
-            }
-          }
-        });
-      });
-
-      // Séries & Forme récente
-      chronologicalMatches.sort((a, b) => a.ts - b.ts);
-      let bestWinStreak = 0;
-      let runWin = 0;
-      chronologicalMatches.forEach(cm => {
-        if (cm.result === 'win') {
-          runWin++;
-          if (runWin > bestWinStreak) bestWinStreak = runWin;
-        } else {
-          runWin = 0;
-        }
-      });
-
-      let currentStreak = { type: null, count: 0 };
-      for (let i = chronologicalMatches.length - 1; i >= 0; i--) {
-        const r = chronologicalMatches[i].result;
-        if (!currentStreak.type) {
-          currentStreak = { type: r, count: 1 };
-        } else if (currentStreak.type === r) {
-          currentStreak.count++;
-        } else {
-          break;
-        }
-      }
-      const recentForm = chronologicalMatches.slice(-8).map(x => x.result);
-
-      // Rivalités
-      const oppList = Object.values(opponentsMap);
-      const mostFaced = oppList.length > 0
-        ? [...oppList].sort((a, b) => b.played - a.played || b.wins - a.wins)[0]
-        : null;
-      const bestMatchupPool = oppList.filter(o => o.wins > 0);
-      const bestMatchup = bestMatchupPool.length > 0
-        ? [...bestMatchupPool].sort((a, b) => (b.wins / b.played) - (a.wins / a.played) || b.wins - a.wins)[0]
-        : null;
-      const nemesisPool = oppList.filter(o => o.losses > 0);
-      const nemesis = nemesisPool.length > 0
-        ? [...nemesisPool].sort((a, b) => (b.losses / b.played) - (a.losses / a.played) || b.losses - a.losses)[0]
-        : null;
-
-      // Liste par jeu finalisée
-      const byGame = Object.values(byGameMap)
-        .map(g => ({ ...finalizeBucket(g), game: getGame(g.gameId) }))
-        .filter(g => g.game)
-        .sort((a, b) => b.titles - a.titles || b.tournaments - a.tournaments || b.winRate - a.winRate);
-
-      return {
-        overall: finalizeBucket(overall),
-        solo: finalizeBucket(solo),
-        team: finalizeBucket(team),
-        byGame,
-        bestWinStreak,
-        currentStreak,
-        recentForm,
-        mostFaced,
-        bestMatchup,
-        nemesis
-      };
     }
 
     function renderPlayerDetail(playerId) {
@@ -5923,9 +5468,9 @@
       `;
     }
 
-    // =========================================================================
-    // 7F. GAMES LIST VIEW (AFFICHAGE GROUPÉ PAR CATÉGORIE + CARTES PORTRAIT)
-    // =========================================================================
+    // -------------------------------------------------------------------------
+    // Jeux — Liste par catégorie, bannière & page détaillée
+    // -------------------------------------------------------------------------
     function renderGamePortraitCard({ game, stats, uniquePlayers }) {
       const catMeta = getCategoryMeta(game.category || 'ESPORT');
       const col = game.color || catMeta.color;
@@ -6087,9 +5632,124 @@
       `;
     }
 
-    // =========================================================================
-    // 7G. GAME DETAIL VIEW (SUBTLE TINTED HEADER + LEADERBOARD + TOURNAMENTS)
-    // =========================================================================
+    function renderGameHeroBanner(game) {
+      const catMeta = getCategoryMeta(game.category || 'ESPORT');
+      const gameColor = game.color || catMeta.color || '#38bdf8';
+      const rgb = hexToRgbString(gameColor);
+      const cfg = getGameMatchConfig(game);
+
+      const gameTournaments = (state.tournaments || []).filter(t => t.gameId === game.id);
+      const ongoingCount = gameTournaments.filter(t => t.status === 'ongoing').length;
+      const completedMatchesCount = gameTournaments.reduce((acc, t) =>
+        acc + (t.matches || []).filter(m => m.status === 'completed' && m.p1Id !== 'BYE' && m.p2Id !== 'BYE').length, 0);
+      const uniquePlayers = typeof getGameUniquePlayersCount === 'function'
+        ? getGameUniquePlayersCount(game.id)
+        : new Set(gameTournaments.flatMap(t => getTournamentEntries(t).flatMap(e => e.playerIds || []))).size;
+
+      return `
+        <div style="--game-rgb: ${rgb};" class="game-hero-banner rounded-3xl">
+          <!-- Arrière-plan image du jeu en plein cadre + dégradé couleur du jeu -->
+          ${game.imageUrl ? `
+            <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="absolute inset-0 w-full h-full object-cover object-center scale-105 opacity-45 blur-[2px] pointer-events-none" />
+          ` : `
+            <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 20% 25%, rgba(${rgb}, 0.36) 0%, #141417 72%);"></div>
+          `}
+          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(108deg, rgba(9, 9, 11, 0.88) 0%, rgba(${rgb}, 0.28) 46%, rgba(9, 9, 11, 0.94) 100%);"></div>
+          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, rgba(9, 9, 11, 0.24) 0%, rgba(9, 9, 11, 0.52) 58%, rgba(9, 9, 11, 0.96) 100%);"></div>
+
+          <div class="relative z-10 p-5 sm:p-7 space-y-6">
+            <!-- Barre haut : Retour + Boutons d'action -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button type="button" onclick="navigate('games')" class="px-3 py-1.5 rounded-xl bg-zinc-950/75 hover:bg-zinc-900 border border-white/15 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 backdrop-blur-md transition">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Tous les jeux
+              </button>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button data-edit-only type="button" onclick="openTournamentWizard('${game.id}')" style="background: ${escapeHtml(gameColor)};" class="px-4 py-2 rounded-xl hover:brightness-110 text-zinc-950 text-xs font-extrabold flex items-center gap-1.5 shadow-lg transition">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i> Nouveau Tournoi
+                </button>
+                <button data-edit-only type="button" onclick="openGameModal('${game.id}')" class="px-3.5 py-2 rounded-xl bg-zinc-950/80 hover:bg-zinc-900 border border-white/15 text-xs font-semibold text-zinc-100 flex items-center gap-1.5 backdrop-blur-md transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5 text-sky-400"></i> Modifier & Colonnes
+                </button>
+                <button data-edit-only type="button" onclick="confirmDelete('games', '${game.id}')" class="p-2 rounded-xl bg-zinc-950/80 hover:bg-rose-500/25 border border-white/15 hover:border-rose-400/50 text-zinc-300 hover:text-rose-200 backdrop-blur-md transition" title="Supprimer ce jeu">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Corps façon Fiche Perso : Grande jaquette portrait + Identité & KPIs -->
+            <div class="flex flex-col md:flex-row items-center md:items-end gap-6 sm:gap-8">
+              <!-- Grande carte portrait du jeu -->
+              <div class="game-hero-cover relative w-44 sm:w-52 md:w-56 aspect-[3/4] rounded-3xl overflow-hidden shrink-0 bg-zinc-950">
+                ${game.imageUrl ? `
+                  <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="w-full h-full object-cover" />
+                ` : `
+                  <div class="w-full h-full flex items-center justify-center text-7xl select-none" style="background: radial-gradient(circle at 50% 34%, rgba(${rgb}, 0.42) 0%, #141417 78%);">
+                    <span>${escapeHtml(game.emoji || '🎮')}</span>
+                  </div>
+                `}
+                <div class="absolute top-3 left-3">
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md border ${catMeta.badgeClass}">${escapeHtml(game.category || 'ESPORT')}</span>
+                </div>
+              </div>
+
+              <!-- Infos, règles et statistiques clés -->
+              <div class="flex-1 min-w-0 w-full space-y-5 text-center md:text-left">
+                <div class="space-y-2">
+                  <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold backdrop-blur-md" style="background: rgba(${rgb}, 0.22); border: 1px solid rgba(${rgb}, 0.5); color: #f4f4f5;">
+                      Unité : ${escapeHtml(cfg.scoreUnit)}
+                    </span>
+                    ${ongoingCount > 0 ? `
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 border border-emerald-400/45 text-emerald-200">
+                        ${ongoingCount} tournoi${ongoingCount > 1 ? 's' : ''} en cours
+                      </span>
+                    ` : ''}
+                  </div>
+
+                  <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-white tracking-tight leading-none drop-shadow">
+                    ${escapeHtml(game.name)}
+                  </h2>
+
+                  <!-- Aperçu des colonnes statistiques configurées -->
+                  ${cfg.customStats.length > 0 ? `
+                    <div class="flex flex-wrap items-center justify-center md:justify-start gap-1.5 pt-1">
+                      <span class="text-[11px] text-zinc-400 mr-1">Colonnes :</span>
+                      ${cfg.customStats.map(cs => `
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border backdrop-blur-md ${cs.type === 'text' ? 'bg-sky-500/15 text-sky-200 border-sky-400/35' : 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'}">
+                          ${escapeHtml(cs.label)}${cs.type === 'text' && Array.isArray(cs.options) && cs.options.length > 0 ? ` (${escapeHtml(cs.options.join(' / '))})` : ''}
+                        </span>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- 4 tuiles KPI intégrées dans la bannière -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div class="rounded-2xl px-4 py-3 backdrop-blur-md text-left" style="background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(${rgb}, 0.32);">
+                    <div class="text-[10px] font-bold uppercase text-zinc-400">Tournois</div>
+                    <div class="mt-0.5 font-display font-extrabold text-2xl text-amber-300">${gameTournaments.length}</div>
+                  </div>
+                  <div class="rounded-2xl px-4 py-3 backdrop-blur-md text-left" style="background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(${rgb}, 0.32);">
+                    <div class="text-[10px] font-bold uppercase text-zinc-400">Matchs joués</div>
+                    <div class="mt-0.5 font-display font-extrabold text-2xl text-yellow-300">${completedMatchesCount}</div>
+                  </div>
+                  <div class="rounded-2xl px-4 py-3 backdrop-blur-md text-left" style="background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(${rgb}, 0.32);">
+                    <div class="text-[10px] font-bold uppercase text-zinc-400">Joueurs</div>
+                    <div class="mt-0.5 font-display font-extrabold text-2xl text-emerald-400">${uniquePlayers}</div>
+                  </div>
+                  <div class="rounded-2xl px-4 py-3 backdrop-blur-md text-left" style="background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(${rgb}, 0.32);">
+                    <div class="text-[10px] font-bold uppercase text-zinc-400">Finitions</div>
+                    <div class="mt-0.5 font-display font-extrabold text-2xl" style="color: ${escapeHtml(gameColor)};">${cfg.winMethods.length}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderGameDetail(gameId) {
       const game = getGame(gameId);
       if (!game) {
@@ -6316,13 +5976,13 @@
         </div>
       `;
     }
-    
+
     // =========================================================================
-    // 8. MODALS — PLAYERS, GAMES, CATEGORIES, TOURNAMENTS (+ BOTS), SCORES & SETTINGS
+    // 7. MODALES & ACTIONS MÉTIER
     // =========================================================================
 
     // -------------------------------------------------------------------------
-    // 8A. PLAYER CREATE / EDIT MODAL
+    // Modale Joueur
     // -------------------------------------------------------------------------
     function openPlayerModal(playerId = null) {
       const existing = playerId ? getPlayer(playerId) : null;
@@ -6434,8 +6094,9 @@
         btnEl.classList.add('bg-sky-400/20', 'border-sky-400');
       }
     }
+
     // -------------------------------------------------------------------------
-    // 8B. GAME CREATE / EDIT MODAL (COLONNES NOMBRE + TEXTE / CHOIX PRÉDÉFINIS)
+    // Modale Jeu & colonnes de statistiques personnalisées
     // -------------------------------------------------------------------------
     let tempGameCustomStats = [];
 
@@ -6447,7 +6108,6 @@
         renderGameCustomStatsBuilder();
       }
     }
-    window.updateTempCustomStat = updateTempCustomStat;
 
     function renderGameCustomStatsBuilder() {
       window.tempGameCustomStats = tempGameCustomStats;
@@ -6683,10 +6343,9 @@
         showToast(existing ? 'Jeu et colonnes mis à jour !' : `Jeu "${name}" ajouté !`);
       });
     }
-    
 
     // -------------------------------------------------------------------------
-    // 8C. CATEGORY MANAGER MODAL
+    // Modale Catégories
     // -------------------------------------------------------------------------
     function openCategoryManagerModal() {
       const custom = state.customCategories || [];
@@ -6735,7 +6394,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 8D. TOURNAMENT CREATION WIZARD (SQUARE +/- STEPPERS + PRO BOTS NON-SAVED)
+    // Assistant de création de tournoi (+ Bots)
     // -------------------------------------------------------------------------
     let wizardState = {
       teamSize: 1,
@@ -7307,7 +6966,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 8E. TOURNAMENT EDIT MODAL (ALWAYS UNLOCKED — SQUARE +/- FOR POINTS)
+    // Modale Édition de tournoi
     // -------------------------------------------------------------------------
     function openTournamentEditModal(tournamentId) {
       const t = getTournament(tournamentId);
@@ -7393,7 +7052,10 @@
         showToast('Règles et barème du tournoi mis à jour !');
       });
     }
-    // Couleurs automatiques intelligentes pour les choix (Bleu/Rouge, Dire/Radiant, Gentil/Méchant, etc.)
+
+    // -------------------------------------------------------------------------
+    // Modale Saisie des scores & statistiques de match
+    // -------------------------------------------------------------------------
     function getTextChoiceTheme(value, fallbackIdx = 0) {
       const v = String(value || '').trim().toLowerCase();
       if (/(bleu|blue|ct|défense|defense|allié|allie|glace|ice)/.test(v)) {
@@ -7441,7 +7103,6 @@
         }`;
       });
     }
-    window.selectMatchCustomOption = selectMatchCustomOption;
 
     function openScoreModal(tournamentId, matchId) {
       const t = getTournament(tournamentId);
@@ -7722,7 +7383,6 @@
         showToast('Score et statistiques enregistrés !');
       });
     }
-    
 
     function autoUpdateWinnerChoice(allowDraw) {
       const s1 = Number(document.getElementById('sc-s1')?.value || 0);
@@ -7754,7 +7414,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 8G. TOURNAMENT PROGRESSION, STATUS & MVP ACTIONS
+    // Actions de progression, statut & MVP du tournoi
     // -------------------------------------------------------------------------
     async function setTournamentMvp(tournamentId, playerId) {
       const t = getTournament(tournamentId);
@@ -7842,7 +7502,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 8H. DELETE CONFIRMATION & SETTINGS MODAL
+    // Suppression, Paramètres & Import / Export JSON
     // -------------------------------------------------------------------------
     function confirmDelete(colName, id, displayName, redirectRoute) {
       openModal(`
@@ -7963,7 +7623,7 @@
     }
 
     // =========================================================================
-    // 9. EXPOSE HANDLERS TO WINDOW & BOOTSTRAP
+    // 8. EXPORTS WINDOW & INITIALISATION
     // =========================================================================
     Object.assign(window, {
       state,
@@ -7974,11 +7634,20 @@
       toggleMobileMenu,
       closeModal,
       logoutFirebase,
+      openAccountModal,
+      adminUpdateUserRole,
+      adminUpdateUserLinkedPlayer,
+      sendAccountPasswordReset,
+      sendLoginResetEmail,
+      checkStrictDeleteInputs,
+      executeStrictDelete,
+      openStrictDeleteModal,
       stepNumberInput,
       handleLocalImageUpload,
       selectPickerValue,
       openPlayerModal,
       openGameModal,
+      updateTempCustomStat,
       addTempCustomStat,
       removeTempCustomStat,
       applyGamePreset,
@@ -7998,7 +7667,9 @@
       addWizardTeam,
       removeWizardTeam,
       togglePlayerInWizardTeam,
+      renderTournamentFullStats,
       openTournamentEditModal,
+      selectMatchCustomOption,
       openScoreModal,
       autoUpdateWinnerChoice,
       resetMatchScore,
@@ -8011,13 +7682,9 @@
       openSettingsModal,
       exportAllData,
       importAllData,
-      openAccountModal,
-      adminUpdateUserRole,
-      sendAccountPasswordReset,
-      sendLoginResetEmail,
-      wipeAllData     
+      wipeAllData
     });
-    
+
     installPermissionGuards();
     initFirebase();
   </script>
