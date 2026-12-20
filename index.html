@@ -43,6 +43,25 @@
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
+    /* Cartes tournois grand format avec dégradé et halo couleur du jeu */
+    .tournament-visual-card {
+      position: relative;
+      overflow: hidden;
+      background: #141417;
+      border: 1px solid rgba(var(--game-rgb, 56, 189, 248), 0.34);
+      transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .tournament-visual-card:hover {
+      border-color: rgba(var(--game-rgb, 56, 189, 248), 0.85);
+      transform: translateY(-2px);
+      box-shadow: 0 18px 42px -12px rgba(var(--game-rgb, 56, 189, 248), 0.38);
+    }
+    .tournament-visual-card .portrait-bg {
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tournament-visual-card:hover .portrait-bg {
+      transform: scale(1.07);
+    }
     body {
       background-color: #09090b;
       color: #f4f4f5;
@@ -3344,55 +3363,118 @@
 
     function renderTournamentCard(t) {
       const game = getGame(t.gameId);
+      const catMeta = getCategoryMeta((game && game.category) || 'ESPORT');
+      const gameColor = (game && game.color) || catMeta.color || '#38bdf8';
+      const rgb = hexToRgbString(gameColor);
       const entries = getTournamentEntries(t);
-      const tStats = computeTournamentStats(t);
-      const ptsCfg = getTournamentPointsConfig(t);
-      const championEntry = t.status === 'completed' && t.standings && t.standings[0]
-        ? getEntry(t, t.standings[0].entryId || t.standings[0].playerId)
-        : null;
-      const botCount = (t.bots || []).length;
+
+      const realMatches = (t.matches || []).filter(m => {
+        if (m.p1Id === 'BYE' || m.p2Id === 'BYE') return false;
+        if (m.id === 'GF-2' && !m.p1Id && !m.p2Id) return false;
+        return true;
+      });
+      const completedMatches = realMatches.filter(m => m.status === 'completed' && m.p1Id && m.p2Id);
+      const progressPct = realMatches.length > 0
+        ? Math.round((completedMatches.length / realMatches.length) * 100)
+        : 0;
+
+      const isCompleted = t.status === 'completed';
+      const formatLabel = FORMAT_SHORT[t.format] || FORMAT_LABELS[t.format] || t.format || 'Tournoi';
+      const modeLabel = t.teamSize && Number(t.teamSize) > 1
+        ? `${t.teamSize}v${t.teamSize}`
+        : (t.mode === 'team' ? 'Équipes' : '1v1');
+
+      let champion = null;
+      if (isCompleted && Array.isArray(t.standings) && t.standings.length > 0) {
+        const first = t.standings.find(s => Number(s.rank) === 1) || t.standings[0];
+        if (first) champion = getEntry(t, first.entryId || first.playerId);
+      }
+
+      const dateLabel = t.createdAt
+        ? new Date(t.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+        : '';
 
       return `
-        <div onclick="navigate('tournament_detail', '${t.id}')" class="surface-card rounded-2xl p-4 hover:border-sky-400/55 cursor-pointer transition flex flex-col justify-between gap-3 group">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              ${renderGameIcon(game, 'w-11 h-11 text-xl')}
-              <div class="min-w-0">
-                <h4 class="font-display font-bold text-base text-white group-hover:text-sky-300 transition truncate">${escapeHtml(t.name)}</h4>
-                <div class="text-xs text-zinc-400 truncate">${escapeHtml(game ? game.name : 'Jeu supprimé')} • ${FORMAT_SHORT[t.format] || t.format}</div>
+        <div onclick="navigate('tournament_detail', '${t.id}')" style="--game-rgb: ${rgb};" class="tournament-visual-card rounded-3xl min-h-[310px] sm:min-h-[340px] cursor-pointer flex flex-col justify-between group">
+          <!-- Image du jeu en plein cadre -->
+          ${game && game.imageUrl ? `
+            <img src="${escapeHtml(game.imageUrl)}" alt="${escapeHtml(game.name)}" class="portrait-bg absolute inset-0 w-full h-full object-cover object-center" />
+          ` : `
+            <div class="portrait-bg absolute inset-0 flex items-center justify-center text-7xl select-none" style="background: radial-gradient(circle at 50% 30%, rgba(${rgb}, 0.34) 0%, #141417 75%);">
+              <span>${escapeHtml((game && game.emoji) || '🏆')}</span>
+            </div>
+          `}
+
+          <!-- Dégradé dynamique aux couleurs du jeu (laisse le haut bien visible) -->
+          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, rgba(9, 9, 11, 0.34) 0%, rgba(${rgb}, 0.14) 36%, rgba(${rgb}, 0.34) 68%, rgba(9, 9, 11, 0.96) 100%);"></div>
+          <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 85% 15%, rgba(${rgb}, 0.28) 0%, transparent 52%), radial-gradient(circle at 12% 96%, rgba(${rgb}, 0.42) 0%, transparent 58%);"></div>
+
+          <!-- Bandeau haut : Statut + Format + Actions rapides Admin -->
+          <div class="relative z-10 p-4 flex items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${isCompleted ? `
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md bg-zinc-950/75 border border-amber-400/45 text-amber-300 flex items-center gap-1">
+                  🏆 Terminé
+                </span>
+              ` : `
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> En cours
+                </span>
+              `}
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-md bg-zinc-950/70 border border-white/15 text-zinc-100">
+                ${escapeHtml(formatLabel)}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold backdrop-blur-md bg-zinc-950/70 border border-white/10 text-zinc-200">
+                ${escapeHtml(modeLabel)}
+              </span>
+              <button data-edit-only type="button" onclick="event.stopPropagation();confirmDelete('tournaments', '${t.id}')" class="p-1.5 rounded-lg backdrop-blur-md bg-zinc-950/70 hover:bg-rose-500/30 border border-white/10 hover:border-rose-400/50 text-zinc-300 hover:text-rose-200 transition" title="Supprimer le tournoi">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bloc bas : Badge du jeu, titre, champion & progression -->
+          <div class="relative z-10 p-4 pt-12 space-y-3">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold backdrop-blur-md truncate max-w-[75%]" style="background: rgba(${rgb}, 0.24); border: 1px solid rgba(${rgb}, 0.55); color: #f4f4f5;">
+                  <span>${escapeHtml((game && game.emoji) || '🎮')}</span>
+                  <span class="truncate">${escapeHtml(game ? game.name : 'Jeu inconnu')}</span>
+                </span>
+                ${dateLabel ? `<span class="text-[10px] font-medium text-zinc-300/80 shrink-0">${escapeHtml(dateLabel)}</span>` : ''}
+              </div>
+
+              <h4 class="font-display font-extrabold text-xl text-white group-hover:text-sky-200 transition leading-snug line-clamp-2 drop-shadow">
+                ${escapeHtml(t.name)}
+              </h4>
+            </div>
+
+            ${champion ? `
+              <div class="rounded-xl px-3 py-2 backdrop-blur-md flex items-center justify-between gap-2" style="background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(${rgb}, 0.45);">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300 shrink-0">👑 Champion</span>
+                <span class="text-xs font-extrabold text-white truncate flex items-center gap-1">
+                  ${renderEntryFlags(champion, t)} ${escapeHtml(champion.name)}
+                </span>
+              </div>
+            ` : ''}
+
+            <div class="space-y-1.5 pt-2 border-t border-white/10">
+              <div class="flex items-center justify-between text-[11px] text-zinc-200/90">
+                <span class="flex items-center gap-1.5 font-semibold">
+                  <i data-lucide="users" class="w-3.5 h-3.5" style="color: ${escapeHtml(gameColor)};"></i>
+                  ${entries.length} participant${entries.length > 1 ? 's' : ''}
+                </span>
+                <span class="font-semibold">
+                  <strong class="text-white">${completedMatches.length}/${realMatches.length}</strong> matchs • <span style="color: ${escapeHtml(gameColor)};" class="font-extrabold">${progressPct}%</span>
+                </span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-zinc-950/85 overflow-hidden border border-white/10">
+                <div class="h-full rounded-full transition-all duration-500" style="width:${progressPct}%; background: linear-gradient(90deg, rgba(${rgb}, 0.75), ${escapeHtml(gameColor)});"></div>
               </div>
             </div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 border ${
-              t.status === 'completed'
-                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
-                : 'bg-sky-500/15 text-sky-300 border-sky-500/35'
-            }">${t.status === 'completed' ? 'Terminé' : 'En cours'}</span>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300">${getTeamSizeLabel(t.teamSize)}</span>
-            <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300">${entries.length} ${Number(t.teamSize || 1) > 1 ? 'équipes' : 'participants'}</span>
-            ${botCount > 0 ? `<span class="px-2 py-0.5 rounded-md bg-orange-500/10 border border-orange-500/30 text-orange-300 font-semibold">🤖 ${botCount} bot${botCount > 1 ? 's' : ''}</span>` : ''}
-            <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-emerald-300 font-semibold">V:${ptsCfg.win} N:${ptsCfg.draw} D:${ptsCfg.loss}</span>
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-[11px] text-zinc-400">
-              <span>Progression : ${tStats.completedMatches}/${tStats.totalMatches} matchs</span>
-              <span class="font-bold text-zinc-200">${tStats.completionPct}%</span>
-            </div>
-            <div class="h-1.5 w-full rounded-full bg-zinc-900 overflow-hidden">
-              <div class="h-full rounded-full ${t.status === 'completed' ? 'bg-emerald-400' : 'bg-sky-400'}" style="width:${tStats.completionPct}%"></div>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between pt-2 border-t border-zinc-800/80 text-xs">
-            ${championEntry ? `
-              <span class="text-amber-300 font-bold truncate flex items-center gap-1.5">
-                🏆 ${renderEntryFlags(championEntry, t)} ${escapeHtml(championEntry.name)}
-              </span>
-            ` : `<span class="text-zinc-500">${formatDate(t.createdAt)}</span>`}
-            ${tStats.mvpPlayer ? `<span class="text-[11px] text-amber-300 font-semibold shrink-0">⭐ ${escapeHtml(tStats.mvpPlayer.name)}</span>` : ''}
           </div>
         </div>
       `;
