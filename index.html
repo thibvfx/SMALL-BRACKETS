@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" class="dark">
 <head>
-  <script>
+  <script type="text/javascript" src="https://ff.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=kGioMs9X5wBB89T0ALVuWR1v-JvV5aNFssSIJpyjFWgrxf8mGdYCmOFoynrczEph-hhR31Yg6O1fvbHpZKmooLYiwTWGWrVh8Y0UO1r3xqf1V9qyWWl0uKV0fyP-7kOJ_4r3u3eNCs8MbsU7JBaGBPKpVvHiYRPdn4sx7rINkzjz4GpM6Et1KzIGPjS0ACZQaBAO51x5tjfuXWaFEPY9JFXCzb07O9NJSpajsw3FKLwRfW700sVknLAtdgrWTc24T0f1NRbY_3jA0nghbsZlL93RMm8lOYljOi1QpNFMoDoexr1niyRXxTmavNF1t3y1MeaMViD_jMvJyklRHKB6hQ" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://ff.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24tcXcudXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCaE0yTmpOR1ptWWpGbU9EYzRNalpqTURBd05qWXpNamd4TVRVNU5qUXlZakEzTURKbFlqQTJOekl3WkRrNE56Y1NDeElIRUpXdzN0ZmJDUmdCJmZpbGVuYW1lPWluZGV4KDkpLmh0bWwmb3BpPTEwMzEzNTA1MA"/><script>
     window.__app_id = "small-brackets";
     window.__firebase_config = JSON.stringify({
       apiKey: "AIzaSyAMMt7s9_DWTVaWBke5PruiHu-5c7Tocu0",
@@ -711,6 +711,129 @@
         draw: t && t.pointsDraw !== undefined && t.pointsDraw !== null ? Number(t.pointsDraw) : 1,
         loss: t && t.pointsLoss !== undefined && t.pointsLoss !== null ? Number(t.pointsLoss) : 0
       };
+    }
+
+    const BEST_OF_OPTIONS = [1, 3, 5, 7, 9, 11];
+
+    function parseBestOfValue(raw, fallback = 1) {
+      if (raw === undefined || raw === null || raw === '') return fallback;
+      if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 1) {
+        return Math.max(1, Math.round(raw));
+      }
+      const str = String(raw).trim();
+      const boMatch = str.match(/bo\s*(\d+)/i);
+      if (boMatch) return Math.max(1, parseInt(boMatch[1], 10));
+      const numMatch = str.match(/^(\d+)$/);
+      if (numMatch) return Math.max(1, parseInt(numMatch[1], 10));
+      return fallback;
+    }
+
+    function getTournamentBestOfConfig(t) {
+      const legacyDefault = parseBestOfValue(t && t.bestOf, 1);
+      const raw = (t && t.bestOfConfig && typeof t.bestOfConfig === 'object') ? t.bestOfConfig : {};
+      const norm = (val, allowZero = true) => {
+        const n = Number(val || 0);
+        if (!Number.isFinite(n) || n <= 0) return allowZero ? 0 : legacyDefault;
+        return Math.max(1, Math.round(n));
+      };
+      return {
+        default: norm(raw.default, false),
+        quarter: norm(raw.quarter, true),
+        semi: norm(raw.semi, true),
+        third: norm(raw.third, true),
+        final: norm(raw.final, true)
+      };
+    }
+
+    function getMatchPhaseKey(t, m) {
+      if (!t || !m) return 'default';
+      if (m.bracket === 'third' || m.isThirdPlace || String(m.id || '').includes('3RD')) return 'third';
+      if (m.id === 'GF-1' || m.id === 'GF-2' || m.bracket === 'grand') return 'final';
+      if (m.stage === 'group' || t.format === 'round_robin' || t.format === 'swiss') return 'default';
+
+      const allMatches = t.matches || [];
+      if (t.format === 'single_elim' || m.stage === 'playoff') {
+        const upperMatches = allMatches.filter(x => x.stage === m.stage && x.bracket === 'upper');
+        const maxRound = upperMatches.reduce((mx, x) => Math.max(mx, Number(x.round || 0)), 0);
+        const r = Number(m.round || 0);
+        if (maxRound >= 1 && r === maxRound) return 'final';
+        if (maxRound >= 2 && r === maxRound - 1) return 'semi';
+        if (maxRound >= 3 && r === maxRound - 2) return 'quarter';
+        return 'default';
+      }
+
+      if (t.format === 'double_elim') {
+        if (m.bracket === 'upper') {
+          const ubMax = allMatches.filter(x => x.bracket === 'upper').reduce((mx, x) => Math.max(mx, Number(x.round || 0)), 0);
+          const r = Number(m.round || 0);
+          if (ubMax >= 1 && r === ubMax) return 'semi';
+          if (ubMax >= 2 && r === ubMax - 1) return 'quarter';
+        } else if (m.bracket === 'lower') {
+          const lbMax = allMatches.filter(x => x.bracket === 'lower').reduce((mx, x) => Math.max(mx, Number(x.round || 0)), 0);
+          const r = Number(m.round || 0);
+          if (lbMax >= 1 && r === lbMax) return 'semi';
+          if (lbMax >= 2 && r === lbMax - 1) return 'quarter';
+        }
+      }
+      return 'default';
+    }
+
+    function getMatchBestOf(t, m) {
+      if (m && m.details && Number(m.details.bestOf) >= 1) {
+        return Math.max(1, Math.round(Number(m.details.bestOf)));
+      }
+      const cfg = getTournamentBestOfConfig(t);
+      const phase = getMatchPhaseKey(t, m);
+      if (phase !== 'default' && cfg[phase] > 0) return cfg[phase];
+      return cfg.default || 1;
+    }
+
+    function getBestOfWinsNeeded(bo) {
+      const n = Math.max(1, Math.round(Number(bo || 1)));
+      return Math.floor(n / 2) + 1;
+    }
+
+    function formatBestOfLabel(bo) {
+      return `BO${Math.max(1, Math.round(Number(bo || 1)))}`;
+    }
+
+    function getTournamentBestOfSummary(t) {
+      const cfg = getTournamentBestOfConfig(t);
+      const parts = [formatBestOfLabel(cfg.default)];
+      if (cfg.quarter > 0 && cfg.quarter !== cfg.default) parts.push(`QF ${formatBestOfLabel(cfg.quarter)}`);
+      if (cfg.semi > 0 && cfg.semi !== cfg.default) parts.push(`DF ${formatBestOfLabel(cfg.semi)}`);
+      if (cfg.third > 0 && cfg.third !== cfg.default) parts.push(`3e ${formatBestOfLabel(cfg.third)}`);
+      if (cfg.final > 0 && cfg.final !== cfg.default) parts.push(`Finale ${formatBestOfLabel(cfg.final)}`);
+      return parts.join(' • ');
+    }
+
+    function renderBestOfSelectOptions(selectedVal, includeInherit = false, inheritLabel = 'Même que général') {
+      const numSel = Number(selectedVal || 0);
+      let opts = includeInherit
+        ? `<option value="0" ${numSel === 0 ? 'selected' : ''}>${escapeHtml(inheritLabel)}</option>`
+        : '';
+      const values = [...BEST_OF_OPTIONS];
+      if (numSel > 0 && !values.includes(numSel)) values.push(numSel);
+      values.sort((a, b) => a - b);
+      opts += values.map(v => {
+        const needed = getBestOfWinsNeeded(v);
+        const desc = v === 1 ? '1 manche' : `${needed} gagnante${needed > 1 ? 's' : ''}`;
+        return `<option value="${v}" ${numSel === v ? 'selected' : ''}>BO${v} (${desc})</option>`;
+      }).join('');
+      return opts;
+    }
+
+    function getMatchPlayedGames(m) {
+      const games = m && m.details && Array.isArray(m.details.games) ? m.details.games : [];
+      return games.filter(g => {
+        if (!g) return false;
+        if (g.winner && g.winner !== '') return true;
+        if (Number(g.score1 || 0) > 0 || Number(g.score2 || 0) > 0) return true;
+        if (g.stats1 && Object.values(g.stats1).some(v => v !== '' && v !== null && v !== undefined && String(v).trim() !== '' && String(v) !== '0')) return true;
+        if (g.stats2 && Object.values(g.stats2).some(v => v !== '' && v !== null && v !== undefined && String(v).trim() !== '' && String(v) !== '0')) return true;
+        if (g.playerStats && Object.values(g.playerStats).some(ps => ps && Object.values(ps).some(v => v !== '' && v !== null && v !== undefined && String(v).trim() !== '' && String(v) !== '0'))) return true;
+        return false;
+      });
     }
 
     function getRateColorClasses(pct) {
@@ -1506,6 +1629,20 @@
       }
     }
 
+    function switchReadOnlyGameTab(tabId) {
+      document.querySelectorAll('.ro-game-tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tabId;
+        btn.className = `ro-game-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition whitespace-nowrap ${
+          active
+            ? 'bg-sky-400/20 border-sky-400 text-sky-200 shadow-sm'
+            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+        }`;
+      });
+      document.querySelectorAll('.ro-game-panel').forEach(p => {
+        p.classList.toggle('hidden', p.getAttribute('data-panel') !== tabId);
+      });
+    }
+
     function openReadOnlyMatchModal(tournamentId, matchId) {
       const t = getTournament(tournamentId);
       if (!t) return;
@@ -1519,30 +1656,100 @@
       const details = m.details || {};
       const stats1 = details.stats1 || {};
       const stats2 = details.stats2 || {};
+      const bo = getMatchBestOf(t, m);
+      const isTeam = Number(t.teamSize || 1) > 1;
+      const playedGames = getMatchPlayedGames(m);
+      const hasMultiGames = playedGames.length > 0;
+      const team1Players = (e1 && Array.isArray(e1.playerIds) ? e1.playerIds : []).map(pid => getParticipantInfo(pid, t) || { id: pid, name: 'Joueur' });
+      const team2Players = (e2 && Array.isArray(e2.playerIds) ? e2.playerIds : []).map(pid => getParticipantInfo(pid, t) || { id: pid, name: 'Joueur' });
+
+      const renderReadOnlyTeamTable = (teamName, players, teamStats, pStatsMap, accentText) => {
+        if (cfg.customStats.length === 0) return '';
+        const totals = {};
+        cfg.customStats.filter(cs => cs.type === 'number').forEach(cs => { totals[cs.key] = 0; });
+        return `
+          <div class="rounded-xl bg-zinc-950 border border-zinc-800 overflow-hidden">
+            <div class="px-3.5 py-2 border-b border-zinc-800 bg-zinc-900/60 text-xs font-bold ${accentText}">${escapeHtml(teamName)}</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs whitespace-nowrap">
+                <thead>
+                  <tr class="text-[10px] uppercase text-zinc-400 border-b border-zinc-800/80 bg-zinc-950">
+                    <th class="py-2 px-3 text-left">Joueur</th>
+                    ${cfg.customStats.map(cs => `<th class="py-2 px-2.5 text-center">${escapeHtml(cs.label)}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/60">
+                  ${players.map(pl => {
+                    const ps = (pStatsMap && pStatsMap[pl.id]) || (!isTeam ? teamStats : {}) || {};
+                    return `
+                      <tr>
+                        <td class="py-2 px-3 font-semibold text-white">
+                          <div class="flex items-center gap-2">
+                            ${renderAvatar(pl, 'w-5 h-5 text-[10px]')}
+                            <span>${renderFlag(pl)} ${escapeHtml(pl.name)} ${renderBotBadge(pl)}</span>
+                          </div>
+                        </td>
+                        ${cfg.customStats.map(cs => {
+                          const raw = ps[cs.key];
+                          if (cs.type === 'number' && raw !== undefined && raw !== '' && !Number.isNaN(Number(raw))) {
+                            totals[cs.key] += Number(raw);
+                          }
+                          const valStr = raw !== undefined && raw !== null && String(raw).trim() !== '' ? String(raw) : '—';
+                          return `<td class="py-2 px-2.5 text-center ${cs.type === 'number' ? 'font-bold text-emerald-300' : 'text-sky-200'}">${escapeHtml(valStr)}</td>`;
+                        }).join('')}
+                      </tr>
+                    `;
+                  }).join('')}
+                  ${isTeam ? `
+                    <tr class="bg-zinc-900/70 font-bold border-t border-zinc-700/80">
+                      <td class="py-2 px-3 text-[11px] uppercase text-zinc-300">Total Équipe</td>
+                      ${cfg.customStats.map(cs => {
+                        if (cs.type === 'number') {
+                          const v = totals[cs.key] || Number(teamStats?.[cs.key] || 0);
+                          return `<td class="py-2 px-2.5 text-center text-amber-300 font-display">${v}</td>`;
+                        }
+                        return `<td class="py-2 px-2.5 text-center text-zinc-400">${escapeHtml(teamStats?.[cs.key] || '—')}</td>`;
+                      }).join('')}
+                    </tr>
+                  ` : ''}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      };
+
+      const modalWidth = (hasMultiGames || isTeam || cfg.customStats.length >= 3) ? 'max-w-5xl' : 'max-w-xl';
 
       openModal(`
-        <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between gap-3">
           <div>
-            <h3 class="font-display font-bold text-lg text-white">Détails du match</h3>
-            <p class="text-xs text-zinc-400">${escapeHtml(t.name)} • ${t.status === 'completed' ? 'Tournoi clôturé' : 'Mode lecture seule'}</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="font-display font-bold text-lg text-white">Détails du match</h3>
+              <span class="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/35 text-[11px] font-extrabold text-sky-300">${formatBestOfLabel(bo)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[11px] font-semibold text-zinc-300">${escapeHtml(getMatchContextLabel(t, m))}</span>
+            </div>
+            <p class="text-xs text-zinc-400 mt-0.5">${escapeHtml(t.name)} • ${t.status === 'completed' ? 'Tournoi clôturé' : 'Mode lecture seule'}</p>
           </div>
           <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
-        <div class="p-6 space-y-5">
+        <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
           <div class="grid grid-cols-2 gap-4 text-center">
             <div class="rounded-2xl bg-zinc-950 border ${m.winnerId === m.p1Id ? 'border-emerald-500/50' : 'border-zinc-800'} p-4 space-y-2">
               <div class="flex items-center justify-center gap-2">
                 ${renderEntryAvatars(e1, 'w-8 h-8 text-sm', t)}
                 <span class="font-display font-bold text-sm text-white truncate">${renderEntryFlags(e1, t)} ${escapeHtml(e1 ? e1.name : 'P1')} ${renderBotBadge(e1)}</span>
               </div>
-              <div class="font-display font-extrabold text-3xl ${m.winnerId === m.p1Id ? 'text-emerald-400' : 'text-zinc-300'}">${m.status === 'completed' ? m.score1 : '—'}</div>
+              <div class="font-display font-extrabold text-3xl ${m.winnerId === m.p1Id ? 'text-emerald-400' : 'text-zinc-300'}">${m.status === 'completed' || hasMultiGames ? m.score1 : '—'}</div>
+              ${bo > 1 ? `<div class="text-[10px] uppercase text-zinc-500 font-semibold">Manches gagnées</div>` : ''}
             </div>
             <div class="rounded-2xl bg-zinc-950 border ${m.winnerId === m.p2Id ? 'border-emerald-500/50' : 'border-zinc-800'} p-4 space-y-2">
               <div class="flex items-center justify-center gap-2">
                 ${renderEntryAvatars(e2, 'w-8 h-8 text-sm', t)}
                 <span class="font-display font-bold text-sm text-white truncate">${renderEntryFlags(e2, t)} ${escapeHtml(e2 ? e2.name : 'P2')} ${renderBotBadge(e2)}</span>
               </div>
-              <div class="font-display font-extrabold text-3xl ${m.winnerId === m.p2Id ? 'text-emerald-400' : 'text-zinc-300'}">${m.status === 'completed' ? m.score2 : '—'}</div>
+              <div class="font-display font-extrabold text-3xl ${m.winnerId === m.p2Id ? 'text-emerald-400' : 'text-zinc-300'}">${m.status === 'completed' || hasMultiGames ? m.score2 : '—'}</div>
+              ${bo > 1 ? `<div class="text-[10px] uppercase text-zinc-500 font-semibold">Manches gagnées</div>` : ''}
             </div>
           </div>
 
@@ -1553,7 +1760,38 @@
             </div>
           ` : ''}
 
-          ${cfg.customStats.length > 0 && (Object.keys(stats1).length > 0 || Object.keys(stats2).length > 0) ? `
+          ${hasMultiGames ? `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3">
+                ${playedGames.map((g, gi) => `
+                  <button type="button" data-tab="g-${gi}" onclick="switchReadOnlyGameTab('g-${gi}')" class="ro-game-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition whitespace-nowrap ${gi === 0 ? 'bg-sky-400/20 border-sky-400 text-sky-200 shadow-sm' : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'}">
+                    Manche ${g.index || (gi + 1)} (${Number(g.score1 || 0)}-${Number(g.score2 || 0)})
+                  </button>
+                `).join('')}
+              </div>
+
+              ${playedGames.map((g, gi) => `
+                <div data-panel="g-${gi}" class="ro-game-panel space-y-4 ${gi === 0 ? '' : 'hidden'}">
+                  <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="font-bold text-white">Manche ${g.index || (gi + 1)} : <span class="text-emerald-300">${Number(g.score1 || 0)} - ${Number(g.score2 || 0)}</span> <span class="text-zinc-500 font-normal">(${escapeHtml(cfg.scoreUnit)})</span></div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      ${g.winner === 'p1' ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold">🏆 ${escapeHtml(e1 ? e1.name : 'P1')}</span>` : ''}
+                      ${g.winner === 'p2' ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold">🏆 ${escapeHtml(e2 ? e2.name : 'P2')}</span>` : ''}
+                      ${g.winner === 'draw' ? `<span class="px-2 py-0.5 rounded bg-yellow-500/15 border border-yellow-500/35 text-yellow-200 font-bold">🤝 Nul</span>` : ''}
+                      ${g.winMethod ? `<span class="text-amber-300 font-semibold">${escapeHtml(g.winMethod)}</span>` : ''}
+                      ${g.notes ? `<span class="text-zinc-400">• ${escapeHtml(g.notes)}</span>` : ''}
+                    </div>
+                  </div>
+                  ${cfg.customStats.length > 0 ? `
+                    <div class="space-y-3">
+                      ${renderReadOnlyTeamTable(e1 ? e1.name : 'Équipe 1', team1Players, g.stats1 || {}, g.playerStats || {}, 'text-sky-300')}
+                      ${renderReadOnlyTeamTable(e2 ? e2.name : 'Équipe 2', team2Players, g.stats2 || {}, g.playerStats || {}, 'text-amber-300')}
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          ` : (cfg.customStats.length > 0 && (Object.keys(stats1).length > 0 || Object.keys(stats2).length > 0) ? `
             <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-4 space-y-2">
               <div class="text-[11px] font-bold uppercase text-emerald-400">Statistiques du match</div>
               ${cfg.customStats.map(cs => `
@@ -1564,14 +1802,14 @@
                 </div>
               `).join('')}
             </div>
-          ` : ''}
+          ` : '')}
 
           <div class="flex items-center justify-between pt-2 border-t border-zinc-800">
             <span class="text-[11px] text-yellow-300/90">👁️ Consultation uniquement</span>
             <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-bold transition">Fermer</button>
           </div>
         </div>
-      `, 'max-w-lg');
+      `, modalWidth);
     }
 
     function installPermissionGuards() {
@@ -2099,30 +2337,46 @@
           stats.pointsFor += myScore;
           stats.pointsAgainst += oppScore;
 
-          const myCustom = isP1 ? (details.stats1 || {}) : (details.stats2 || {});
-          cfg.customStats.forEach(cs => {
-            const rawVal = myCustom[cs.key];
-            if (rawVal === undefined || rawVal === '') return;
-            if (!stats.customStatsByGame[t.gameId]) {
-              stats.customStatsByGame[t.gameId] = { numbers: {}, texts: {} };
-            }
-            const gBucket = stats.customStatsByGame[t.gameId];
+          const playedGames = getMatchPlayedGames(m);
+          const applyPlayerStatObj = (srcObj) => {
+            if (!srcObj) return;
+            cfg.customStats.forEach(cs => {
+              const rawVal = srcObj[cs.key];
+              if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') return;
+              if (!stats.customStatsByGame[t.gameId]) {
+                stats.customStatsByGame[t.gameId] = { numbers: {}, texts: {} };
+              }
+              const gBucket = stats.customStatsByGame[t.gameId];
 
-            if (cs.type === 'number') {
-              const num = Number(rawVal);
-              if (!Number.isNaN(num)) {
-                if (!gBucket.numbers[cs.label]) gBucket.numbers[cs.label] = { total: 0, count: 0 };
-                gBucket.numbers[cs.label].total += num;
-                gBucket.numbers[cs.label].count += 1;
+              if (cs.type === 'number') {
+                const num = Number(rawVal);
+                if (!Number.isNaN(num)) {
+                  if (!gBucket.numbers[cs.label]) gBucket.numbers[cs.label] = { total: 0, count: 0 };
+                  gBucket.numbers[cs.label].total += num;
+                  gBucket.numbers[cs.label].count += 1;
+                }
+              } else {
+                const txt = String(rawVal).trim();
+                if (txt) {
+                  if (!gBucket.texts[cs.label]) gBucket.texts[cs.label] = {};
+                  gBucket.texts[cs.label][txt] = (gBucket.texts[cs.label][txt] || 0) + 1;
+                }
               }
-            } else {
-              const txt = String(rawVal).trim();
-              if (txt) {
-                if (!gBucket.texts[cs.label]) gBucket.texts[cs.label] = {};
-                gBucket.texts[cs.label][txt] = (gBucket.texts[cs.label][txt] || 0) + 1;
+            });
+          };
+
+          if (playedGames.length > 0) {
+            playedGames.forEach(g => {
+              const pObj = g.playerStats && g.playerStats[playerId];
+              if (pObj && Object.keys(pObj).length > 0) {
+                applyPlayerStatObj(pObj);
+              } else if (!isTeam) {
+                applyPlayerStatObj(isP1 ? g.stats1 : g.stats2);
               }
-            }
-          });
+            });
+          } else {
+            applyPlayerStatObj(isP1 ? (details.stats1 || {}) : (details.stats2 || {}));
+          }
 
           let res = 'loss';
           if (m.winnerId === 'DRAW') {
@@ -3835,6 +4089,7 @@
                   `}
                   <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-950/75 border border-white/15 text-zinc-100">${escapeHtml(formatLabel)}</span>
                   <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-950/75 border border-white/15 text-zinc-200">${escapeHtml(modeLabel)}</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-500/15 border border-sky-400/40 text-sky-200">${escapeHtml(getTournamentBestOfSummary(t))}</span>
                   ${dateLabel ? `<span class="text-xs text-zinc-300/80 ml-auto">${escapeHtml(dateLabel)}</span>` : ''}
                 </div>
 
@@ -4153,7 +4408,10 @@
                   return `
                     <div onclick="openScoreModal('${t.id}', '${m.id}')" class="rounded-xl bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-400/55 p-3.5 cursor-pointer transition group space-y-2.5">
                       <div class="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider">
-                        <span class="text-sky-300 truncate">${escapeHtml(ctxLabel)}</span>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          <span class="text-sky-300 truncate">${escapeHtml(ctxLabel)}</span>
+                          <span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-sky-200 text-[9px] font-extrabold shrink-0">${formatBestOfLabel(getMatchBestOf(t, m))}</span>
+                        </div>
                         <span class="text-zinc-500 group-hover:text-sky-300 transition shrink-0">${editable ? 'Saisir score →' : 'Détails →'}</span>
                       </div>
                       <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -5165,6 +5423,10 @@
       const p2Win = m.status === 'completed' && m.winnerId === m.p2Id;
       const isDraw = m.status === 'completed' && m.winnerId === 'DRAW';
       const method = m.details && m.details.winMethod ? m.details.winMethod : '';
+      const bo = getMatchBestOf(t, m);
+      const playedGames = getMatchPlayedGames(m);
+      const hasDraftSeries = m.status !== 'completed' && playedGames.length > 0;
+      const showScore = m.status === 'completed' || hasDraftSeries;
 
       const renderRow = (entry, rawId, score, isWin, isLose) => {
         const isByeSlot = rawId === 'BYE';
@@ -5183,8 +5445,9 @@
               isWin ? 'bg-emerald-500/20 text-emerald-300'
               : isDraw ? 'bg-yellow-500/20 text-yellow-300'
               : m.status === 'completed' ? 'bg-rose-500/15 text-rose-300'
+              : hasDraftSeries ? 'bg-sky-500/15 text-sky-300'
               : 'text-zinc-600'
-            }">${m.status === 'completed' ? score : '—'}</span>
+            }">${showScore ? score : '—'}</span>
           </div>
         `;
       };
@@ -5192,6 +5455,7 @@
       return `
         <div ${clickable ? `onclick="openScoreModal('${t.id}', '${m.id}')"` : ''} class="w-full rounded-xl bg-zinc-950/90 border ${
           m.status === 'completed' ? 'border-zinc-700/90 hover:border-sky-400/70'
+          : hasDraftSeries ? 'border-amber-400/50 hover:border-amber-300'
           : clickable ? 'border-sky-400/35 hover:border-sky-400'
           : 'border-zinc-800/80 opacity-75'
         } overflow-hidden transition ${clickable ? 'cursor-pointer shadow-sm hover:shadow-sky-500/10' : ''}">
@@ -5199,10 +5463,13 @@
             ${renderRow(e1, m.p1Id, m.score1, p1Win, p2Win)}
             ${renderRow(e2, m.p2Id, m.score2, p2Win, p1Win)}
           </div>
-          ${method || (clickable && m.status !== 'completed') ? `
-            <div class="px-3 py-1 bg-zinc-900/80 border-t border-zinc-800/70 flex items-center justify-between text-[10px]">
-              <span class="text-zinc-400 truncate">${method ? escapeHtml(method) : 'Cliquer pour saisir'}</span>
-              ${clickable ? `<span class="text-sky-400 font-semibold">${m.status === 'completed' ? 'Modifier' : 'Score →'}</span>` : ''}
+          ${(!isBye && (bo > 1 || method || hasDraftSeries || (clickable && m.status !== 'completed'))) ? `
+            <div class="px-3 py-1 bg-zinc-900/80 border-t border-zinc-800/70 flex items-center justify-between gap-2 text-[10px]">
+              <div class="flex items-center gap-1.5 min-w-0">
+                ${bo > 1 ? `<span class="px-1.5 py-0.2 rounded bg-sky-500/15 border border-sky-400/30 text-sky-300 font-extrabold shrink-0">${formatBestOfLabel(bo)}</span>` : ''}
+                <span class="text-zinc-400 truncate">${hasDraftSeries ? `En cours (${playedGames.length} m.)` : (method ? escapeHtml(method) : (clickable ? 'Cliquer pour saisir' : ''))}</span>
+              </div>
+              ${clickable ? `<span class="text-sky-400 font-semibold shrink-0">${m.status === 'completed' ? 'Détails' : 'Score →'}</span>` : ''}
             </div>
           ` : ''}
         </div>
@@ -5309,8 +5576,9 @@
         return matchOpt || trimmed;
       };
 
-      // Initialisation du tableau par participant
+      // Initialisation du tableau par participant (et par joueur individuel pour les tournois en équipe)
       const rowMap = {};
+      const playerRowMap = {};
       entries.forEach(e => {
         rowMap[e.id] = {
           entry: e,
@@ -5329,6 +5597,27 @@
         cfg.customStats.forEach(cs => {
           if (cs.type === 'number') rowMap[e.id].customNumbers[cs.key] = 0;
           else rowMap[e.id].customTexts[cs.key] = {};
+        });
+        (e.playerIds || []).forEach(pid => {
+          if (!playerRowMap[pid]) {
+            const pInfo = getParticipantInfo(pid, t) || { id: pid, name: 'Joueur' };
+            playerRowMap[pid] = {
+              player: pInfo,
+              teamName: e.name,
+              matchesPlayed: 0,
+              matchesWon: 0,
+              matchesDraw: 0,
+              matchesLost: 0,
+              gamesPlayed: 0,
+              gamesWon: 0,
+              customNumbers: {},
+              customTexts: {}
+            };
+            cfg.customStats.forEach(cs => {
+              if (cs.type === 'number') playerRowMap[pid].customNumbers[cs.key] = 0;
+              else playerRowMap[pid].customTexts[cs.key] = {};
+            });
+          }
         });
       });
 
@@ -5373,8 +5662,36 @@
         if (m.details && m.details.winMethod && String(m.details.winMethod).trim()) methodsRecorded++;
         winMethodCounts[wm] = (winMethodCounts[wm] || 0) + 1;
 
-        // Mise à jour des lignes participants + cumul des stats personnalisées
-        const applyParticipant = (entryId, myScore, oppScore, result, myStatsObj) => {
+        // Mise à jour des lignes participants + cumul des stats personnalisées (multi-manches & joueur par joueur)
+        const recordTextPick = (targetTexts, cs, rawVal, outcome, alsoGlobal = true) => {
+          if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') return;
+          const label = canonicalLabelFor(cs, rawVal);
+          if (!label) return;
+          const norm = label.toLowerCase();
+          if (targetTexts) {
+            if (!targetTexts[cs.key][norm]) targetTexts[cs.key][norm] = { label, count: 0, wins: 0 };
+            targetTexts[cs.key][norm].count++;
+            if (outcome === 'win') targetTexts[cs.key][norm].wins++;
+          }
+          if (alsoGlobal) {
+            const dist = textDistributions[cs.key];
+            if (dist) {
+              dist.totalPicks++;
+              if (!dist.buckets[norm]) {
+                dist.buckets[norm] = { label, count: 0, wins: 0, draws: 0, losses: 0 };
+              }
+              dist.buckets[norm].count++;
+              if (outcome === 'win') dist.buckets[norm].wins++;
+              else if (outcome === 'draw') dist.buckets[norm].draws++;
+              else dist.buckets[norm].losses++;
+            }
+          }
+        };
+
+        const isTeamTournament = Number(t.teamSize || 1) > 1;
+        const playedGames = getMatchPlayedGames(m);
+
+        const applyParticipant = (entryId, myScore, oppScore, result, sideNum, legacyStatsObj) => {
           const r = rowMap[entryId];
           if (!r) return;
           r.played++;
@@ -5396,41 +5713,109 @@
             r.currentStreak = 0;
           }
 
-          cfg.customStats.forEach(cs => {
-            const rawVal = myStatsObj ? myStatsObj[cs.key] : undefined;
-            if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') return;
+          const memberIds = Array.isArray(r.entry.playerIds) && r.entry.playerIds.length > 0 ? r.entry.playerIds : [r.entry.id];
 
-            if (cs.type === 'number') {
-              const num = Number(rawVal);
-              if (!Number.isNaN(num)) r.customNumbers[cs.key] = (r.customNumbers[cs.key] || 0) + num;
-            } else {
-              const label = canonicalLabelFor(cs, rawVal);
-              const norm = label.toLowerCase();
-              if (!r.customTexts[cs.key][norm]) {
-                r.customTexts[cs.key][norm] = { label, count: 0, wins: 0 };
-              }
-              r.customTexts[cs.key][norm].count++;
-              if (result === 'win') r.customTexts[cs.key][norm].wins++;
-
-              const dist = textDistributions[cs.key];
-              if (dist) {
-                dist.totalPicks++;
-                if (!dist.buckets[norm]) {
-                  dist.buckets[norm] = { label, count: 0, wins: 0, draws: 0, losses: 0 };
-                }
-                dist.buckets[norm].count++;
-                if (result === 'win') dist.buckets[norm].wins++;
-                else if (result === 'draw') dist.buckets[norm].draws++;
-                else dist.buckets[norm].losses++;
-              }
-            }
+          // Tracking individuel par joueur (pour tournois en équipe)
+          memberIds.forEach(pid => {
+            if (!playerRowMap[pid]) return;
+            playerRowMap[pid].matchesPlayed++;
+            if (result === 'win') playerRowMap[pid].matchesWon++;
+            else if (result === 'draw') playerRowMap[pid].matchesDraw++;
+            else playerRowMap[pid].matchesLost++;
           });
+
+          if (playedGames.length > 0) {
+            playedGames.forEach(g => {
+              const gOutcome = g.winner === 'draw'
+                ? 'draw'
+                : (g.winner === (sideNum === 1 ? 'p1' : 'p2') ? 'win' : (g.winner ? 'loss' : result));
+              const gTeamStats = sideNum === 1 ? (g.stats1 || {}) : (g.stats2 || {});
+              const gPStats = g.playerStats || {};
+
+              memberIds.forEach(pid => {
+                if (!playerRowMap[pid]) return;
+                playerRowMap[pid].gamesPlayed++;
+                if (gOutcome === 'win') playerRowMap[pid].gamesWon++;
+              });
+
+              cfg.customStats.forEach(cs => {
+                const playerVals = memberIds
+                  .map(pid => ({ pid, val: gPStats[pid] ? gPStats[pid][cs.key] : undefined }))
+                  .filter(x => x.val !== undefined && x.val !== null && String(x.val).trim() !== '');
+
+                if (cs.type === 'number') {
+                  if (playerVals.length > 0) {
+                    let sumTeam = 0;
+                    playerVals.forEach(({ pid, val }) => {
+                      const num = Number(val);
+                      if (!Number.isNaN(num)) {
+                        sumTeam += num;
+                        if (playerRowMap[pid]) {
+                          playerRowMap[pid].customNumbers[cs.key] = (playerRowMap[pid].customNumbers[cs.key] || 0) + num;
+                        }
+                      }
+                    });
+                    r.customNumbers[cs.key] = (r.customNumbers[cs.key] || 0) + sumTeam;
+                  } else {
+                    const fallbackNum = Number(gTeamStats[cs.key]);
+                    if (gTeamStats[cs.key] !== undefined && gTeamStats[cs.key] !== '' && !Number.isNaN(fallbackNum)) {
+                      r.customNumbers[cs.key] = (r.customNumbers[cs.key] || 0) + fallbackNum;
+                      if (!isTeamTournament && memberIds[0] && playerRowMap[memberIds[0]]) {
+                        playerRowMap[memberIds[0]].customNumbers[cs.key] = (playerRowMap[memberIds[0]].customNumbers[cs.key] || 0) + fallbackNum;
+                      }
+                    }
+                  }
+                } else {
+                  if (playerVals.length > 0) {
+                    playerVals.forEach(({ pid, val }) => {
+                      if (playerRowMap[pid]) {
+                        recordTextPick(playerRowMap[pid].customTexts, cs, val, gOutcome, false);
+                      }
+                    });
+                    const norms = new Set(playerVals.map(x => canonicalLabelFor(cs, x.val).toLowerCase()));
+                    // Si toute l'équipe partage exactement la même valeur (ex: Camp Radiant / Bleu), on la compte une fois pour l'équipe sur la manche
+                    if (isTeamTournament && norms.size === 1 && playerVals.length > 1) {
+                      recordTextPick(r.customTexts, cs, playerVals[0].val, gOutcome, true);
+                    } else {
+                      playerVals.forEach(({ val }) => recordTextPick(r.customTexts, cs, val, gOutcome, true));
+                    }
+                  } else if (gTeamStats[cs.key]) {
+                    recordTextPick(r.customTexts, cs, gTeamStats[cs.key], gOutcome, true);
+                    if (!isTeamTournament && memberIds[0] && playerRowMap[memberIds[0]]) {
+                      recordTextPick(playerRowMap[memberIds[0]].customTexts, cs, gTeamStats[cs.key], gOutcome, false);
+                    }
+                  }
+                }
+              });
+            });
+          } else {
+            // Mode rétrocompatible (match sans détail par manche)
+            cfg.customStats.forEach(cs => {
+              const rawVal = legacyStatsObj ? legacyStatsObj[cs.key] : undefined;
+              if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') return;
+
+              if (cs.type === 'number') {
+                const num = Number(rawVal);
+                if (!Number.isNaN(num)) {
+                  r.customNumbers[cs.key] = (r.customNumbers[cs.key] || 0) + num;
+                  if (!isTeamTournament && memberIds[0] && playerRowMap[memberIds[0]]) {
+                    playerRowMap[memberIds[0]].customNumbers[cs.key] = (playerRowMap[memberIds[0]].customNumbers[cs.key] || 0) + num;
+                  }
+                }
+              } else {
+                recordTextPick(r.customTexts, cs, rawVal, result, true);
+                if (!isTeamTournament && memberIds[0] && playerRowMap[memberIds[0]]) {
+                  recordTextPick(playerRowMap[memberIds[0]].customTexts, cs, rawVal, result, false);
+                }
+              }
+            });
+          }
         };
 
         const res1 = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === m.p1Id ? 'win' : 'loss');
         const res2 = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === m.p2Id ? 'win' : 'loss');
-        applyParticipant(m.p1Id, s1, s2, res1, m.details && m.details.stats1);
-        applyParticipant(m.p2Id, s2, s1, res2, m.details && m.details.stats2);
+        applyParticipant(m.p1Id, s1, s2, res1, 1, m.details && m.details.stats1);
+        applyParticipant(m.p2Id, s2, s1, res2, 2, m.details && m.details.stats2);
       });
 
       const standingsRankMap = {};
@@ -5795,6 +6180,103 @@
               </table>
             </div>
           </div>
+
+          ${Number(t.teamSize || 1) > 1 && cfg.customStats.length > 0 ? (() => {
+            const pRows = Object.values(playerRowMap)
+              .map(pr => {
+                const denom = pr.gamesPlayed > 0 ? pr.gamesPlayed : pr.matchesPlayed;
+                const gWinRate = pr.gamesPlayed > 0
+                  ? Math.round((pr.gamesWon / pr.gamesPlayed) * 100)
+                  : (pr.matchesPlayed > 0 ? Math.round((pr.matchesWon / pr.matchesPlayed) * 100) : 0);
+                const firstNumKey = numCols[0] ? numCols[0].key : null;
+                return {
+                  ...pr,
+                  denom,
+                  gWinRate,
+                  sortMetric: firstNumKey ? (pr.customNumbers[firstNumKey] || 0) : pr.matchesWon
+                };
+              })
+              .sort((a, b) => b.sortMetric - a.sortMetric || b.gamesWon - a.gamesWon || b.matchesWon - a.matchesWon || a.player.name.localeCompare(b.player.name));
+
+            return `
+              <div class="surface-card rounded-2xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 class="font-display font-bold text-base text-white flex items-center gap-2">
+                      <i data-lucide="users" class="w-5 h-5 text-sky-400"></i> Tableau statistique individuel par joueur (${pRows.length} joueurs)
+                    </h3>
+                    <p class="text-xs text-zinc-400">Cumul des performances individuelles enregistrées manche par manche dans les matchs d'équipe.</p>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs whitespace-nowrap">
+                    <thead>
+                      <tr class="text-[10px] uppercase tracking-wider text-zinc-400 border-b border-zinc-800 bg-zinc-950/75">
+                        <th class="py-3 px-3 text-center">#</th>
+                        <th class="py-3 px-4 text-left">Joueur</th>
+                        <th class="py-3 px-3 text-left">Équipe</th>
+                        <th class="py-3 px-2.5 text-center">Matchs</th>
+                        <th class="py-3 px-2.5 text-center">Manches</th>
+                        <th class="py-3 px-2.5 text-center">Win%</th>
+                        ${numCols.map(cs => `<th class="py-3 px-3 text-center text-emerald-300">${escapeHtml(cs.label)}</th>`).join('')}
+                        ${textCols.map(cs => `<th class="py-3 px-3 text-left text-sky-300">${escapeHtml(cs.label)}</th>`).join('')}
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-800/70">
+                      ${pRows.map((pr, idx) => {
+                        const rc = getRateColorClasses(pr.gWinRate);
+                        const isMvp = t.mvpPlayerId === pr.player.id;
+                        return `
+                          <tr class="hover:bg-zinc-900/60 transition">
+                            <td class="py-3 px-3 text-center font-display text-zinc-500">#${idx + 1}</td>
+                            <td class="py-3 px-4">
+                              <div class="flex items-center gap-2">
+                                ${renderAvatar(pr.player, 'w-6 h-6 text-[10px]')}
+                                <span class="font-bold text-white flex items-center gap-1.5">
+                                  ${renderFlag(pr.player)} ${escapeHtml(pr.player.name)} ${renderBotBadge(pr.player)}
+                                  ${isMvp ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[10px] font-bold text-amber-300">⭐ MVP</span>` : ''}
+                                </span>
+                              </div>
+                            </td>
+                            <td class="py-3 px-3 text-zinc-400 font-semibold">${escapeHtml(pr.teamName)}</td>
+                            <td class="py-3 px-2.5 text-center text-zinc-300">${pr.matchesWon}V-${pr.matchesLost}D</td>
+                            <td class="py-3 px-2.5 text-center text-zinc-300">${pr.gamesPlayed > 0 ? `${pr.gamesWon}/${pr.gamesPlayed}` : '—'}</td>
+                            <td class="py-3 px-2.5 text-center">
+                              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${rc.badge}">${pr.gWinRate}%</span>
+                            </td>
+                            ${numCols.map(cs => {
+                              const tot = pr.customNumbers[cs.key] || 0;
+                              const avg = pr.denom > 0 ? (tot / pr.denom).toFixed(1) : '0';
+                              return `
+                                <td class="py-3 px-3 text-center">
+                                  <div class="font-display font-bold text-emerald-300">${tot}</div>
+                                  ${pr.denom > 0 ? `<div class="text-[10px] text-zinc-500">${avg}/m</div>` : ''}
+                                </td>
+                              `;
+                            }).join('')}
+                            ${textCols.map(cs => {
+                              const list = Object.values(pr.customTexts[cs.key] || {}).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+                              if (list.length === 0) return `<td class="py-3 px-3 text-zinc-600">—</td>`;
+                              return `
+                                <td class="py-3 px-3 whitespace-normal min-w-[130px]">
+                                  <div class="flex flex-wrap gap-1">
+                                    ${list.map((it, i) => {
+                                      const th = getTextChoiceTheme(it.label, i);
+                                      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${th.badge}">${escapeHtml(it.label)} <span class="opacity-85">×${it.count}</span></span>`;
+                                    }).join('')}
+                                  </div>
+                                </td>
+                              `;
+                            }).join('')}
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `;
+          })() : ''}
         </div>
       `;
     }
@@ -7406,8 +7888,46 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Format de match (optionnel)</label>
-              <input id="tw-bestof" type="text" placeholder="Ex: BO3, 10 min..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+              <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Best-Of (Général)</label>
+              <select id="tw-bo-default" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+                ${renderBestOfSelectOptions(1, false)}
+              </select>
+            </div>
+          </div>
+
+          <!-- Configuration Best-Of par phase finale -->
+          <div class="rounded-2xl bg-zinc-950/80 border border-sky-500/25 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-4 h-4"></i> Best-Of des phases finales (optionnel)
+              </div>
+              <span class="text-[11px] text-zinc-500">Laissez « Même que général » pour conserver le format par défaut</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Quarts de finale</label>
+                <select id="tw-bo-quarter" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400">
+                  ${renderBestOfSelectOptions(0, true)}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Demi-finales</label>
+                <select id="tw-bo-semi" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400">
+                  ${renderBestOfSelectOptions(0, true)}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Petite Finale (3e)</label>
+                <select id="tw-bo-third" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400">
+                  ${renderBestOfSelectOptions(0, true)}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-amber-300 mb-1">Finale / Grande Finale</label>
+                <select id="tw-bo-final" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-amber-400/35 text-xs text-white focus:outline-none focus:border-sky-400">
+                  ${renderBestOfSelectOptions(0, true)}
+                </select>
+              </div>
             </div>
           </div>
 
@@ -7460,7 +7980,14 @@
         const gameId = document.getElementById('tw-game').value;
         const format = document.getElementById('tw-format').value;
         const teamSize = Number(document.getElementById('tw-team-size').value || 1);
-        const bestOf = document.getElementById('tw-bestof').value.trim();
+        const bestOfConfig = {
+          default: Number(document.getElementById('tw-bo-default')?.value || 1),
+          quarter: Number(document.getElementById('tw-bo-quarter')?.value || 0),
+          semi: Number(document.getElementById('tw-bo-semi')?.value || 0),
+          third: Number(document.getElementById('tw-bo-third')?.value || 0),
+          final: Number(document.getElementById('tw-bo-final')?.value || 0)
+        };
+        const bestOf = getTournamentBestOfSummary({ bestOfConfig });
         const pointsWin = Number(document.getElementById('tw-pts-win').value || 0);
         const pointsDraw = Number(document.getElementById('tw-pts-draw').value || 0);
         const pointsLoss = Number(document.getElementById('tw-pts-loss').value || 0);
@@ -7556,6 +8083,7 @@
           format,
           teamSize,
           bestOf,
+          bestOfConfig,
           pointsWin,
           pointsDraw,
           pointsLoss,
@@ -7852,6 +8380,7 @@
       const t = getTournament(tournamentId);
       if (!t) return;
       const pts = getTournamentPointsConfig(t);
+      const boCfg = getTournamentBestOfConfig(t);
       const allParticipants = getTournamentAllParticipants(t);
 
       openModal(`
@@ -7859,15 +8388,49 @@
           <h3 class="font-display font-bold text-lg text-white">Modifier le tournoi & ses règles</h3>
           <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
-        <form id="trn-edit-form" class="p-6 space-y-5">
+        <form id="trn-edit-form" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Nom du tournoi</label>
               <input id="te-name" type="text" required value="${escapeHtml(t.name)}" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Format de match (Best-Of)</label>
-              <input id="te-bestof" type="text" value="${escapeHtml(t.bestOf || '')}" placeholder="Ex: BO3, BO5..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+              <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Best-Of (Général)</label>
+              <select id="te-bo-default" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
+                ${renderBestOfSelectOptions(boCfg.default, false)}
+              </select>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-zinc-950/80 border border-sky-500/25 p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+              <i data-lucide="layers" class="w-4 h-4"></i> Best-Of par phase finale
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Quarts de finale</label>
+                <select id="te-bo-quarter" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400">
+                  ${renderBestOfSelectOptions(boCfg.quarter, true)}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Demi-finales</label>
+                <select id="te-bo-semi" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400">
+                  ${renderBestOfSelectOptions(boCfg.semi, true)}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Petite Finale (3e)</label>
+                <select id="te-bo-third" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400">
+                  ${renderBestOfSelectOptions(boCfg.third, true)}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-amber-300 mb-1">Finale / Grande Finale</label>
+                <select id="te-bo-final" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-amber-400/35 text-xs text-white focus:outline-none focus:border-sky-400">
+                  ${renderBestOfSelectOptions(boCfg.final, true)}
+                </select>
+              </div>
             </div>
           </div>
 
@@ -7911,12 +8474,19 @@
             <button type="submit" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold transition">Enregistrer</button>
           </div>
         </form>
-      `, 'max-w-xl');
+      `, 'max-w-2xl');
 
       document.getElementById('trn-edit-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         t.name = document.getElementById('te-name').value.trim() || t.name;
-        t.bestOf = document.getElementById('te-bestof').value.trim();
+        t.bestOfConfig = {
+          default: Number(document.getElementById('te-bo-default')?.value || 1),
+          quarter: Number(document.getElementById('te-bo-quarter')?.value || 0),
+          semi: Number(document.getElementById('te-bo-semi')?.value || 0),
+          third: Number(document.getElementById('te-bo-third')?.value || 0),
+          final: Number(document.getElementById('te-bo-final')?.value || 0)
+        };
+        t.bestOf = getTournamentBestOfSummary(t);
         t.pointsWin = Number(document.getElementById('te-pts-win').value || 0);
         t.pointsDraw = Number(document.getElementById('te-pts-draw').value || 0);
         t.pointsLoss = Number(document.getElementById('te-pts-loss').value || 0);
@@ -7984,246 +8554,634 @@
       });
     }
 
-    function openScoreModal(tournamentId, matchId) {
-      const t = getTournament(tournamentId);
-      if (!t) return;
-      const m = (t.matches || []).find(x => x.id === matchId);
-      if (!m || !m.p1Id || !m.p2Id || m.p1Id === 'BYE' || m.p2Id === 'BYE') return;
+    let scoreModalCtx = null;
 
-      const game = getGame(t.gameId);
-      const cfg = getGameMatchConfig(game);
-      const e1 = getEntry(t, m.p1Id);
-      const e2 = getEntry(t, m.p2Id);
-      const details = m.details || {};
-      const stats1 = details.stats1 || {};
-      const stats2 = details.stats2 || {};
-      const allowDraw = t.format === 'round_robin' || t.format === 'swiss' || (t.format === 'groups_playoffs' && m.stage === 'group');
-      const currentWinner = m.winnerId || '';
+    function createEmptyGameSlot(index) {
+      return {
+        index,
+        score1: 0,
+        score2: 0,
+        winner: '',
+        winMethod: '',
+        notes: '',
+        stats1: {},
+        stats2: {},
+        playerStats: {}
+      };
+    }
 
-      // Récupère les valeurs texte déjà utilisées dans ce tournoi pour faciliter l'autocomplétion
-      const usedValuesByKey = {};
-      cfg.customStats.filter(cs => cs.type === 'text').forEach(cs => {
-        const set = new Set(Array.isArray(cs.options) ? cs.options : []);
-        (t.matches || []).forEach(mm => {
-          const s1v = mm.details?.stats1?.[cs.key];
-          const s2v = mm.details?.stats2?.[cs.key];
-          if (s1v && String(s1v).trim()) set.add(String(s1v).trim());
-          if (s2v && String(s2v).trim()) set.add(String(s2v).trim());
-        });
-        usedValuesByKey[cs.key] = Array.from(set);
+    function readActiveScoreModalInputs() {
+      if (!scoreModalCtx) return;
+      const { games, cfg, team1Players, team2Players } = scoreModalCtx;
+
+      // Sauvegarde de toutes les manches rendues dans le DOM
+      games.forEach((g, gi) => {
+        const s1El = document.getElementById(`sm-g${gi}-s1`);
+        const s2El = document.getElementById(`sm-g${gi}-s2`);
+        const wEl = document.getElementById(`sm-g${gi}-winner`);
+        const mEl = document.getElementById(`sm-g${gi}-method`);
+        const nEl = document.getElementById(`sm-g${gi}-notes`);
+        if (s1El) g.score1 = Number(s1El.value || 0);
+        if (s2El) g.score2 = Number(s2El.value || 0);
+        if (wEl) g.winner = wEl.value || '';
+        if (mEl) g.winMethod = mEl.value || '';
+        if (nEl) g.notes = nEl.value.trim();
+
+        const pStats = {};
+        const stats1 = {};
+        const stats2 = {};
+        const panel = document.querySelector(`.sm-game-panel[data-game-idx="${gi}"]`);
+        if (panel) {
+          panel.querySelectorAll('.sm-pstat-inp').forEach(inp => {
+            const pid = inp.getAttribute('data-pid');
+            const key = inp.getAttribute('data-key');
+            const val = inp.value.trim();
+            if (!pid || !key || val === '') return;
+            if (!pStats[pid]) pStats[pid] = {};
+            pStats[pid][key] = val;
+          });
+
+          // Calcul des stats1 / stats2 consolidées pour cette manche
+          const buildSideStats = (players, target) => {
+            cfg.customStats.forEach(cs => {
+              const vals = players
+                .map(pl => pStats[pl.id] ? pStats[pl.id][cs.key] : undefined)
+                .filter(v => v !== undefined && v !== null && String(v).trim() !== '');
+              if (vals.length === 0) return;
+              if (cs.type === 'number') {
+                target[cs.key] = vals.reduce((acc, v) => acc + (Number(v) || 0), 0);
+              } else {
+                const uniq = Array.from(new Set(vals.map(v => String(v).trim())));
+                target[cs.key] = uniq.length === 1 ? uniq[0] : uniq.join(', ');
+              }
+            });
+          };
+          buildSideStats(team1Players, stats1);
+          buildSideStats(team2Players, stats2);
+          g.playerStats = pStats;
+          g.stats1 = stats1;
+          g.stats2 = stats2;
+        }
+      });
+    }
+
+    function recalcScoreModalSeries(updateTopInputs = true) {
+      if (!scoreModalCtx) return;
+      readActiveScoreModalInputs();
+      const { bo, games, allowDraw, m } = scoreModalCtx;
+      const needed = getBestOfWinsNeeded(bo);
+
+      let w1 = 0;
+      let w2 = 0;
+      games.slice(0, bo).forEach((g, gi) => {
+        if (g.winner === 'p1') w1++;
+        else if (g.winner === 'p2') w2++;
+
+        // Mise à jour du texte de l'onglet de manche
+        const tabMeta = document.getElementById(`sm-tab-meta-${gi}`);
+        if (tabMeta) {
+          if (g.winner === 'p1' || g.winner === 'p2' || g.winner === 'draw') {
+            tabMeta.textContent = `${g.score1}-${g.score2}`;
+            tabMeta.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold';
+          } else if (g.score1 > 0 || g.score2 > 0) {
+            tabMeta.textContent = `${g.score1}-${g.score2}`;
+            tabMeta.className = 'px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold';
+          } else {
+            tabMeta.textContent = '—';
+            tabMeta.className = 'text-[10px] text-zinc-500';
+          }
+        }
       });
 
-      const renderTextStatField = (playerNum, cs, idx, currentVal) => {
-        const inputId = `sc-c${playerNum}-${idx}`;
-        const groupClass = `sc-opt-p${playerNum}-${idx}`;
-        const listId = `sc-dl-${idx}`;
-        const options = Array.isArray(cs.options) ? cs.options : [];
-        const curStr = currentVal !== undefined && currentVal !== null ? String(currentVal) : '';
+      if (updateTopInputs) {
+        const topS1 = document.getElementById('sc-s1');
+        const topS2 = document.getElementById('sc-s2');
+        if (bo === 1) {
+          if (topS1 && games[0]) topS1.value = games[0].score1;
+          if (topS2 && games[0]) topS2.value = games[0].score2;
+        } else {
+          if (topS1) topS1.value = w1;
+          if (topS2) topS2.value = w2;
+        }
+        autoUpdateWinnerChoice(allowDraw);
+      }
+
+      const seriesStatusEl = document.getElementById('sm-series-status');
+      if (seriesStatusEl) {
+        if (bo === 1) {
+          seriesStatusEl.textContent = `Match en 1 manche (${scoreModalCtx.cfg.scoreUnit})`;
+        } else if (w1 >= needed) {
+          seriesStatusEl.innerHTML = `<span class="text-emerald-300 font-bold">Série remportée par ${escapeHtml(scoreModalCtx.e1 ? scoreModalCtx.e1.name : 'P1')} (${w1}-${w2})</span>`;
+        } else if (w2 >= needed) {
+          seriesStatusEl.innerHTML = `<span class="text-emerald-300 font-bold">Série remportée par ${escapeHtml(scoreModalCtx.e2 ? scoreModalCtx.e2.name : 'P2')} (${w1}-${w2})</span>`;
+        } else {
+          seriesStatusEl.textContent = `Premier à ${needed} manche${needed > 1 ? 's' : ''} gagnante${needed > 1 ? 's' : ''} • Score série : ${w1} - ${w2}`;
+        }
+      }
+
+      refreshScoreModalSummaryTab();
+    }
+
+    function onScoreModalTopScoreInput() {
+      if (!scoreModalCtx) return;
+      const { bo, allowDraw } = scoreModalCtx;
+      if (bo === 1) {
+        const s1 = Number(document.getElementById('sc-s1')?.value || 0);
+        const s2 = Number(document.getElementById('sc-s2')?.value || 0);
+        const g1s1 = document.getElementById('sm-g0-s1');
+        const g1s2 = document.getElementById('sm-g0-s2');
+        if (g1s1) g1s1.value = s1;
+        if (g1s2) g1s2.value = s2;
+        onScoreModalGameScoreChange(0, false);
+      }
+      autoUpdateWinnerChoice(allowDraw);
+    }
+
+    function onScoreModalGameScoreChange(gi, syncTop = true) {
+      if (!scoreModalCtx) return;
+      const s1 = Number(document.getElementById(`sm-g${gi}-s1`)?.value || 0);
+      const s2 = Number(document.getElementById(`sm-g${gi}-s2`)?.value || 0);
+      const wSel = document.getElementById(`sm-g${gi}-winner`);
+      if (wSel) {
+        if (s1 > s2) wSel.value = 'p1';
+        else if (s2 > s1) wSel.value = 'p2';
+        else if (scoreModalCtx.allowDraw && (s1 > 0 || s2 > 0)) wSel.value = 'draw';
+        else if (s1 === 0 && s2 === 0) wSel.value = '';
+      }
+      recalcScoreModalSeries(syncTop);
+    }
+
+    function onScoreModalGameWinnerChange(gi) {
+      recalcScoreModalSeries(true);
+    }
+
+    function updateScoreModalTeamTotal(gi, sideNum, key) {
+      const panel = document.querySelector(`.sm-game-panel[data-game-idx="${gi}"]`);
+      if (!panel) return;
+      let sum = 0;
+      panel.querySelectorAll(`.sm-pstat-inp[data-side="${sideNum}"][data-key="${CSS.escape(key)}"]`).forEach(inp => {
+        const v = Number(inp.value);
+        if (inp.value.trim() !== '' && !Number.isNaN(v)) sum += v;
+      });
+      const cell = panel.querySelector(`.sm-team-total[data-side="${sideNum}"][data-key="${CSS.escape(key)}"]`);
+      if (cell) cell.textContent = sum;
+      refreshScoreModalSummaryTab();
+    }
+
+    function applyTeamQuickChoice(gi, sideNum, key, val) {
+      const panel = document.querySelector(`.sm-game-panel[data-game-idx="${gi}"]`);
+      if (!panel) return;
+      panel.querySelectorAll(`.sm-pstat-inp[data-side="${sideNum}"][data-key="${CSS.escape(key)}"]`).forEach(inp => {
+        inp.value = val;
+      });
+      // Synchronise l'état actif des boutons de choix individuel si présents
+      panel.querySelectorAll(`.sm-choice-btn[data-side="${sideNum}"][data-key="${CSS.escape(key)}"]`).forEach(btn => {
+        const bVal = btn.getAttribute('data-val') || '';
+        const selected = bVal.trim().toLowerCase() === String(val).trim().toLowerCase();
+        const th = getTextChoiceTheme(bVal, Number(btn.getAttribute('data-idx') || 0));
+        btn.className = `sm-choice-btn px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${
+          selected ? th.active + ' ring-1 ring-white/40' : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600'
+        }`;
+      });
+      refreshScoreModalSummaryTab();
+    }
+
+    function selectPlayerCellChoice(inputId, btnEl) {
+      const inp = document.getElementById(inputId);
+      if (!inp || !btnEl) return;
+      const val = btnEl.getAttribute('data-val') || '';
+      const isAlready = inp.value.trim().toLowerCase() === val.trim().toLowerCase();
+      inp.value = isAlready ? '' : val;
+      const parent = btnEl.parentElement;
+      if (parent) {
+        parent.querySelectorAll('.sm-choice-btn').forEach(b => {
+          const bVal = b.getAttribute('data-val') || '';
+          const selected = !isAlready && bVal.trim().toLowerCase() === val.trim().toLowerCase();
+          const th = getTextChoiceTheme(bVal, Number(b.getAttribute('data-idx') || 0));
+          b.className = `sm-choice-btn px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${
+            selected ? th.active + ' ring-1 ring-white/40' : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600'
+          }`;
+        });
+      }
+      refreshScoreModalSummaryTab();
+    }
+
+    function switchScoreModalTab(tabKey) {
+      if (!scoreModalCtx) return;
+      scoreModalCtx.activeTab = tabKey;
+      document.querySelectorAll('.sm-tab-btn').forEach(btn => {
+        const isAct = btn.getAttribute('data-tab') === tabKey;
+        btn.className = `sm-tab-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-2 whitespace-nowrap ${
+          isAct
+            ? 'bg-sky-400/20 border-sky-400 text-sky-200 shadow-sm'
+            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+        }`;
+      });
+      document.querySelectorAll('.sm-game-panel, .sm-summary-panel').forEach(p => {
+        p.classList.toggle('hidden', p.getAttribute('data-panel') !== tabKey);
+      });
+      if (tabKey === 'summary') refreshScoreModalSummaryTab();
+    }
+
+    function refreshScoreModalSummaryTab() {
+      const box = document.getElementById('sm-summary-content');
+      if (!box || !scoreModalCtx) return;
+      readActiveScoreModalInputs();
+      const { bo, games, cfg, e1, e2, team1Players, team2Players } = scoreModalCtx;
+      const activeGames = games.slice(0, bo);
+      const numCols = cfg.customStats.filter(cs => cs.type === 'number');
+
+      const calcPlayerSeriesTotals = (players) => players.map(pl => {
+        const totals = {};
+        numCols.forEach(cs => { totals[cs.key] = 0; });
+        let gCount = 0;
+        activeGames.forEach(g => {
+          const ps = g.playerStats && g.playerStats[pl.id];
+          if (ps && Object.keys(ps).length > 0) gCount++;
+          numCols.forEach(cs => {
+            const v = ps ? Number(ps[cs.key]) : 0;
+            if (!Number.isNaN(v)) totals[cs.key] += v;
+          });
+        });
+        return { pl, gCount, totals };
+      });
+
+      const t1Rows = calcPlayerSeriesTotals(team1Players);
+      const t2Rows = calcPlayerSeriesTotals(team2Players);
+
+      box.innerHTML = `
+        <div class="space-y-4">
+          <div class="rounded-xl bg-zinc-950 border border-zinc-800 overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-zinc-800 text-xs font-bold uppercase text-sky-300">Récapitulatif manche par manche (${formatBestOfLabel(bo)})</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs whitespace-nowrap">
+                <thead>
+                  <tr class="text-[10px] uppercase text-zinc-400 border-b border-zinc-800 bg-zinc-900/60">
+                    <th class="py-2 px-3 text-left">Manche</th>
+                    <th class="py-2 px-3 text-center">${escapeHtml(e1 ? e1.name : 'P1')}</th>
+                    <th class="py-2 px-3 text-center">${escapeHtml(e2 ? e2.name : 'P2')}</th>
+                    <th class="py-2 px-3 text-left">Vainqueur</th>
+                    <th class="py-2 px-3 text-left">Finition / Notes</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/60">
+                  ${activeGames.map((g, idx) => {
+                    const winName = g.winner === 'p1' ? (e1 ? e1.name : 'P1')
+                      : g.winner === 'p2' ? (e2 ? e2.name : 'P2')
+                      : g.winner === 'draw' ? 'Match nul'
+                      : 'Non jouée';
+                    return `
+                      <tr class="hover:bg-zinc-900/40 cursor-pointer" onclick="switchScoreModalTab('g-${idx}')">
+                        <td class="py-2 px-3 font-bold text-white">Manche ${idx + 1}</td>
+                        <td class="py-2 px-3 text-center font-display font-bold ${g.winner === 'p1' ? 'text-emerald-400' : 'text-zinc-300'}">${g.winner || g.score1 || g.score2 ? g.score1 : '—'}</td>
+                        <td class="py-2 px-3 text-center font-display font-bold ${g.winner === 'p2' ? 'text-emerald-400' : 'text-zinc-300'}">${g.winner || g.score1 || g.score2 ? g.score2 : '—'}</td>
+                        <td class="py-2 px-3 ${g.winner ? 'text-emerald-300 font-semibold' : 'text-zinc-500 italic'}">${escapeHtml(winName)}</td>
+                        <td class="py-2 px-3 text-zinc-400">${escapeHtml([g.winMethod, g.notes].filter(Boolean).join(' • ') || '—')}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          ${numCols.length > 0 ? `
+            <div class="rounded-xl bg-zinc-950 border border-zinc-800 overflow-hidden">
+              <div class="px-4 py-2.5 border-b border-zinc-800 text-xs font-bold uppercase text-emerald-300">Cumul des statistiques sur toute la série</div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs whitespace-nowrap">
+                  <thead>
+                    <tr class="text-[10px] uppercase text-zinc-400 border-b border-zinc-800 bg-zinc-900/60">
+                      <th class="py-2 px-3 text-left">Joueur</th>
+                      <th class="py-2 px-3 text-left">Équipe</th>
+                      ${numCols.map(cs => `<th class="py-2 px-3 text-center text-emerald-300">${escapeHtml(cs.label)}</th>`).join('')}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-zinc-800/60">
+                    ${[
+                      ...t1Rows.map(r => ({ ...r, team: e1 ? e1.name : 'Équipe 1', cls: 'text-sky-300' })),
+                      ...t2Rows.map(r => ({ ...r, team: e2 ? e2.name : 'Équipe 2', cls: 'text-amber-300' }))
+                    ].map(r => `
+                      <tr>
+                        <td class="py-2 px-3 font-semibold text-white">${escapeHtml(r.pl.name)}</td>
+                        <td class="py-2 px-3 font-semibold ${r.cls}">${escapeHtml(r.team)}</td>
+                        ${numCols.map(cs => `<td class="py-2 px-3 text-center font-display font-bold text-emerald-300">${r.totals[cs.key] || 0}</td>`).join('')}
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function onScoreModalBoChange(newBoVal) {
+      if (!scoreModalCtx) return;
+      readActiveScoreModalInputs();
+      const newBo = Math.max(1, Math.round(Number(newBoVal || 1)));
+      scoreModalCtx.bo = newBo;
+      while (scoreModalCtx.games.length < newBo) {
+        scoreModalCtx.games.push(createEmptyGameSlot(scoreModalCtx.games.length + 1));
+      }
+      if (scoreModalCtx.activeTab !== 'summary') {
+        const curIdx = Number(String(scoreModalCtx.activeTab || 'g-0').replace('g-', '')) || 0;
+        if (curIdx >= newBo) scoreModalCtx.activeTab = 'g-0';
+      }
+      renderScoreModalWorkspace();
+      recalcScoreModalSeries(true);
+    }
+
+    function renderScoreModalWorkspace() {
+      const host = document.getElementById('sm-workspace-host');
+      if (!host || !scoreModalCtx) return;
+      const { bo, games, cfg, e1, e2, isTeam, team1Players, team2Players, allowDraw, activeTab } = scoreModalCtx;
+      const activeGames = games.slice(0, bo);
+
+      const renderTeamStatSheet = (gi, sideNum, teamName, players, accentClass, borderAccent) => {
+        if (cfg.customStats.length === 0) return '';
+        const textColsWithOpts = cfg.customStats.filter(cs => cs.type === 'text' && Array.isArray(cs.options) && cs.options.length > 0);
+        const g = games[gi];
+
+        const totals = {};
+        cfg.customStats.filter(cs => cs.type === 'number').forEach(cs => { totals[cs.key] = 0; });
 
         return `
-          <div class="space-y-1.5">
-            ${options.length > 0 ? `
-              <div class="flex flex-wrap gap-1.5">
-                ${options.map((opt, oIdx) => {
-                  const isSelected = curStr.trim().toLowerCase() === opt.trim().toLowerCase();
-                  const th = getTextChoiceTheme(opt, oIdx);
-                  return `
-                    <button type="button" data-val="${escapeHtml(opt)}" data-idx="${oIdx}" onclick="selectMatchCustomOption('${inputId}', this, '${groupClass}')" class="${groupClass} px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
-                      isSelected ? th.active + ' ring-1 ring-white/40' : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600'
-                    }">${escapeHtml(opt)}</button>
-                  `;
-                }).join('')}
+          <div class="rounded-2xl bg-zinc-950/90 border ${borderAccent} overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-zinc-800 bg-zinc-900/60 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold ${accentClass} flex items-center gap-2">
+                <span>${escapeHtml(teamName)}</span>
+                ${isTeam ? `<span class="text-[10px] font-normal text-zinc-400">(${players.length} joueur${players.length > 1 ? 's' : ''})</span>` : ''}
               </div>
-            ` : ''}
-            <input id="${inputId}" list="${listId}" data-p="${playerNum}" data-key="${escapeHtml(cs.key)}" type="text" value="${escapeHtml(curStr)}" placeholder="${options.length > 0 ? 'Ou saisir autre valeur...' : 'Saisir (ex: Bleu, Dire, Pick...)'}" class="sc-custom-inp w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+              ${isTeam && textColsWithOpts.length > 0 ? `
+                <div class="flex flex-wrap items-center gap-2">
+                  ${textColsWithOpts.map(cs => `
+                    <div class="flex items-center gap-1 text-[10px]">
+                      <span class="text-zinc-500 font-semibold">${escapeHtml(cs.label)} équipe :</span>
+                      ${cs.options.map((opt, oi) => {
+                        const th = getTextChoiceTheme(opt, oi);
+                        return `<button type="button" onclick="applyTeamQuickChoice(${gi}, ${sideNum}, '${escapeHtml(cs.key)}', '${escapeHtml(opt)}')" class="px-2 py-0.5 rounded-md font-bold border ${th.badge} hover:brightness-125 transition">${escapeHtml(opt)}</button>`;
+                      }).join('')}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs whitespace-nowrap">
+                <thead>
+                  <tr class="text-[10px] uppercase tracking-wider text-zinc-400 border-b border-zinc-800 bg-zinc-950">
+                    <th class="py-2.5 px-3 text-left sticky left-0 bg-zinc-950 z-10 min-w-[140px]">Joueur</th>
+                    ${cfg.customStats.map(cs => `
+                      <th class="py-2.5 px-2.5 text-center ${cs.type === 'number' ? 'text-emerald-300 min-w-[92px]' : 'text-sky-300 min-w-[155px]'}">${escapeHtml(cs.label)}</th>
+                    `).join('')}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/70">
+                  ${players.map((pl, pIdx) => {
+                    const ps = (g.playerStats && g.playerStats[pl.id]) || {};
+                    return `
+                      <tr class="hover:bg-zinc-900/40">
+                        <td class="py-2 px-3 font-semibold text-white sticky left-0 bg-zinc-950/95 z-10 border-r border-zinc-800/60">
+                          <div class="flex items-center gap-2">
+                            ${renderAvatar(pl, 'w-6 h-6 text-[10px]')}
+                            <span class="truncate max-w-[140px]">${renderFlag(pl)} ${escapeHtml(pl.name)} ${renderBotBadge(pl)}</span>
+                          </div>
+                        </td>
+                        ${cfg.customStats.map((cs, csIdx) => {
+                          const rawVal = ps[cs.key] !== undefined && ps[cs.key] !== null ? String(ps[cs.key]) : '';
+                          const inputId = `sm-g${gi}-s${sideNum}-p${pIdx}-c${csIdx}`;
+                          if (cs.type === 'number') {
+                            const numVal = rawVal !== '' && !Number.isNaN(Number(rawVal)) ? Number(rawVal) : 0;
+                            totals[cs.key] += numVal;
+                            return `
+                              <td class="py-2 px-2 text-center">
+                                <input id="${inputId}" type="number" step="any" value="${escapeHtml(rawVal)}" placeholder="0"
+                                  data-pid="${escapeHtml(pl.id)}" data-side="${sideNum}" data-key="${escapeHtml(cs.key)}"
+                                  oninput="updateScoreModalTeamTotal(${gi}, ${sideNum}, '${escapeHtml(cs.key)}')"
+                                  class="sm-pstat-inp w-20 px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-center font-display font-bold text-xs text-emerald-300 focus:outline-none focus:border-sky-400" />
+                              </td>
+                            `;
+                          }
+                          const opts = Array.isArray(cs.options) ? cs.options : [];
+                          return `
+                            <td class="py-2 px-2">
+                              <div class="space-y-1 min-w-[145px]">
+                                ${opts.length > 0 ? `
+                                  <div class="flex flex-wrap gap-1">
+                                    ${opts.map((opt, oi) => {
+                                      const isSel = rawVal.trim().toLowerCase() === opt.trim().toLowerCase();
+                                      const th = getTextChoiceTheme(opt, oi);
+                                      return `<button type="button" data-side="${sideNum}" data-key="${escapeHtml(cs.key)}" data-val="${escapeHtml(opt)}" data-idx="${oi}" onclick="selectPlayerCellChoice('${inputId}', this)" class="sm-choice-btn px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${isSel ? th.active + ' ring-1 ring-white/40' : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600'}">${escapeHtml(opt)}</button>`;
+                                    }).join('')}
+                                  </div>
+                                ` : ''}
+                                <input id="${inputId}" list="sc-dl-${csIdx}" type="text" value="${escapeHtml(rawVal)}"
+                                  data-pid="${escapeHtml(pl.id)}" data-side="${sideNum}" data-key="${escapeHtml(cs.key)}"
+                                  placeholder="${opts.length > 0 ? 'Ou autre...' : escapeHtml(cs.label)}"
+                                  class="sm-pstat-inp w-full px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+                              </div>
+                            </td>
+                          `;
+                        }).join('')}
+                      </tr>
+                    `;
+                  }).join('')}
+
+                  ${isTeam ? `
+                    <tr class="bg-zinc-900/75 border-t border-zinc-700/80">
+                      <td class="py-2.5 px-3 text-[11px] font-extrabold uppercase text-zinc-300 sticky left-0 bg-zinc-900 z-10 border-r border-zinc-800/60">Total Équipe</td>
+                      ${cfg.customStats.map(cs => {
+                        if (cs.type === 'number') {
+                          return `<td class="sm-team-total py-2.5 px-2.5 text-center font-display font-extrabold text-amber-300" data-side="${sideNum}" data-key="${escapeHtml(cs.key)}">${totals[cs.key] || 0}</td>`;
+                        }
+                        return `<td class="py-2.5 px-2.5 text-center text-[10px] text-zinc-500">—</td>`;
+                      }).join('')}
+                    </tr>
+                  ` : ''}
+                </tbody>
+              </table>
+            </div>
           </div>
         `;
       };
 
-      openModal(`
-        <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
-          <div>
-            <h3 class="font-display font-bold text-lg text-white">Résultat & Statistiques du match</h3>
-            <p class="text-xs text-zinc-400">${escapeHtml(t.name)} • Unité : ${escapeHtml(cfg.scoreUnit)}</p>
-          </div>
-          <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-        </div>
-        <form id="score-modal-form" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
-          <!-- Datalists d'autocomplétion pour les champs texte -->
-          ${cfg.customStats.map((cs, idx) => cs.type === 'text' ? `
-            <datalist id="sc-dl-${idx}">
-              ${(usedValuesByKey[cs.key] || []).map(v => `<option value="${escapeHtml(v)}"></option>`).join('')}
-            </datalist>
-          ` : '').join('')}
-
-          <!-- Scores principaux avec boutons carrés - et + -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-4 text-center space-y-3">
-              <div class="flex items-center justify-center gap-2">
-                ${renderEntryAvatars(e1, 'w-8 h-8 text-sm', t)}
-                <span class="font-display font-bold text-sm text-white truncate flex items-center gap-1.5">
-                  ${renderEntryFlags(e1, t)} ${escapeHtml(e1 ? e1.name : 'P1')} ${renderBotBadge(e1)}
-                </span>
-              </div>
-              ${renderNumberStepper({
-                id: 'sc-s1',
-                value: m.status === 'completed' ? m.score1 : 0,
-                step: 1,
-                size: 'lg',
-                onInput: `autoUpdateWinnerChoice(${allowDraw})`,
-                accentText: 'text-white',
-                borderClass: 'border-zinc-700'
-              })}
-            </div>
-            <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-4 text-center space-y-3">
-              <div class="flex items-center justify-center gap-2">
-                ${renderEntryAvatars(e2, 'w-8 h-8 text-sm', t)}
-                <span class="font-display font-bold text-sm text-white truncate flex items-center gap-1.5">
-                  ${renderEntryFlags(e2, t)} ${escapeHtml(e2 ? e2.name : 'P2')} ${renderBotBadge(e2)}
-                </span>
-              </div>
-              ${renderNumberStepper({
-                id: 'sc-s2',
-                value: m.status === 'completed' ? m.score2 : 0,
-                step: 1,
-                size: 'lg',
-                onInput: `autoUpdateWinnerChoice(${allowDraw})`,
-                accentText: 'text-white',
-                borderClass: 'border-zinc-700'
-              })}
-            </div>
-          </div>
-
-          <!-- Vainqueur -->
-          <div>
-            <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Vainqueur officiel</label>
-            <select id="sc-winner" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
-              <option value="${m.p1Id}" ${currentWinner === m.p1Id ? 'selected' : ''}>🏆 ${e1 && e1.isBot ? '🤖 ' : ''}${escapeHtml(e1 ? e1.name : 'Participant 1')}</option>
-              ${allowDraw ? `<option value="DRAW" ${currentWinner === 'DRAW' ? 'selected' : ''}>🤝 Match Nul</option>` : ''}
-              <option value="${m.p2Id}" ${currentWinner === m.p2Id ? 'selected' : ''}>🏆 ${e2 && e2.isBot ? '🤖 ' : ''}${escapeHtml(e2 ? e2.name : 'Participant 2')}</option>
-            </select>
-          </div>
-
-          <!-- Manière de gagner & Notes -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Manière de gagner</label>
-              <select id="sc-method" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400">
-                <option value="">-- Optionnel --</option>
-                ${cfg.winMethods.map(wm => `<option value="${escapeHtml(wm)}" ${details.winMethod === wm ? 'selected' : ''}>${escapeHtml(wm)}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-zinc-400 uppercase mb-1.5">Notes de match</label>
-              <input id="sc-notes" type="text" value="${escapeHtml(details.notes || '')}" placeholder="Ex: Remontada, map décisive..." class="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-400" />
-            </div>
-          </div>
-
-          <!-- Colonnes de statistiques personnalisées du jeu -->
-          ${cfg.customStats.length > 0 ? `
-            <div class="rounded-2xl bg-zinc-950/85 border border-emerald-500/25 p-4 space-y-3">
-              <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Statistiques & Choix du match (cumulés dans le tournoi)
-              </h4>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="space-y-3">
-                  <div class="text-xs font-bold text-amber-300 truncate border-b border-zinc-800 pb-1">${escapeHtml(e1 ? e1.name : 'P1')}</div>
-                  ${cfg.customStats.map((cs, idx) => `
-                    <div>
-                      <label class="block text-[11px] text-zinc-400 mb-1">${escapeHtml(cs.label)}</label>
-                      ${cs.type === 'number'
-                        ? renderNumberStepper({
-                            id: `sc-c1-${idx}`,
-                            value: stats1[cs.key] !== undefined && stats1[cs.key] !== '' ? stats1[cs.key] : 0,
-                            step: 1,
-                            size: 'sm',
-                            inputClass: 'sc-custom-inp',
-                            extraAttrs: `data-p="1" data-key="${escapeHtml(cs.key)}"`,
-                            accentText: 'text-emerald-300',
-                            borderClass: 'border-zinc-800'
-                          })
-                        : renderTextStatField(1, cs, idx, stats1[cs.key])
-                      }
-                    </div>
-                  `).join('')}
-                </div>
-                <div class="space-y-3">
-                  <div class="text-xs font-bold text-amber-300 truncate border-b border-zinc-800 pb-1">${escapeHtml(e2 ? e2.name : 'P2')}</div>
-                  ${cfg.customStats.map((cs, idx) => `
-                    <div>
-                      <label class="block text-[11px] text-zinc-400 mb-1">${escapeHtml(cs.label)}</label>
-                      ${cs.type === 'number'
-                        ? renderNumberStepper({
-                            id: `sc-c2-${idx}`,
-                            value: stats2[cs.key] !== undefined && stats2[cs.key] !== '' ? stats2[cs.key] : 0,
-                            step: 1,
-                            size: 'sm',
-                            inputClass: 'sc-custom-inp',
-                            extraAttrs: `data-p="2" data-key="${escapeHtml(cs.key)}"`,
-                            accentText: 'text-emerald-300',
-                            borderClass: 'border-zinc-800'
-                          })
-                        : renderTextStatField(2, cs, idx, stats2[cs.key])
-                      }
-                    </div>
-                  `).join('')}
-                </div>
-              </div>
-            </div>
-          ` : `
-            <div class="rounded-xl border border-dashed border-zinc-800 p-3 text-xs text-zinc-500 flex items-center justify-between gap-2">
-              <span>Aucune colonne statistique personnalisée sur ce jeu.</span>
-              ${game ? `<button type="button" onclick="closeModal();openGameModal('${game.id}')" class="text-emerald-400 hover:underline font-semibold shrink-0">+ Configurer</button>` : ''}
-            </div>
-          `}
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-800">
-            ${m.status === 'completed' ? `
-              <button type="button" onclick="resetMatchScore('${t.id}', '${m.id}')" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 text-xs font-semibold transition">
-                Réinitialiser le match
+      host.innerHTML = `
+        <div class="space-y-4">
+          ${bo > 1 ? `
+            <div class="flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3">
+              ${activeGames.map((g, gi) => {
+                const isAct = activeTab === `g-${gi}`;
+                const hasScore = g.winner || g.score1 > 0 || g.score2 > 0;
+                return `
+                  <button type="button" data-tab="g-${gi}" onclick="switchScoreModalTab('g-${gi}')" class="sm-tab-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-2 whitespace-nowrap ${
+                    isAct
+                      ? 'bg-sky-400/20 border-sky-400 text-sky-200 shadow-sm'
+                      : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                  }">
+                    <span>Manche ${gi + 1}</span>
+                    <span id="sm-tab-meta-${gi}" class="${g.winner ? 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold' : 'text-[10px] text-zinc-500'}">${hasScore ? `${g.score1}-${g.score2}` : '—'}</span>
+                  </button>
+                `;
+              }).join('')}
+              <button type="button" data-tab="summary" onclick="switchScoreModalTab('summary')" class="sm-tab-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 whitespace-nowrap ml-auto ${
+                activeTab === 'summary'
+                  ? 'bg-sky-400/20 border-sky-400 text-sky-200 shadow-sm'
+                  : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+              }">
+                <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Récapitulatif Série
               </button>
-            ` : '<div></div>'}
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium transition">Annuler</button>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold transition">Valider le match</button>
             </div>
-          </div>
-        </form>
-      `, 'max-w-2xl');
+          ` : ''}
 
-      if (m.status !== 'completed') {
-        autoUpdateWinnerChoice(allowDraw);
+          ${activeGames.map((g, gi) => `
+            <div data-panel="g-${gi}" data-game-idx="${gi}" class="sm-game-panel space-y-4 ${activeTab === `g-${gi}` ? '' : 'hidden'}">
+              ${bo > 1 ? `
+                <div class="rounded-2xl bg-zinc-950/85 border border-zinc-800 p-4 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Manche ${gi + 1} — Score (${escapeHtml(cfg.scoreUnit)})</span>
+                    <span class="text-[11px] text-zinc-500">Le vainqueur de la manche incrémente automatiquement le score de la série</span>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                    <div class="md:col-span-3">
+                      <label class="block text-[11px] font-semibold text-sky-300 truncate mb-1">${escapeHtml(e1 ? e1.name : 'P1')}</label>
+                      ${renderNumberStepper({
+                        id: `sm-g${gi}-s1`,
+                        value: g.score1 || 0,
+                        step: 1,
+                        size: 'sm',
+                        onInput: `onScoreModalGameScoreChange(${gi}, true)`,
+                        accentText: 'text-white',
+                        borderClass: 'border-zinc-700'
+                      })}
+                    </div>
+                    <div class="md:col-span-3">
+                      <label class="block text-[11px] font-semibold text-amber-300 truncate mb-1">${escapeHtml(e2 ? e2.name : 'P2')}</label>
+                      ${renderNumberStepper({
+                        id: `sm-g${gi}-s2`,
+                        value: g.score2 || 0,
+                        step: 1,
+                        size: 'sm',
+                        onInput: `onScoreModalGameScoreChange(${gi}, true)`,
+                        accentText: 'text-white',
+                        borderClass: 'border-zinc-700'
+                      })}
+                    </div>
+                    <div class="md:col-span-3">
+                      <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Vainqueur Manche ${gi + 1}</label>
+                      <select id="sm-g${gi}-winner" onchange="onScoreModalGameWinnerChange(${gi})" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400">
+                        <option value="" ${!g.winner ? 'selected' : ''}>— Non jouée —</option>
+                        <option value="p1" ${g.winner === 'p1' ? 'selected' : ''}>🏆 ${escapeHtml(e1 ? e1.name : 'P1')}</option>
+                        ${allowDraw ? `<option value="draw" ${g.winner === 'draw' ? 'selected' : ''}>🤝 Nul</option>` : ''}
+                        <option value="p2" ${g.winner === 'p2' ? 'selected' : ''}>🏆 ${escapeHtml(e2 ? e2.name : 'P2')}</option>
+                      </select>
+                    </div>
+                    <div class="md:col-span-3">
+                      <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Finition manche</label>
+                      <select id="sm-g${gi}-method" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400">
+                        <option value="">-- Optionnel --</option>
+                        ${cfg.winMethods.map(wm => `<option value="${escapeHtml(wm)}" ${g.winMethod === wm ? 'selected' : ''}>${escapeHtml(wm)}</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <input id="sm-g${gi}-notes" type="text" value="${escapeHtml(g.notes || '')}" placeholder="Note de manche ${gi + 1} (ex: Map, durée, fait marquant...)" class="w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+                  </div>
+                </div>
+              ` : `
+                <input type="hidden" id="sm-g0-s1" value="${g.score1 || 0}" />
+                <input type="hidden" id="sm-g0-s2" value="${g.score2 || 0}" />
+                <input type="hidden" id="sm-g0-winner" value="${escapeHtml(g.winner || '')}" />
+              `}
+
+              ${cfg.customStats.length > 0 ? `
+                <div class="space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                      <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Feuille de stats ${bo > 1 ? `— Manche ${gi + 1}` : 'du match'} ${isTeam ? '(Joueur par joueur)' : ''}
+                    </h4>
+                  </div>
+                  ${renderTeamStatSheet(gi, 1, e1 ? e1.name : 'Équipe 1', team1Players, 'text-sky-300', 'border-sky-500/25')}
+                  ${renderTeamStatSheet(gi, 2, e2 ? e2.name : 'Équipe 2', team2Players, 'text-amber-300', 'border-amber-500/25')}
+                </div>
+              ` : `
+                <div class="rounded-xl border border-dashed border-zinc-800 p-3 text-xs text-zinc-500 flex items-center justify-between gap-2">
+                  <span>Aucune colonne statistique personnalisée sur ce jeu.</span>
+                  ${scoreModalCtx.game ? `<button type="button" onclick="closeModal();openGameModal('${scoreModalCtx.game.id}')" class="text-emerald-400 hover:underline font-semibold shrink-0">+ Configurer</button>` : ''}
+                </div>
+              `}
+            </div>
+          `).join('')}
+
+          ${bo > 1 ? `
+            <div data-panel="summary" class="sm-summary-panel ${activeTab === 'summary' ? '' : 'hidden'}">
+              <div id="sm-summary-content"></div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    async function persistScoreModalMatch(finalize = true) {
+      if (!scoreModalCtx) return;
+      readActiveScoreModalInputs();
+      const { t, m, bo, games, cfg, allowDraw } = scoreModalCtx;
+
+      const s1 = Number(document.getElementById('sc-s1').value || 0);
+      const s2 = Number(document.getElementById('sc-s2').value || 0);
+      const winnerId = document.getElementById('sc-winner').value;
+      const winMethod = document.getElementById('sc-method').value;
+      const notes = document.getElementById('sc-notes').value.trim();
+
+      // Synchronise la manche 1 en BO1
+      const slicedGames = games.slice(0, bo).map((g, idx) => ({ ...g, index: idx + 1 }));
+      if (bo === 1 && slicedGames[0]) {
+        slicedGames[0].score1 = s1;
+        slicedGames[0].score2 = s2;
+        slicedGames[0].winner = winnerId === 'DRAW' ? 'draw' : (winnerId === m.p1Id ? 'p1' : (winnerId === m.p2Id ? 'p2' : ''));
+        slicedGames[0].winMethod = winMethod;
       }
 
-      document.getElementById('score-modal-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const s1 = Number(document.getElementById('sc-s1').value || 0);
-        const s2 = Number(document.getElementById('sc-s2').value || 0);
-        const winnerId = document.getElementById('sc-winner').value;
-        const winMethod = document.getElementById('sc-method').value;
-        const notes = document.getElementById('sc-notes').value.trim();
+      // Consolidation rétrocompatible stats1 / stats2 (cumul sur les manches jouées)
+      const aggStats1 = {};
+      const aggStats2 = {};
+      const playedForAgg = slicedGames.filter(g => g.winner || g.score1 > 0 || g.score2 > 0 || Object.keys(g.stats1 || {}).length > 0 || Object.keys(g.stats2 || {}).length > 0);
+      const sourceList = playedForAgg.length > 0 ? playedForAgg : slicedGames.slice(0, 1);
 
-        const newStats1 = {};
-        const newStats2 = {};
-        document.querySelectorAll('.sc-custom-inp').forEach(inp => {
-          const val = inp.value.trim();
-          if (val === '') return;
-          const k = inp.getAttribute('data-key');
-          if (inp.getAttribute('data-p') === '1') newStats1[k] = val;
-          else newStats2[k] = val;
+      const consolidateSide = (prop, target) => {
+        cfg.customStats.forEach(cs => {
+          const vals = sourceList
+            .map(g => (g[prop] || {})[cs.key])
+            .filter(v => v !== undefined && v !== null && String(v).trim() !== '');
+          if (vals.length === 0) return;
+          if (cs.type === 'number') {
+            target[cs.key] = vals.reduce((acc, v) => acc + (Number(v) || 0), 0);
+          } else {
+            target[cs.key] = String(vals[0]);
+          }
         });
+      };
+      consolidateSide('stats1', aggStats1);
+      consolidateSide('stats2', aggStats2);
 
-        m.score1 = s1;
-        m.score2 = s2;
+      m.score1 = s1;
+      m.score2 = s2;
+      m.details = {
+        bestOf: bo,
+        winMethod,
+        notes,
+        games: slicedGames,
+        stats1: aggStats1,
+        stats2: aggStats2,
+        playedAt: (m.details && m.details.playedAt) || Date.now()
+      };
+
+      if (finalize) {
         m.winnerId = winnerId;
         m.status = 'completed';
-        m.details = {
-          winMethod,
-          notes,
-          stats1: newStats1,
-          stats2: newStats2,
-          playedAt: (m.details && m.details.playedAt) || Date.now()
-        };
 
         if (winnerId !== 'DRAW') {
           const loserId = winnerId === m.p1Id ? m.p2Id : m.p1Id;
@@ -8256,11 +9214,243 @@
             checkTournamentAutoComplete(t);
           }
         }
+      } else {
+        if (m.status !== 'completed') {
+          m.status = 'ready';
+          m.winnerId = null;
+        }
+      }
 
-        await saveDoc('tournaments', t);
-        closeModal();
-        render();
-        showToast('Score et statistiques enregistrés !');
+      await saveDoc('tournaments', t);
+      closeModal();
+      render();
+      showToast(finalize ? 'Score et statistiques enregistrés !' : 'Avancement de la série sauvegardé !');
+    }
+
+    function saveScoreModalDraft() {
+      persistScoreModalMatch(false);
+    }
+
+    function openScoreModal(tournamentId, matchId) {
+      const t = getTournament(tournamentId);
+      if (!t) return;
+      const m = (t.matches || []).find(x => x.id === matchId);
+      if (!m || !m.p1Id || !m.p2Id || m.p1Id === 'BYE' || m.p2Id === 'BYE') return;
+
+      const game = getGame(t.gameId);
+      const cfg = getGameMatchConfig(game);
+      const e1 = getEntry(t, m.p1Id);
+      const e2 = getEntry(t, m.p2Id);
+      const details = m.details || {};
+      const isTeam = Number(t.teamSize || 1) > 1;
+      const bo = getMatchBestOf(t, m);
+      const allowDraw = t.format === 'round_robin' || t.format === 'swiss' || (t.format === 'groups_playoffs' && m.stage === 'group');
+      const currentWinner = m.winnerId || '';
+
+      const team1Players = (e1 && Array.isArray(e1.playerIds) && e1.playerIds.length > 0 ? e1.playerIds : [m.p1Id])
+        .map(pid => getParticipantInfo(pid, t) || { id: pid, name: e1 ? e1.name : 'Joueur 1' });
+      const team2Players = (e2 && Array.isArray(e2.playerIds) && e2.playerIds.length > 0 ? e2.playerIds : [m.p2Id])
+        .map(pid => getParticipantInfo(pid, t) || { id: pid, name: e2 ? e2.name : 'Joueur 2' });
+
+      // Initialisation des manches (depuis details.games ou migration douce depuis legacy)
+      let initGames = [];
+      if (Array.isArray(details.games) && details.games.length > 0) {
+        initGames = details.games.map((g, i) => ({
+          index: i + 1,
+          score1: Number(g.score1 || 0),
+          score2: Number(g.score2 || 0),
+          winner: g.winner || '',
+          winMethod: g.winMethod || '',
+          notes: g.notes || '',
+          stats1: { ...(g.stats1 || {}) },
+          stats2: { ...(g.stats2 || {}) },
+          playerStats: JSON.parse(JSON.stringify(g.playerStats || {}))
+        }));
+      } else {
+        const g1 = createEmptyGameSlot(1);
+        if (m.status === 'completed') {
+          g1.score1 = Number(m.score1 || 0);
+          g1.score2 = Number(m.score2 || 0);
+          g1.winner = m.winnerId === 'DRAW' ? 'draw' : (m.winnerId === m.p1Id ? 'p1' : (m.winnerId === m.p2Id ? 'p2' : ''));
+        }
+        g1.stats1 = { ...(details.stats1 || {}) };
+        g1.stats2 = { ...(details.stats2 || {}) };
+        if (!isTeam && team1Players[0] && Object.keys(g1.stats1).length > 0) {
+          g1.playerStats[team1Players[0].id] = { ...g1.stats1 };
+        }
+        if (!isTeam && team2Players[0] && Object.keys(g1.stats2).length > 0) {
+          g1.playerStats[team2Players[0].id] = { ...g1.stats2 };
+        }
+        initGames.push(g1);
+      }
+      while (initGames.length < bo) {
+        initGames.push(createEmptyGameSlot(initGames.length + 1));
+      }
+
+      // Valeurs texte déjà utilisées dans ce tournoi pour l'autocomplétion
+      const usedValuesByKey = {};
+      cfg.customStats.filter(cs => cs.type === 'text').forEach(cs => {
+        const set = new Set(Array.isArray(cs.options) ? cs.options : []);
+        (t.matches || []).forEach(mm => {
+          const s1v = mm.details?.stats1?.[cs.key];
+          const s2v = mm.details?.stats2?.[cs.key];
+          if (s1v && String(s1v).trim()) set.add(String(s1v).trim());
+          if (s2v && String(s2v).trim()) set.add(String(s2v).trim());
+          (mm.details?.games || []).forEach(gg => {
+            Object.values(gg.playerStats || {}).forEach(ps => {
+              if (ps && ps[cs.key] && String(ps[cs.key]).trim()) set.add(String(ps[cs.key]).trim());
+            });
+          });
+        });
+        usedValuesByKey[cs.key] = Array.from(set);
+      });
+
+      scoreModalCtx = {
+        t,
+        m,
+        game,
+        cfg,
+        e1,
+        e2,
+        isTeam,
+        team1Players,
+        team2Players,
+        bo,
+        allowDraw,
+        games: initGames,
+        activeTab: 'g-0'
+      };
+
+      const modalWidth = (isTeam || bo > 1 || cfg.customStats.length >= 3) ? 'max-w-6xl' : 'max-w-4xl';
+
+      openModal(`
+        <div class="px-6 py-4 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="font-display font-bold text-lg text-white">Feuille de match & Statistiques</h3>
+              <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-700 text-[11px] font-semibold text-zinc-300">${escapeHtml(getMatchContextLabel(t, m))}</span>
+            </div>
+            <p class="text-xs text-zinc-400 mt-0.5">${escapeHtml(t.name)} • Unité de manche : ${escapeHtml(cfg.scoreUnit)}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-1.5">
+              <label class="text-[11px] font-bold uppercase text-sky-300">Format :</label>
+              <select id="sm-bo-select" onchange="onScoreModalBoChange(this.value)" class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-sky-400/40 text-xs font-bold text-sky-200 focus:outline-none focus:border-sky-400">
+                ${renderBestOfSelectOptions(bo, false)}
+              </select>
+            </div>
+            <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+        </div>
+
+        <form id="score-modal-form" class="p-6 space-y-5 max-h-[84vh] overflow-y-auto">
+          <!-- Datalists d'autocomplétion pour les champs texte -->
+          ${cfg.customStats.map((cs, idx) => cs.type === 'text' ? `
+            <datalist id="sc-dl-${idx}">
+              ${(usedValuesByKey[cs.key] || []).map(v => `<option value="${escapeHtml(v)}"></option>`).join('')}
+            </datalist>
+          ` : '').join('')}
+
+          <!-- Bandeau Score global / Série -->
+          <div class="rounded-2xl bg-zinc-950/85 border border-zinc-800 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Score officiel du match ${bo > 1 ? '(Manches gagnées)' : `(${escapeHtml(cfg.scoreUnit)})`}</span>
+              <span id="sm-series-status" class="text-xs text-zinc-400"></span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+              <div class="md:col-span-4 rounded-xl bg-zinc-900/70 border border-zinc-800 p-3 text-center space-y-2">
+                <div class="flex items-center justify-center gap-2">
+                  ${renderEntryAvatars(e1, 'w-7 h-7 text-xs', t)}
+                  <span class="font-display font-bold text-sm text-sky-200 truncate flex items-center gap-1.5">
+                    ${renderEntryFlags(e1, t)} ${escapeHtml(e1 ? e1.name : 'P1')} ${renderBotBadge(e1)}
+                  </span>
+                </div>
+                ${renderNumberStepper({
+                  id: 'sc-s1',
+                  value: m.status === 'completed' || getMatchPlayedGames(m).length > 0 ? m.score1 : 0,
+                  step: 1,
+                  size: 'md',
+                  onInput: `onScoreModalTopScoreInput()`,
+                  accentText: 'text-white',
+                  borderClass: 'border-zinc-700'
+                })}
+              </div>
+
+              <div class="md:col-span-4 space-y-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-zinc-400 uppercase mb-1">Vainqueur officiel</label>
+                  <select id="sc-winner" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-semibold text-white focus:outline-none focus:border-sky-400">
+                    <option value="${m.p1Id}" ${currentWinner === m.p1Id ? 'selected' : ''}>🏆 ${e1 && e1.isBot ? '🤖 ' : ''}${escapeHtml(e1 ? e1.name : 'Participant 1')}</option>
+                    ${allowDraw ? `<option value="DRAW" ${currentWinner === 'DRAW' ? 'selected' : ''}>🤝 Match Nul</option>` : ''}
+                    <option value="${m.p2Id}" ${currentWinner === m.p2Id ? 'selected' : ''}>🏆 ${e2 && e2.isBot ? '🤖 ' : ''}${escapeHtml(e2 ? e2.name : 'Participant 2')}</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-zinc-400 uppercase mb-1">Finition globale</label>
+                  <select id="sc-method" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400">
+                    <option value="">-- Optionnel --</option>
+                    ${cfg.winMethods.map(wm => `<option value="${escapeHtml(wm)}" ${details.winMethod === wm ? 'selected' : ''}>${escapeHtml(wm)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <div class="md:col-span-4 rounded-xl bg-zinc-900/70 border border-zinc-800 p-3 text-center space-y-2">
+                <div class="flex items-center justify-center gap-2">
+                  ${renderEntryAvatars(e2, 'w-7 h-7 text-xs', t)}
+                  <span class="font-display font-bold text-sm text-amber-200 truncate flex items-center gap-1.5">
+                    ${renderEntryFlags(e2, t)} ${escapeHtml(e2 ? e2.name : 'P2')} ${renderBotBadge(e2)}
+                  </span>
+                </div>
+                ${renderNumberStepper({
+                  id: 'sc-s2',
+                  value: m.status === 'completed' || getMatchPlayedGames(m).length > 0 ? m.score2 : 0,
+                  step: 1,
+                  size: 'md',
+                  onInput: `onScoreModalTopScoreInput()`,
+                  accentText: 'text-white',
+                  borderClass: 'border-zinc-700'
+                })}
+              </div>
+            </div>
+
+            <div>
+              <input id="sc-notes" type="text" value="${escapeHtml(details.notes || '')}" placeholder="Notes générales du match (ex: Remontada, série décisive...)" class="w-full px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
+            </div>
+          </div>
+
+          <!-- Espace dynamique des manches & grand tableau statistique par joueur -->
+          <div id="sm-workspace-host"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-800">
+            <div class="flex items-center gap-2">
+              ${(m.status === 'completed' || getMatchPlayedGames(m).length > 0) ? `
+                <button type="button" onclick="resetMatchScore('${t.id}', '${m.id}')" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 text-xs font-semibold transition">
+                  Réinitialiser le match
+                </button>
+              ` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium transition">Annuler</button>
+              ${bo > 1 && m.status !== 'completed' ? `
+                <button type="button" onclick="saveScoreModalDraft()" class="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-sm font-bold transition">
+                  Enregistrer en cours
+                </button>
+              ` : ''}
+              <button type="submit" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold transition">Valider le match</button>
+            </div>
+          </div>
+        </form>
+      `, modalWidth);
+
+      renderScoreModalWorkspace();
+      recalcScoreModalSeries(m.status !== 'completed' && bo > 1 && getMatchPlayedGames(m).length > 0);
+      if (m.status !== 'completed') {
+        autoUpdateWinnerChoice(allowDraw);
+      }
+
+      document.getElementById('score-modal-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await persistScoreModalMatch(true);
       });
     }
 
@@ -8552,6 +9742,16 @@
       selectMatchCustomOption,
       openScoreModal,
       autoUpdateWinnerChoice,
+      switchReadOnlyGameTab,
+      switchScoreModalTab,
+      onScoreModalBoChange,
+      onScoreModalTopScoreInput,
+      onScoreModalGameScoreChange,
+      onScoreModalGameWinnerChange,
+      updateScoreModalTeamTotal,
+      applyTeamQuickChoice,
+      selectPlayerCellChoice,
+      saveScoreModalDraft,
       resetMatchScore,
       setTournamentMvp,
       advanceSwissRound,
