@@ -4257,9 +4257,9 @@
 
       const placeConfig = {
         1: {
-          wrapCls: 'md:order-2 order-1 w-full max-w-[235px]',
+          wrapCls: 'sm:order-2 order-1 w-full max-w-[205px]',
           cardCls: 'podium-gold',
-          pedestalCls: 'from-amber-400 via-yellow-300 to-amber-500 text-zinc-950 h-9',
+          pedestalCls: 'from-amber-400 via-yellow-300 to-amber-500 text-zinc-950 h-7',
           badgeCls: 'bg-amber-400/20 border-amber-300/60 text-amber-200',
           glow: 'rgba(251, 191, 36, 0.34)',
           title: 'Champion',
@@ -4267,9 +4267,9 @@
           medal: '🥇'
         },
         2: {
-          wrapCls: 'md:order-1 order-2 w-full max-w-[205px]',
+          wrapCls: 'sm:order-1 order-2 w-full max-w-[178px]',
           cardCls: 'podium-silver',
-          pedestalCls: 'from-zinc-200 via-zinc-300 to-zinc-400 text-zinc-950 h-8',
+          pedestalCls: 'from-zinc-200 via-zinc-300 to-zinc-400 text-zinc-950 h-6',
           badgeCls: 'bg-zinc-200/15 border-zinc-300/45 text-zinc-100',
           glow: 'rgba(212, 212, 216, 0.25)',
           title: 'Finaliste',
@@ -4277,9 +4277,9 @@
           medal: '🥈'
         },
         3: {
-          wrapCls: 'md:order-3 order-3 w-full max-w-[195px]',
+          wrapCls: 'sm:order-3 order-3 w-full max-w-[168px]',
           cardCls: 'podium-bronze',
-          pedestalCls: 'from-orange-400 via-amber-600 to-orange-500 text-zinc-950 h-7',
+          pedestalCls: 'from-orange-400 via-amber-600 to-orange-500 text-zinc-950 h-6',
           badgeCls: 'bg-orange-500/20 border-orange-400/50 text-orange-200',
           glow: 'rgba(251, 146, 60, 0.28)',
           title: '3e Place',
@@ -4289,22 +4289,15 @@
       };
 
       return `
-        <div class="surface-card rounded-3xl p-4 sm:p-6 space-y-5 relative overflow-hidden">
-          <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.14) 0%, transparent 65%);"></div>
+        <div class="rounded-2xl border border-zinc-800/70 bg-zinc-950/45 px-4 py-3.5 sm:px-5 sm:py-4 space-y-3 relative overflow-hidden">
+          <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.11) 0%, transparent 65%);"></div>
 
-          <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-amber-300">Palmarès officiel</div>
-              <h3 class="font-display font-extrabold text-lg sm:text-xl text-white flex items-center gap-2 mt-0.5">
-                <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i> Podium du Tournoi
-              </h3>
-            </div>
-            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 border border-amber-400/40 text-amber-200">
-              Top ${top3.length} Officiel
-            </span>
+          <div class="relative z-10 flex items-center justify-center gap-1.5">
+            <i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-400"></i>
+            <h3 class="font-display font-bold text-xs uppercase tracking-[0.18em] text-zinc-300">Podium du Tournoi</h3>
           </div>
 
-          <div class="relative z-10 max-w-3xl mx-auto flex flex-col md:flex-row items-center md:items-end justify-center gap-4 sm:gap-6 pt-1">
+          <div class="relative z-10 flex flex-col sm:flex-row items-center sm:items-end justify-center gap-3.5 sm:gap-5">
             ${slots.map(({ item, place }) => {
               if (!item) return '';
               const entId = item.entryId || item.playerId;
@@ -4325,14 +4318,14 @@
                   <div ${soloPid ? `onclick="navigate('player_detail', '${soloPid}')"` : ''} class="podium-card ${meta.cardCls} w-full aspect-[3/4] flex flex-col justify-between ${soloPid ? 'cursor-pointer' : ''} group">
                     ${portraitUrl ? `
                       <img src="${escapeHtml(portraitUrl)}" alt="${escapeHtml(ent.name)}" class="portrait-bg absolute inset-0 w-full h-full object-cover object-top" />
-                      <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/35 to-zinc-950/10"></div>
+                      <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-zinc-950/10"></div>
                     ` : `
                       <div class="portrait-bg absolute inset-0 flex items-center justify-center select-none" style="background: radial-gradient(circle at 50% 35%, ${(soloPlayer && soloPlayer.avatarColor) ? `${escapeHtml(soloPlayer.avatarColor)}35` : meta.glow} 0%, #141417 75%);">
                         ${soloPlayer ? `
-                          <span class="${place === 1 ? 'text-6xl' : 'text-5xl'}">${escapeHtml(soloPlayer.avatarEmoji || '🎮')}</span>
+                          <span class="${place === 1 ? 'text-5xl' : 'text-4xl'}">${escapeHtml(soloPlayer.avatarEmoji || '🎮')}</span>
                         ` : `
-                          <div class="p-1.5 rounded-full bg-zinc-950/60 border border-white/15 shadow-xl">
-                            ${renderEntryAvatars(ent, place === 1 ? 'w-20 h-20 text-2xl' : 'w-16 h-16 text-xl', t)}
+                          <div class="p-1 rounded-full bg-zinc-950/60 border border-white/15 shadow-xl">
+                            ${renderEntryAvatars(ent, place === 1 ? 'w-16 h-16 text-xl' : 'w-14 h-14 text-lg', t)}
                           </div>
                         `}
                       </div>
@@ -4340,53 +4333,51 @@
                     `}
 
                     <!-- Badges haut de carte -->
-                    <div class="relative z-10 p-2.5 flex items-center justify-between gap-1.5">
-                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border backdrop-blur-md ${meta.badgeCls}">
+                    <div class="relative z-10 p-2 flex items-center justify-between gap-1">
+                      <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider border backdrop-blur-md ${meta.badgeCls}">
                         <span>${meta.medal}</span>
                         <span>${meta.title}</span>
                       </span>
                       ${isMvp ? `
-                        <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-amber-400 text-zinc-950 shadow">⭐ MVP</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-amber-400 text-zinc-950 shadow">⭐ MVP</span>
                       ` : `
-                        <span class="font-display font-black text-lg leading-none text-white/45">#${place}</span>
+                        <span class="font-display font-black text-sm leading-none text-white/45">#${place}</span>
                       `}
                     </div>
 
-                    <!-- Bas de carte compact pour laisser la carte joueur visible en entier -->
+                    <!-- Bas de carte compact -->
                     <div class="relative z-10">
-                      <div class="px-3 pb-2.5 space-y-2">
+                      <div class="px-2.5 pb-2 space-y-1.5">
                         <div>
-                          <div class="font-display font-extrabold ${place === 1 ? 'text-base' : 'text-sm'} text-white leading-tight flex items-center gap-1.5 drop-shadow">
+                          <div class="font-display font-extrabold ${place === 1 ? 'text-sm' : 'text-xs'} text-white leading-tight flex items-center gap-1 drop-shadow">
                             <span>${renderEntryFlags(ent, t)}</span>
                             <span class="truncate">${escapeHtml(ent.name)}</span>
                             ${renderBotBadge(ent)}
                           </div>
                           ${memberNames.length > 0 ? `
-                            <div class="text-[10px] text-zinc-300/90 mt-0.5 truncate">${escapeHtml(memberNames.join(' • '))}</div>
+                            <div class="text-[9px] text-zinc-300/90 mt-0.5 truncate">${escapeHtml(memberNames.join(' • '))}</div>
                           ` : ''}
                         </div>
 
-                        <div class="grid grid-cols-3 gap-1 text-center backdrop-blur-md bg-zinc-950/70 border border-white/10 rounded-xl py-1.5 px-1">
+                        <div class="grid grid-cols-3 gap-0.5 text-center backdrop-blur-md bg-zinc-950/70 border border-white/10 rounded-lg py-1 px-0.5">
                           <div>
-                            <div class="text-[9px] uppercase text-zinc-400 font-semibold">Bilan</div>
-                            <div class="text-[11px] font-extrabold text-white">${st.wins}V-${st.losses}D</div>
+                            <div class="text-[8px] uppercase text-zinc-400 font-semibold">Bilan</div>
+                            <div class="text-[10px] font-extrabold text-white">${st.wins}V-${st.losses}D</div>
                           </div>
                           <div>
-                            <div class="text-[9px] uppercase text-zinc-400 font-semibold">Win%</div>
-                            <div class="text-[11px] font-extrabold text-emerald-300">${st.winRate}%</div>
+                            <div class="text-[8px] uppercase text-zinc-400 font-semibold">Win%</div>
+                            <div class="text-[10px] font-extrabold text-emerald-300">${st.winRate}%</div>
                           </div>
                           <div>
-                            <div class="text-[9px] uppercase text-zinc-400 font-semibold truncate">${escapeHtml(cfg.scoreUnit)}</div>
-                            <div class="text-[11px] font-extrabold text-sky-300">${st.scored}</div>
+                            <div class="text-[8px] uppercase text-zinc-400 font-semibold truncate">${escapeHtml(cfg.scoreUnit)}</div>
+                            <div class="text-[10px] font-extrabold text-sky-300">${st.scored}</div>
                           </div>
                         </div>
                       </div>
 
-                      <!-- Socle métallique -->
-                      <div class="bg-gradient-to-r ${meta.pedestalCls} flex items-center justify-center gap-1.5 font-display font-black uppercase tracking-widest text-[11px]">
+                      <!-- Socle métallique fin -->
+                      <div class="bg-gradient-to-r ${meta.pedestalCls} flex items-center justify-center font-display font-black uppercase tracking-widest text-[10px]">
                         <span>${meta.rankText}</span>
-                        <span>•</span>
-                        <span>${escapeHtml(item.label || meta.rankText)}</span>
                       </div>
                     </div>
                   </div>
