@@ -6597,7 +6597,7 @@
                       <span class="text-[11px] text-zinc-400 mr-1">Colonnes :</span>
                       ${cfg.customStats.map(cs => `
                         <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border backdrop-blur-md ${cs.type === 'text' ? 'bg-sky-500/15 text-sky-200 border-sky-400/35' : 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'}">
-                          ${escapeHtml(cs.label)}${cs.type === 'text' && Array.isArray(cs.options) && cs.options.length > 0 ? ` (${escapeHtml(cs.options.join(' / '))})` : ''}
+                          ${escapeHtml(cs.label)}
                         </span>
                       `).join('')}
                     </div>
