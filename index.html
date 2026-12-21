@@ -2729,15 +2729,16 @@
       return set.size;
     }
 
-    function getDashboardHotPlayers() {
+    function getDashboardHotPlayers(gameIdFilter = 'all') {
       const now = Date.now();
       const recentWindowMs = 30 * 24 * 60 * 60 * 1000;
 
       return state.players.map(player => {
-        const stats = computePlayerStats(player.id);
+        const stats = computePlayerStats(player.id, gameIdFilter);
         const chrono = [];
 
         state.tournaments.forEach(t => {
+          if (gameIdFilter !== 'all' && t.gameId !== gameIdFilter) return;
           const entries = getTournamentEntries(t);
           const myEntry = entries.find(e => (e.playerIds || []).includes(player.id));
           if (!myEntry) return;
@@ -2766,7 +2767,9 @@
           (activeRecently ? 10 : 0);
 
         return { player, stats, recentForm, recentWins, hotScore };
-      }).sort((a, b) =>
+      })
+      .filter(item => gameIdFilter === 'all' || item.stats.tournamentsPlayed > 0)
+      .sort((a, b) =>
         b.hotScore - a.hotScore ||
         b.stats.titles - a.stats.titles ||
         b.stats.wins - a.stats.wins ||
@@ -7233,9 +7236,91 @@
           (a.player.name || '').localeCompare(b.player.name || '')
         );
 
+      const hotTop4Game = getDashboardHotPlayers(game.id).slice(0, 4);
+
       return `
         <div class="space-y-8">
           ${renderGameHeroBanner(game)}
+
+          <!-- Meilleurs joueurs du moment sur ce jeu -->
+          ${hotTop4Game.length > 0 ? `
+            <section class="space-y-4">
+              <div>
+                <h3 class="font-display font-bold text-lg sm:text-xl text-white flex items-center gap-2">
+                  <i data-lucide="flame" class="w-5 h-5 text-orange-400"></i> Meilleurs joueurs du moment sur ${escapeHtml(game.name)}
+                </h3>
+                <p class="text-xs text-zinc-400 mt-0.5">Basé sur la forme récente, les titres, les trophées MVP et le taux de victoire sur ce jeu.</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                ${hotTop4Game.map(({ player, stats, recentForm }, idx) => {
+                  const rc = getRateColorClasses(stats.winRate);
+                  const col = player.avatarColor || '#38bdf8';
+                  const rankBadge = idx === 0
+                    ? { txt: '#1 EN FEU', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45' }
+                    : idx === 1
+                      ? { txt: '#2', cls: 'bg-yellow-500/20 text-yellow-300 border-yellow-400/45' }
+                      : idx === 2
+                        ? { txt: '#3', cls: 'bg-orange-500/20 text-orange-300 border-orange-400/45' }
+                        : { txt: '#4', cls: 'bg-sky-500/20 text-sky-300 border-sky-400/40' };
+
+                  return `
+                    <div onclick="navigate('player_detail', '${player.id}')" class="portrait-card rounded-3xl aspect-[3/4] cursor-pointer flex flex-col justify-between group">
+                      ${player.avatarUrl ? `
+                        <img src="${escapeHtml(player.avatarUrl)}" alt="${escapeHtml(player.name)}" class="portrait-bg absolute inset-0 w-full h-full object-cover" />
+                      ` : `
+                        <div class="portrait-bg absolute inset-0 flex items-center justify-center text-7xl select-none" style="background: radial-gradient(circle at 50% 32%, ${escapeHtml(col)}2e 0%, #141417 74%);">
+                          <span>${escapeHtml(player.avatarEmoji || '🎮')}</span>
+                        </div>
+                      `}
+                      <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/55 to-transparent"></div>
+
+                      <div class="relative z-10 p-3.5 flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md border ${rankBadge.cls}">${rankBadge.txt}</span>
+                        <div class="flex items-center gap-1">
+                          <span class="px-2 py-0.5 rounded-full bg-zinc-950/80 border border-amber-400/35 text-[11px] font-bold text-amber-300">🏆 ${stats.titles}</span>
+                          ${stats.mvpCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-orange-500/20 border border-orange-400/40 text-[11px] font-bold text-orange-200">⭐ ${stats.mvpCount}</span>` : ''}
+                        </div>
+                      </div>
+
+                      <div class="relative z-10 p-4 space-y-2.5">
+                        <div>
+                          <h4 class="font-display font-extrabold text-lg text-white group-hover:text-sky-300 transition truncate flex items-center gap-1.5">
+                            ${renderFlag(player)} ${escapeHtml(player.name)}
+                          </h4>
+                          ${recentForm.length > 0 ? `
+                            <div class="flex items-center gap-1 mt-1.5">
+                              <span class="text-[10px] text-zinc-500 uppercase mr-1">Forme</span>
+                              ${recentForm.map(r => `
+                                <span class="w-4 h-4 rounded text-[9px] font-extrabold flex items-center justify-center ${
+                                  r === 'win' ? 'bg-emerald-500/25 text-emerald-300' : r === 'draw' ? 'bg-yellow-500/25 text-yellow-300' : 'bg-rose-500/25 text-rose-300'
+                                }">${r === 'win' ? 'V' : r === 'draw' ? 'N' : 'D'}</span>
+                              `).join('')}
+                            </div>
+                          ` : `<div class="text-[11px] text-zinc-500 mt-1">Prêt à jouer</div>`}
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-zinc-800/80 text-center">
+                          <div class="rounded-xl bg-zinc-950/80 py-1.5 px-1">
+                            <div class="text-[9px] text-zinc-500 uppercase">Win%</div>
+                            <div class="text-xs font-extrabold ${rc.text}">${stats.winRate}%</div>
+                          </div>
+                          <div class="rounded-xl bg-zinc-950/80 py-1.5 px-1">
+                            <div class="text-[9px] text-zinc-500 uppercase">Bilan</div>
+                            <div class="text-xs font-bold"><span class="text-emerald-400">${stats.wins}</span>-<span class="text-rose-400">${stats.losses}</span></div>
+                          </div>
+                          <div class="rounded-xl bg-zinc-950/80 py-1.5 px-1">
+                            <div class="text-[9px] text-zinc-500 uppercase">Podiums</div>
+                            <div class="text-xs font-bold text-yellow-300">${stats.podiums}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+          ` : ''}
 
           <!-- Classement des joueurs sur ce jeu -->
           <div class="surface-card rounded-3xl overflow-hidden">
