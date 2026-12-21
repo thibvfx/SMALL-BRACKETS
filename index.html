@@ -4710,17 +4710,6 @@
         return 'bg-zinc-800/90 border-zinc-700 text-zinc-300';
       };
 
-      const getTierBadgeClass = (rank, label, isAlive) => {
-        if (!isCompleted && isAlive) return 'bg-sky-500/15 border-sky-400/40 text-sky-300';
-        if (rank === 1) return 'bg-amber-400/20 border-amber-400/60 text-amber-200';
-        if (rank === 2) return 'bg-zinc-200/15 border-zinc-300/50 text-zinc-100';
-        if (rank === 3) return 'bg-orange-500/20 border-orange-400/55 text-orange-200';
-        if (rank <= 4 || /^Top 4$/i.test(label)) return 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300';
-        if (rank <= 8 || /^Top [68]$/i.test(label)) return 'bg-sky-500/15 border-sky-400/35 text-sky-300';
-        if (rank <= 16 || /^Top (12|16)$/i.test(label)) return 'bg-violet-500/15 border-violet-400/35 text-violet-300';
-        return 'bg-zinc-800/90 border-zinc-700 text-zinc-300';
-      };
-
       return `
         <div class="surface-card rounded-2xl overflow-hidden flex flex-col">
           <!-- En-tête condensé -->
