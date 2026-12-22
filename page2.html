@@ -181,7 +181,7 @@
                 />
                 <span id="editor-group-pill" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-zinc-800 text-sky-400 border border-zinc-700"></span>
               </div>
-              <div class="text-xs text-zinc-400 mt-0.5">15 titulaires + 8 remplaçants à droite • Clique pour modifier (Wiki / URL / photo) ou glisse pour permuter</div>
+              <div class="text-xs text-zinc-400 mt-0.5">15 titulaires + 8 remplaçants à droite • Clique pour modifier (recherche Web / Ctrl+V / photo) ou glisse pour permuter</div>
             </div>
           </div>
 
@@ -238,11 +238,11 @@
               <div class="flex items-center gap-2">
                 <span id="wiki-sync-status" class="hidden items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30">
                   <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i>
-                  <span>Wiki...</span>
+                  <span>Web...</span>
                 </span>
-                <button type="button" onclick="hydrateCompoWikiImages(getActiveCompo(), true)" class="flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-black/45 hover:bg-black/70 text-zinc-200 border border-white/10 transition" title="Rafraîchir les photos officielles depuis le Wiki">
+                <button type="button" onclick="hydrateCompoImages(getActiveCompo(), true)" class="flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-black/45 hover:bg-black/70 text-zinc-200 border border-white/10 transition" title="Rechercher automatiquement les photos sur Internet / Wiki">
                   <i data-lucide="globe" class="w-3 h-3 text-sky-400"></i>
-                  <span class="hidden sm:inline">Charger photos Wiki</span>
+                  <span class="hidden sm:inline">Charger photos Web</span>
                 </button>
                 <span id="pitch-avg-ovr" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-black/45 border border-white/10 text-sky-300"></span>
               </div>
@@ -307,12 +307,12 @@
               <span id="roster-compo-group" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300"></span>
             </div>
             <h1 id="roster-compo-title" class="font-display font-black text-2xl text-white mt-0.5"></h1>
-            <p class="text-xs text-zinc-400 mt-1">Clique sur n'importe quel joueur pour modifier son nom ou choisir sa photo Wiki / internet.</p>
+            <p class="text-xs text-zinc-400 mt-1">Clique sur n'importe quel joueur pour modifier son nom ou chercher sa photo sur Internet.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="hydrateCompoWikiImages(getActiveCompo(), true)" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-sky-300">
+            <button type="button" onclick="hydrateCompoImages(getActiveCompo(), true)" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-sky-300">
               <i data-lucide="globe" class="w-4 h-4 text-sky-400"></i>
-              <span>Actualiser photos Wiki</span>
+              <span>Actualiser photos Web</span>
             </button>
             <button type="button" onclick="switchView('editor')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-extrabold text-xs">
               <i data-lucide="layout-grid" class="w-4 h-4"></i>
@@ -375,7 +375,7 @@
         <div class="md:col-span-7 space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-bold text-zinc-400 mb-1">Nom du joueur / perso</label>
+              <label class="block text-[11px] font-bold text-zinc-400 mb-1">Nom du joueur / sujet</label>
               <input id="edit-name" type="text" oninput="refreshModalPreview()" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:border-sky-400" />
             </div>
             <div>
@@ -388,39 +388,44 @@
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold text-sky-400 flex items-center gap-1.5">
                 <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-                Photo depuis un Wiki ou URL internet
+                Recherche d'images sur Internet
               </span>
               <a id="link-google-img" href="#" target="_blank" rel="noopener" class="text-[11px] font-semibold text-zinc-400 hover:text-white underline">Ouvrir Google Images ↗</a>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select id="wiki-search-source" onchange="toggleCustomFandomInput()" class="bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-zinc-200 focus:outline-none focus:border-sky-400">
-                <option value="auto">Wiki de cette équipe</option>
+                <option value="auto">Source de cette équipe</option>
+                <option value="internet">Internet en général (Tous thèmes)</option>
+                <option value="commons">Photos Web & Objets (Openverse + Commons)</option>
                 <option value="wp_fr">Wikipédia FR</option>
                 <option value="wp_en">Wikipédia EN</option>
+                <option value="sports">Sports (TheSportsDB + Wiki)</option>
+                <option value="anime">Animé & Manga (MyAnimeList)</option>
+                <option value="tv">Films, Séries & Acteurs (TVMaze)</option>
                 <option value="fandom_apex">Apex Legends Wiki</option>
                 <option value="fandom_ow">Overwatch Wiki</option>
                 <option value="fandom_rl">Rocket League Wiki</option>
                 <option value="fandom_custom">Autre Wiki Fandom...</option>
               </select>
-              <input id="wiki-custom-subdomain" type="text" placeholder="ex: onepiece, valorant, nba" class="hidden bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-sky-400" />
+              <input id="wiki-custom-subdomain" type="text" placeholder="ex: onepiece, valorant, marvel" class="hidden bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-sky-400" />
             </div>
 
             <div class="flex gap-2">
-              <input id="wiki-search-query" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();runModalWikiSearch();}" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-sky-400" placeholder="Nom exact sur le wiki..." />
-              <button type="button" onclick="runModalWikiSearch()" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-extrabold text-xs">
+              <input id="wiki-search-query" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();runModalWebSearch();}" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-sky-400" placeholder="Tape n'importe quoi (perso, plat, star, animal...)" />
+              <button type="button" onclick="runModalWebSearch()" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-extrabold text-xs">
                 <i data-lucide="search" class="w-3.5 h-3.5"></i>
                 <span>Chercher</span>
               </button>
             </div>
 
-            <div id="wiki-search-results" class="hidden grid grid-cols-4 gap-2 pt-1"></div>
+            <div id="wiki-search-results" class="hidden grid grid-cols-4 gap-2 pt-1 max-h-56 overflow-y-auto pr-1"></div>
             <div id="wiki-search-status" class="hidden text-[11px] text-zinc-400"></div>
 
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">URL directe de l'image</label>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">URL directe ou Ctrl+V d'une image copiée</label>
               <div class="flex gap-2">
-                <input id="edit-image-url" type="text" oninput="refreshModalPreview()" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-sky-400" placeholder="https://upload.wikimedia.org/... ou https://static.wikia..." />
+                <input id="edit-image-url" type="text" oninput="refreshModalPreview()" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-sky-400" placeholder="Colle une URL (https://...) ou fais Ctrl+V avec une image" />
                 <button type="button" onclick="$('edit-image-url').value='';refreshModalPreview();" class="px-2.5 py-1.5 rounded-xl bg-zinc-950 hover:bg-rose-500/20 border border-zinc-800 text-zinc-400 hover:text-rose-400" title="Vider l'image">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 </button>
@@ -478,17 +483,18 @@
       <div class="p-5 space-y-4">
         <div>
           <label class="block text-xs font-bold text-zinc-400 mb-1">Nom de l'équipe / compo</label>
-          <input id="compo-input-name" type="text" placeholder="Ex: Dragon Ball XV, NBA XV..." class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-sky-400" />
+          <input id="compo-input-name" type="text" placeholder="Ex: Rappeurs XV, Plats Français XV, Marvel XV..." class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-sky-400" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-zinc-400 mb-1">Groupe d'équipe</label>
-            <input id="compo-input-group" list="groups-datalist" type="text" placeholder="Jeux Vidéo, Sports..." class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
+            <input id="compo-input-group" list="groups-datalist" type="text" placeholder="Jeux Vidéo, Sports, Fun..." class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
             <datalist id="groups-datalist">
               <option value="Jeux Vidéo"></option>
               <option value="Sports"></option>
               <option value="Animé & Manga"></option>
               <option value="Cinéma & Séries"></option>
+              <option value="Musique & Culture"></option>
               <option value="Personnalisé"></option>
             </datalist>
           </div>
@@ -498,9 +504,10 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-bold text-zinc-400 mb-1">Source Wiki par défaut</label>
+          <label class="block text-xs font-bold text-zinc-400 mb-1">Source d'images par défaut</label>
           <select id="compo-input-wiki" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 focus:outline-none focus:border-sky-400">
-            <option value="wikipedia">Wikipédia (Sports, Célébrités, Cinéma)</option>
+            <option value="internet" selected>Internet en général (Tous thèmes : Web, Wikis, Sports, Animé, Ciné)</option>
+            <option value="wikipedia">Wikipédia uniquement (FR / EN)</option>
             <option value="apex">Apex Legends Wiki (Fandom)</option>
             <option value="overwatch">Overwatch (Officiel + Wiki)</option>
             <option value="rocketleague">Rocket League Wiki (Fandom)</option>
@@ -606,6 +613,7 @@
     const WIKI_APIS = {
       wp_fr: 'https://fr.wikipedia.org/w/api.php',
       wp_en: 'https://en.wikipedia.org/w/api.php',
+      commons: 'https://commons.wikimedia.org/w/api.php',
       apex: 'https://apexlegends.fandom.com/api.php',
       apex_gg: 'https://apexlegends.wiki.gg/api.php',
       overwatch: 'https://overwatch.fandom.com/api.php',
@@ -618,7 +626,16 @@
       const p = String(n || '?').trim().split(/\s+/);
       return (p.length === 1 ? p[0].slice(0, 2) : p[0][0] + p[p.length - 1][0]).toUpperCase();
     };
-    const validImgUrl = (u) => Boolean(u) && !/\.svg(\?|$)/i.test(u);
+    const BAD_IMG_RX = /(\.(svg|pdf|ogg|ogv|webm|djvu)(\?|$)|question_book|ambox|disambig|commons-logo|wikinews|replace_this_image|questionmark)/i;
+    const validImgUrl = (u) => Boolean(u) && !BAD_IMG_RX.test(u);
+
+    function nameMatchesQuery(candidate, query) {
+      const nc = norm(candidate), nq = norm(query);
+      if (!nc || !nq) return false;
+      if (nc === nq || nc.includes(nq) || nq.includes(nc)) return true;
+      const tokens = String(query).trim().split(/\s+/).map(norm).filter((t) => t.length >= 3);
+      return tokens.length > 0 && tokens.every((t) => nc.includes(t));
+    }
 
     let toastTimer;
     function showToast(msg) {
@@ -629,7 +646,7 @@
       toastTimer = setTimeout(() => {
         $('toast').classList.add('hidden');
         $('toast').classList.remove('flex');
-      }, 2700);
+      }, 2800);
     }
 
     function makePlayer(slot, name, subtitle, wikiTitle, ovr, pwr, spd, opts = {}) {
@@ -641,7 +658,7 @@
     }
 
     // =========================================================================
-    // 2. THE 5 PRE-BUILT COMPOS (REAL WIKI TITLES)
+    // 2. THE 5 PRE-BUILT COMPOS
     // =========================================================================
     const PRESET_COMPOS = [
       ['compo-apex', 'Apex Legends XV', 'Jeux Vidéo', 'APEX', '#f97316', 'apex', [
@@ -727,19 +744,27 @@
     }
 
     // =========================================================================
-    // 3. WIKI IMAGE RESOLVERS (CACHED + UNIFIED)
+    // 3. MULTI-SOURCE INTERNET & WIKI IMAGE ENGINE
     // =========================================================================
     const syncingCompos = new Set();
     let owCachePromise = null;
 
-    async function mwFetch(apiBase, params) {
-      const qs = new URLSearchParams({ action: 'query', format: 'json', origin: '*', redirects: '1', ...params });
+    async function fetchJson(url, timeoutMs = 4500) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
-        const res = await fetch(`${apiBase}?${qs}`);
+        const res = await fetch(url, { signal: ctrl.signal });
         return res.ok ? await res.json() : null;
       } catch {
         return null;
+      } finally {
+        clearTimeout(t);
       }
+    }
+
+    async function mwFetch(apiBase, params, timeoutMs = 4500) {
+      const qs = new URLSearchParams({ action: 'query', format: 'json', origin: '*', redirects: '1', ...params });
+      return fetchJson(`${apiBase}?${qs}`, timeoutMs);
     }
 
     async function fetchWikiBatch(apiBase, titles) {
@@ -763,44 +788,139 @@
       return out;
     }
 
-    async function searchWikiImages(apiBase, query, limit = 8) {
+    async function searchWikiImages(apiBase, query, limit = 6, sourceTag = 'Wiki') {
       const data = await mwFetch(apiBase, {
         generator: 'search', gsrsearch: query, gsrlimit: String(limit),
         prop: 'pageimages', piprop: 'thumbnail|original', pithumbsize: '500'
       });
       return Object.values(data?.query?.pages || {})
         .sort((a, b) => (a.index || 99) - (b.index || 99))
-        .map((p) => ({ title: p.title, url: p?.thumbnail?.source || p?.original?.source || '' }))
+        .map((p) => ({ title: p.title, url: p?.thumbnail?.source || p?.original?.source || '', source: sourceTag }))
         .filter((i) => validImgUrl(i.url));
+    }
+
+    async function searchCommonsImages(query, limit = 6) {
+      const data = await mwFetch(WIKI_APIS.commons, {
+        generator: 'search', gsrnamespace: '6', gsrsearch: query, gsrlimit: String(limit),
+        prop: 'imageinfo', iiprop: 'url|mime', iiurlwidth: '500'
+      });
+      return Object.values(data?.query?.pages || {})
+        .sort((a, b) => (a.index || 99) - (b.index || 99))
+        .map((p) => {
+          const info = p?.imageinfo?.[0];
+          if (!info || !/^image\/(jpeg|png|webp|gif)/i.test(info.mime || '')) return null;
+          const url = info.thumburl || info.url;
+          return validImgUrl(url) ? { title: p.title.replace(/^File:/i, '').replace(/\.[^.]+$/, ''), url, source: 'Commons' } : null;
+        })
+        .filter(Boolean);
+    }
+
+    async function searchOpenverseImages(query, limit = 6) {
+      const data = await fetchJson(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=${limit}`, 4000);
+      return (data?.results || [])
+        .map((r) => ({ title: r.title || query, url: r.thumbnail || r.url || '', source: 'Web' }))
+        .filter((i) => validImgUrl(i.url));
+    }
+
+    async function searchAnimeImages(query, limit = 4, strict = false) {
+      const data = await fetchJson(`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(query)}&limit=${limit}`, 4000);
+      return (data?.data || [])
+        .filter((c) => !strict || nameMatchesQuery(c.name, query))
+        .map((c) => ({ title: c.name, url: c.images?.jpg?.image_url || '', source: 'Animé' }))
+        .filter((i) => validImgUrl(i.url));
+    }
+
+    async function searchSportsImages(query, limit = 4, strict = false) {
+      const data = await fetchJson(`https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p=${encodeURIComponent(query)}`, 4000);
+      return (data?.player || [])
+        .filter((p) => !strict || nameMatchesQuery(p.strPlayer, query))
+        .slice(0, limit)
+        .map((p) => ({ title: p.strPlayer, url: p.strCutout || p.strThumb || p.strRender || '', source: 'Sport' }))
+        .filter((i) => validImgUrl(i.url));
+    }
+
+    async function searchTvImages(query, limit = 4, strict = false) {
+      const [people, shows] = await Promise.all([
+        fetchJson(`https://api.tvmaze.com/search/people?q=${encodeURIComponent(query)}`, 3500),
+        fetchJson(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(query)}`, 3500)
+      ]);
+      const pHits = (Array.isArray(people) ? people : [])
+        .filter((x) => x.person?.image?.medium && (!strict || nameMatchesQuery(x.person.name, query)))
+        .map((x) => ({ title: x.person.name, url: x.person.image.medium, source: 'TV/Ciné' }));
+      const sHits = (Array.isArray(shows) ? shows : [])
+        .filter((x) => x.show?.image?.medium && (!strict || nameMatchesQuery(x.show.name, query)))
+        .map((x) => ({ title: x.show.name, url: x.show.image.medium, source: 'Série' }));
+      return [...pHits, ...sHits].slice(0, limit);
+    }
+
+    function dedupeImageHits(hits) {
+      const seen = new Set();
+      return hits.filter((h) => {
+        if (!h?.url) return false;
+        const key = h.url.replace(/^https?:\/\//i, '').split('?')[0].toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    // General Internet Search (queries Web + Wikis + Commons + Niche DBs in parallel)
+    async function searchInternetGeneral(query, compoName = '', limit = 12) {
+      const slug = compoName.replace(/\s*XV$/i, '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+      const tasks = [
+        searchWikiImages(WIKI_APIS.wp_fr, query, 4, 'Wiki FR'),
+        searchWikiImages(WIKI_APIS.wp_en, query, 4, 'Wiki EN'),
+        searchSportsImages(query, 3, true),
+        searchAnimeImages(query, 3, true),
+        searchTvImages(query, 3, true),
+        searchCommonsImages(query, 5),
+        searchOpenverseImages(query, 5)
+      ];
+      if (slug.length >= 3) {
+        tasks.push(searchWikiImages(`https://${slug}.fandom.com/api.php`, query, 3, 'Fandom'));
+      }
+
+      const settled = await Promise.allSettled(tasks);
+      const all = settled.flatMap((r) => (r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []));
+
+      // Prioritize exact / strong name matches, then diverse web results
+      const scored = dedupeImageHits(all).map((item, idx) => {
+        const exact = norm(item.title) === norm(query) ? 30 : nameMatchesQuery(item.title, query) ? 15 : 0;
+        const srcBoost = ({ 'Wiki FR': 10, 'Wiki EN': 9, 'Fandom': 11, 'Sport': 10, 'Animé': 10, 'TV/Ciné': 8, 'Web': 6, 'Commons': 5 }[item.source] || 4);
+        return { ...item, score: exact + srcBoost - idx * 0.1 };
+      });
+      scored.sort((a, b) => b.score - a.score);
+      return scored.slice(0, limit);
     }
 
     function getOverwatchPortraits() {
       if (!owCachePromise) {
-        owCachePromise = fetch('https://overfast-api.tekrop.fr/heroes')
-          .then((r) => (r.ok ? r.json() : []))
-          .then((list) => {
-            const map = {};
-            if (Array.isArray(list)) list.forEach((h) => {
-              if (h.portrait) { map[norm(h.name)] = h.portrait; map[norm(h.key)] = h.portrait; }
-            });
-            return map;
-          })
-          .catch(() => ({}));
+        owCachePromise = fetchJson('https://overfast-api.tekrop.fr/heroes', 5000).then((list) => {
+          const map = {};
+          if (Array.isArray(list)) list.forEach((h) => {
+            if (h.portrait) { map[norm(h.name)] = h.portrait; map[norm(h.key)] = h.portrait; }
+          });
+          return map;
+        });
       }
       return owCachePromise;
     }
 
-    async function hydrateCompoWikiImages(compo, force = false) {
+    async function hydrateCompoImages(compo, force = false) {
       if (!compo || syncingCompos.has(compo.id)) return;
-      const targets = Object.values(compo.slots).filter((p) => force || !p.imageUrl);
-      if (!targets.length) return;
+      const isPlaceholder = (name) => /^joueur\s*\d+$/i.test(String(name || '').trim());
+      const targets = Object.values(compo.slots).filter((p) => (force || !p.imageUrl) && !isPlaceholder(p.name));
+      if (!targets.length) {
+        if (force) showToast("Renomme d'abord les joueurs (ex: au lieu de « Joueur 1 ») avant de charger leurs photos.");
+        return;
+      }
 
       syncingCompos.add(compo.id);
       const syncEl = $('wiki-sync-status');
       if (compo.id === state.activeCompoId) { syncEl.classList.replace('hidden', 'flex'); lucide.createIcons(); }
 
       let updated = 0;
-      const src = compo.wikiSource || 'wikipedia';
+      const src = compo.wikiSource || 'internet';
       const applyBatch = (batch, players, keyFn) => players.forEach((p) => {
         const img = batch[keyFn(p)];
         if (img) { p.imageUrl = img; updated++; }
@@ -823,17 +943,27 @@
           applyBatch(await fetchWikiBatch(WIKI_APIS.rocketleague, targets.map((p) => p.wikiTitle || p.name)), targets, (p) => p.wikiTitle || p.name);
           const rem = targets.filter((p) => !p.imageUrl);
           await Promise.allSettled(rem.map(async (p) => {
-            const hits = await searchWikiImages(WIKI_APIS.rocketleague, p.name, 3);
+            const hits = await searchWikiImages(WIKI_APIS.rocketleague, p.name, 3, 'Fandom');
             if (hits[0]?.url) { p.imageUrl = hits[0].url; updated++; }
           }));
-        } else {
+        } else if (src === 'wikipedia') {
           applyBatch(await fetchWikiBatch(WIKI_APIS.wp_en, targets.map((p) => p.wikiTitle || p.name)), targets, (p) => p.wikiTitle || p.name);
           const remEn = targets.filter((p) => !p.imageUrl);
           if (remEn.length) applyBatch(await fetchWikiBatch(WIKI_APIS.wp_fr, remEn.map((p) => p.name)), remEn, (p) => p.name);
           const remFr = targets.filter((p) => !p.imageUrl);
           await Promise.allSettled(remFr.map(async (p) => {
-            let hits = await searchWikiImages(WIKI_APIS.wp_fr, p.name, 2);
-            if (!hits[0]?.url) hits = await searchWikiImages(WIKI_APIS.wp_en, p.name, 2);
+            let hits = await searchWikiImages(WIKI_APIS.wp_fr, p.name, 2, 'Wiki FR');
+            if (!hits[0]?.url) hits = await searchWikiImages(WIKI_APIS.wp_en, p.name, 2, 'Wiki EN');
+            if (hits[0]?.url) { p.imageUrl = hits[0].url; updated++; }
+          }));
+        } else {
+          // INTERNET IN GENERAL: Fast batch Wiki FR/EN first, then full multi-source web search for all remaining
+          applyBatch(await fetchWikiBatch(WIKI_APIS.wp_fr, targets.map((p) => p.wikiTitle || p.name)), targets, (p) => p.wikiTitle || p.name);
+          const rem1 = targets.filter((p) => !p.imageUrl);
+          if (rem1.length) applyBatch(await fetchWikiBatch(WIKI_APIS.wp_en, rem1.map((p) => p.wikiTitle || p.name)), rem1, (p) => p.wikiTitle || p.name);
+          const rem2 = targets.filter((p) => !p.imageUrl);
+          await Promise.allSettled(rem2.map(async (p) => {
+            const hits = await searchInternetGeneral(p.wikiTitle || p.name, compo.name, 3);
             if (hits[0]?.url) { p.imageUrl = hits[0].url; updated++; }
           }));
         }
@@ -841,9 +971,9 @@
         if (updated > 0) {
           saveState();
           renderAll();
-          if (force) showToast(`${updated} images Wiki chargées pour ${compo.name}`);
+          if (force) showToast(`${updated} image${updated > 1 ? 's' : ''} chargée${updated > 1 ? 's' : ''} pour ${compo.name}`);
         } else if (force) {
-          showToast('Aucune nouvelle image trouvée sur ce wiki.');
+          showToast('Aucune nouvelle image trouvée automatiquement.');
         }
       } finally {
         syncingCompos.delete(compo.id);
@@ -905,8 +1035,8 @@
       });
       toggleMobileSidebar(false);
       renderAll();
-      if (view === 'compos') state.compos.forEach((c) => hydrateCompoWikiImages(c, false));
-      else hydrateCompoWikiImages(getActiveCompo(), false);
+      if (view === 'compos') state.compos.forEach((c) => hydrateCompoImages(c, false));
+      else hydrateCompoImages(getActiveCompo(), false);
     }
 
     function selectCompo(id) {
@@ -937,7 +1067,6 @@
       }).join('');
     }
 
-    // Vertical full-bleed card (used for starters 1-15 & Roster view)
     function cardHtml(p, compo, isRoster = false) {
       const s = p.slot, theme = compo.themeColor || '#38bdf8';
       const selected = swapMode && swapFirstSlot === s;
@@ -969,7 +1098,6 @@
         </div>`;
     }
 
-    // Horizontal strip card (used for substitutes 16-23 in the pitch's right column)
     function benchRowCardHtml(p, compo) {
       const s = p.slot, theme = compo.themeColor || '#38bdf8';
       const selected = swapMode && swapFirstSlot === s;
@@ -1163,7 +1291,7 @@
       if (wikiPick) {
         $('edit-image-url').value = wikiPick.dataset.wikiUrl;
         refreshModalPreview();
-        showToast('Image Wiki sélectionnée !');
+        showToast('Image appliquée !');
         return;
       }
 
@@ -1211,6 +1339,20 @@
       else if (swapMode) toggleSwapMode(false);
     });
 
+    // Support Ctrl+V d'une image copiée depuis Google Images ou n'importe quel site
+    document.addEventListener('paste', (e) => {
+      if ($('player-modal').classList.contains('hidden')) return;
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          e.preventDefault();
+          const file = item.getAsFile();
+          if (file) compressAndApplyImageFile(file, 'Image collée depuis le presse-papiers !');
+          return;
+        }
+      }
+    });
+
     function swapSlots(a, b) {
       const c = getActiveCompo();
       const pA = { ...c.slots[a], slot: b }, pB = { ...c.slots[b], slot: a };
@@ -1244,7 +1386,7 @@
       $('modal-slot-pos').textContent = posLabel(slot);
       $('edit-name').value = p.name || '';
       $('edit-subtitle').value = p.subtitle || '';
-      $('wiki-search-query').value = p.wikiTitle || p.name || '';
+      $('wiki-search-query').value = /^joueur\s*\d+$/i.test(p.name || '') ? '' : (p.wikiTitle || p.name || '');
       $('wiki-search-source').value = 'auto';
       toggleCustomFandomInput();
       $('wiki-search-results').classList.add('hidden');
@@ -1265,40 +1407,63 @@
       $('wiki-custom-subdomain').classList.toggle('hidden', $('wiki-search-source').value !== 'fandom_custom');
     }
 
-    function getWikiApiForChoice(choice, compo) {
-      if (choice === 'auto') return WIKI_APIS[compo.wikiSource] || WIKI_APIS.wp_fr;
-      if (choice === 'fandom_apex') return WIKI_APIS.apex;
-      if (choice === 'fandom_ow') return WIKI_APIS.overwatch;
-      if (choice === 'fandom_rl') return WIKI_APIS.rocketleague;
-      if (choice === 'fandom_custom') {
-        const sub = $('wiki-custom-subdomain').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
-        return sub ? `https://${sub}.fandom.com/api.php` : WIKI_APIS.wp_en;
-      }
-      return WIKI_APIS[choice] || WIKI_APIS.wp_fr;
-    }
-
-    async function runModalWikiSearch() {
+    async function runModalWebSearch() {
       const q = $('wiki-search-query').value.trim() || $('edit-name').value.trim();
       if (!q) return;
-      const compo = getActiveCompo(), choice = $('wiki-search-source').value;
+      const compo = getActiveCompo();
+      const rawChoice = $('wiki-search-source').value;
+      const choice = rawChoice === 'auto' ? (compo.wikiSource || 'internet') : rawChoice;
+
       const resEl = $('wiki-search-results'), stEl = $('wiki-search-status');
       resEl.classList.add('hidden'); resEl.innerHTML = '';
-      stEl.textContent = 'Recherche sur le Wiki...'; stEl.classList.remove('hidden');
+      stEl.textContent = 'Recherche sur Internet...'; stEl.classList.remove('hidden');
 
       let hits = [];
-      const apiBase = getWikiApiForChoice(choice, compo);
-      if ((choice === 'auto' && compo.wikiSource === 'overwatch') || choice === 'fandom_ow') {
+      if (choice === 'internet') {
+        hits = await searchInternetGeneral(q, compo.name, 12);
+      } else if (choice === 'commons') {
+        const [ov, cm] = await Promise.all([searchOpenverseImages(q, 6), searchCommonsImages(q, 6)]);
+        hits = dedupeImageHits([...ov, ...cm]);
+      } else if (choice === 'sports') {
+        const [sp, wf, we] = await Promise.all([
+          searchSportsImages(q, 6, false),
+          searchWikiImages(WIKI_APIS.wp_fr, q, 4, 'Wiki FR'),
+          searchWikiImages(WIKI_APIS.wp_en, q, 4, 'Wiki EN')
+        ]);
+        hits = dedupeImageHits([...sp, ...wf, ...we]);
+      } else if (choice === 'anime') {
+        hits = await searchAnimeImages(q, 8, false);
+      } else if (choice === 'tv') {
+        hits = await searchTvImages(q, 8, false);
+      } else if (choice === 'overwatch' || choice === 'fandom_ow') {
         const ow = await getOverwatchPortraits();
-        if (ow[norm(q)]) hits.push({ title: `${q} (Officiel)`, url: ow[norm(q)] });
+        if (ow[norm(q)]) hits.push({ title: `${q} (Officiel)`, url: ow[norm(q)], source: 'OW2' });
+        hits = dedupeImageHits([...hits, ...(await searchWikiImages(WIKI_APIS.overwatch, q, 8, 'OW Wiki'))]);
+      } else if (choice === 'apex' || choice === 'fandom_apex') {
+        hits = await searchWikiImages(WIKI_APIS.apex, q, 8, 'Apex');
+      } else if (choice === 'rocketleague' || choice === 'fandom_rl') {
+        hits = await searchWikiImages(WIKI_APIS.rocketleague, q, 8, 'RL');
+      } else if (choice === 'fandom_custom') {
+        const sub = $('wiki-custom-subdomain').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+        hits = sub ? await searchWikiImages(`https://${sub}.fandom.com/api.php`, q, 8, 'Fandom') : [];
+      } else if (choice === 'wp_en') {
+        hits = await searchWikiImages(WIKI_APIS.wp_en, q, 8, 'Wiki EN');
+      } else {
+        // wikipedia or wp_fr
+        hits = await searchWikiImages(WIKI_APIS.wp_fr, q, 8, 'Wiki FR');
+        if (!hits.length) hits = await searchWikiImages(WIKI_APIS.wp_en, q, 8, 'Wiki EN');
       }
-      hits = hits.concat(await searchWikiImages(apiBase, q, 8));
-      if (!hits.length && apiBase === WIKI_APIS.wp_fr) hits = await searchWikiImages(WIKI_APIS.wp_en, q, 8);
 
-      if (!hits.length) { stEl.textContent = 'Aucune image trouvée sur ce wiki. Essaie Wikipédia EN, un autre Fandom ou une URL directe.'; return; }
-      stEl.textContent = "Clique sur une image pour l'appliquer à la carte :";
-      resEl.innerHTML = hits.slice(0, 8).map((item) => `
+      if (!hits.length) {
+        stEl.textContent = 'Aucune image trouvée. Essaie avec un autre mot-clé, ouvre Google Images ↗ et fais Ctrl+V ici !';
+        return;
+      }
+
+      stEl.textContent = `${hits.length} résultat${hits.length > 1 ? 's' : ''} — clique sur une image pour l'appliquer :`;
+      resEl.innerHTML = hits.slice(0, 12).map((item) => `
         <button type="button" data-wiki-url="${esc(item.url)}" class="group relative aspect-[3/4] rounded-xl overflow-hidden border border-zinc-700 hover:border-sky-400 bg-zinc-950" title="${esc(item.title)}">
-          <img src="${esc(item.url)}" referrerpolicy="no-referrer" class="w-full h-full object-cover object-top group-hover:scale-105 transition" />
+          <img src="${esc(item.url)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.closest('button').remove()" class="w-full h-full object-cover object-top group-hover:scale-105 transition" />
+          ${item.source ? `<span class="absolute top-1 left-1 px-1 py-[1px] rounded bg-black/75 text-[8px] font-bold text-sky-300 border border-white/10">${esc(item.source)}</span>` : ''}
           <div class="absolute inset-x-0 bottom-0 bg-black/80 px-1 py-0.5 text-[9px] font-bold text-zinc-200 truncate">${esc(item.title)}</div>
         </button>`).join('');
       resEl.classList.remove('hidden');
@@ -1332,11 +1497,11 @@
       img.className = `absolute inset-0 w-full h-full object-cover ${modalCrop}`;
       if (url) { img.style.display = 'block'; img.src = url; img.onerror = () => { img.style.display = 'none'; }; }
       else { img.style.display = 'none'; img.removeAttribute('src'); }
-      $('link-google-img').href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${name} ${sub || c.name}`)}`;
+      const qGoogle = $('wiki-search-query').value.trim() || `${name} ${sub || ''}`.trim();
+      $('link-google-img').href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(qGoogle)}`;
     }
 
-    function handlePlayerImageUpload(e) {
-      const file = e.target.files?.[0]; if (!file) return;
+    function compressAndApplyImageFile(file, msg = 'Photo importée !') {
       const reader = new FileReader();
       reader.onload = (ev) => {
         const img = new Image();
@@ -1345,11 +1510,17 @@
           canvas.width = Math.round(img.width * s); canvas.height = Math.round(img.height * s);
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
           $('edit-image-url').value = canvas.toDataURL('image/jpeg', 0.82);
-          refreshModalPreview(); showToast('Photo importée !');
+          refreshModalPreview(); showToast(msg);
         };
         img.src = ev.target.result;
       };
-      reader.readAsDataURL(file); e.target.value = '';
+      reader.readAsDataURL(file);
+    }
+
+    function handlePlayerImageUpload(e) {
+      const file = e.target.files?.[0];
+      if (file) compressAndApplyImageFile(file);
+      e.target.value = '';
     }
 
     function savePlayerModal() {
@@ -1378,7 +1549,7 @@
       $('compo-input-name').value = edit ? c.name : '';
       $('compo-input-group').value = edit ? (c.group || 'Personnalisé') : 'Personnalisé';
       $('compo-input-badge').value = edit ? (c.badge || 'XV') : 'XV';
-      $('compo-input-wiki').value = edit ? (c.wikiSource || 'wikipedia') : 'wikipedia';
+      $('compo-input-wiki').value = edit ? (c.wikiSource || 'internet') : 'internet';
       $('compo-input-color').value = edit ? (c.themeColor || '#38bdf8') : '#38bdf8';
       $('compo-template-row').classList.toggle('hidden', edit);
       $('compo-modal').classList.remove('hidden');
@@ -1388,7 +1559,7 @@
       const name = $('compo-input-name').value.trim() || 'Nouvelle Équipe XV';
       const group = $('compo-input-group').value.trim() || 'Personnalisé';
       const badge = ($('compo-input-badge').value.trim() || name.slice(0, 3)).toUpperCase();
-      const wikiSource = $('compo-input-wiki').value || 'wikipedia';
+      const wikiSource = $('compo-input-wiki').value || 'internet';
       const themeColor = $('compo-input-color').value || '#38bdf8';
 
       if (compoModalMode === 'edit') {
@@ -1404,7 +1575,7 @@
       const id = 'compo-' + Date.now();
       state.compos.push({ id, name, group, badge, themeColor, wikiSource, benchFormat: '5-3', showStats: true, cardSize: 'large', flipPitch: false, slots, updatedAt: Date.now() });
       state.activeCompoId = id; saveState(); closeModal('compo-modal'); switchView('editor');
-      showToast(`Compo "${name}" créée dans ${group}`);
+      showToast(`Compo "${name}" créée (source : Internet)`);
     }
 
     function duplicateCompo(id) {
@@ -1446,7 +1617,7 @@
     }
 
     function resetDemoData() {
-      if (!confirm("Réinitialiser SMALL COMPO avec les 5 compos d'exemple et recharger leurs photos Wiki ?")) return;
+      if (!confirm("Réinitialiser SMALL COMPO avec les 5 compos d'exemple et recharger leurs photos ?")) return;
       state.compos = createDefaultCompos(); state.activeCompoId = state.compos[0].id;
       saveState(); switchView('editor'); showToast("Les 5 compos d'exemple ont été restaurées");
     }
@@ -1549,7 +1720,6 @@
       ctx.fillText(String(p.slot), x + 24, y + 21.5);
 
       const tx = x + pw + 16, tw = w - pw - 30;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       let badgeW = 0;
       if (p.kicker) { roundRect(ctx, x + w - 34, y + 18, 22, 22, 5); ctx.fillStyle = '#38bdf8'; ctx.fill(); ctx.fillStyle = '#09090b'; ctx.font = '900 11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('K', x + w - 23, y + 29.5); badgeW += 28; }
       if (p.captain) { roundRect(ctx, x + w - 34 - badgeW, y + 18, 22, 22, 5); ctx.fillStyle = '#fbbf24'; ctx.fill(); ctx.fillStyle = '#09090b'; ctx.font = '900 12px Outfit,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('C', x + w - 23 - badgeW, y + 29.5); badgeW += 28; }
@@ -1595,7 +1765,6 @@
       ctx.textAlign = 'right'; ctx.fillStyle = '#38bdf8'; ctx.font = '900 26px Outfit,sans-serif'; ctx.fillText('SMALL COMPO', W - 48, 70);
       ctx.fillStyle = '#71717a'; ctx.font = '700 14px Inter,sans-serif'; ctx.fillText('FEUILLE DE MATCH — 23 JOUEURS', W - 48, 98);
 
-      // Unified Pitch Box (Left grass 1-15 + Right bench column 16-23)
       const px = 40, py = 148, pw = W - 80, ph = 1408, railW = 450, fieldW = pw - railW;
       ctx.save(); roundRect(ctx, px, py, pw, ph, 28); ctx.clip();
       const pg = ctx.createRadialGradient(px + fieldW / 2, py + ph * .45, 80, px + fieldW / 2, py + ph * .5, pw * .65);
@@ -1603,7 +1772,6 @@
       ctx.fillStyle = pg; ctx.fillRect(px, py, pw, ph);
       for (let i = 0; i < 12; i++) if (i % 2 === 0) { ctx.fillStyle = 'rgba(16,185,129,.04)'; ctx.fillRect(px, py + i * (ph / 12), fieldW, ph / 12); }
 
-      // Grass field markings
       ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 2.5;
       ctx.strokeRect(px + 30, py + 30, fieldW - 60, ph - 60);
       ctx.beginPath();
@@ -1617,7 +1785,6 @@
       ctx.moveTo(px + 30, py + ph - 340); ctx.lineTo(px + fieldW - 30, py + ph - 340);
       ctx.stroke(); ctx.restore();
 
-      // Right bench rail overlay inside pitch
       const rx = px + fieldW;
       ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.fillRect(rx, py, railW, ph);
       ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2.5;
@@ -1625,7 +1792,6 @@
       ctx.restore();
       roundRect(ctx, px, py, pw, ph, 28); ctx.strokeStyle = 'rgba(16,185,129,.35)'; ctx.lineWidth = 3; ctx.stroke();
 
-      // Starters 1-15
       const rows = c.flipPitch ? [...PITCH_ROWS].reverse() : PITCH_ROWS;
       const cw = 184, ch = 198, startY = py + 58, stepY = 218;
       rows.forEach((row, rIdx) => {
@@ -1634,7 +1800,6 @@
         row.forEach((s, ci) => drawStarterCard(ctx, c.slots[s], imgs[s], sx + ci * (cw + gap), startY + rIdx * stepY, cw, ch, theme, stats));
       });
 
-      // Bench 16-23 right column (horizontal cards stacked vertically)
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#fbbf24'; ctx.font = '900 22px Outfit,sans-serif'; ctx.fillText('REMPLAÇANTS (16–23)', rx + 26, py + 52);
       ctx.textAlign = 'right'; ctx.fillStyle = '#a1a1aa'; ctx.font = '700 16px Inter,sans-serif'; ctx.fillText(`BANC ${c.benchFormat || '5-3'}`, rx + railW - 26, py + 50);
