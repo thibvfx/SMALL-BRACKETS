@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Test — SMALL BRACKETS</title>
+  <title>SMALL COMPO — Compositions Rugby XV</title>
 
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -17,117 +19,646 @@
         extend: {
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
-            display: ['Space Grotesk', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            zinc: {
+              950: '#09090b',
+              900: '#18181b',
+              850: '#1f1f23',
+            }
           }
         }
       }
     };
   </script>
+
+  <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
-    body {
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
       background-color: #09090b;
       color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
     }
-    .surface-card {
-      background: linear-gradient(180deg, rgba(24, 24, 27, 0.92) 0%, rgba(15, 15, 18, 0.96) 100%);
-      border: 1px solid rgba(39, 39, 42, 0.9);
+    .font-display {
+      font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+
+    /* Rugby Pitch Styling (Dark Slate Green with subtle mowing stripes) */
+    .rugby-pitch {
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(16, 185, 129, 0.055) 0px,
+          rgba(16, 185, 129, 0.055) 68px,
+          rgba(9, 9, 11, 0.14) 68px,
+          rgba(9, 9, 11, 0.14) 136px
+        ),
+        radial-gradient(circle at 50% 45%, rgba(16, 68, 52, 0.85) 0%, rgba(11, 37, 30, 0.96) 72%, rgba(9, 24, 21, 1) 100%);
+    }
+
+    /* Drag & Drop Visual Feedback */
+    .slot-drag-over {
+      outline: 2px dashed #38bdf8 !important;
+      outline-offset: 2px;
+      transform: scale(1.04);
+      background-color: rgba(56, 189, 248, 0.16) !important;
+    }
+    .slot-swap-selected {
+      outline: 2px solid #f59e0b !important;
+      outline-offset: 3px;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25) !important;
+      animation: pulseSwap 1.2s ease-in-out infinite;
+    }
+    @keyframes pulseSwap {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.035); }
+    }
+
+    /* Smooth Fade In */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeInUp 0.22s ease-out both;
     }
   </style>
 </head>
-<body class="min-h-screen flex bg-[#09090b] text-zinc-100 antialiased">
+<body class="min-h-screen bg-zinc-950 text-zinc-100 selection:bg-sky-500/30 selection:text-sky-200">
 
-  <!-- Sidebar (même style que SMALL BRACKETS) -->
-  <aside class="w-64 shrink-0 border-r border-zinc-800/80 bg-zinc-950/80 p-4 flex flex-col">
-    <!-- Switcher Logo -->
-    <div id="app-switcher" class="relative mb-6">
+  <!-- Mobile Top Header -->
+  <header class="lg:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 bg-zinc-950/90 backdrop-blur-xl border-b border-zinc-800">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+        <i data-lucide="shield" class="w-4 h-4"></i>
+      </div>
+      <div>
+        <div class="font-display font-extrabold text-sm leading-none tracking-wide text-white">SMALL COMPO</div>
+        <div class="text-[10px] font-medium text-sky-400 tracking-wider uppercase mt-0.5">Rugby XV Studio</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="createNewCompo()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5 transition">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        <span>Nouvelle</span>
+      </button>
+      <button type="button" onclick="toggleMobileSidebar(true)" class="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:text-white transition" aria-label="Ouvrir le menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden"></div>
+
+  <div class="flex min-h-screen">
+    <!-- Sidebar (272px fixed desktop, slide-over mobile) -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-[272px] shrink-0 bg-zinc-950/95 backdrop-blur-xl border-r border-zinc-800 flex flex-col p-4 transition-transform duration-200 -translate-x-full lg:translate-x-0">
+      <!-- Close button on mobile -->
+      <div class="flex items-center justify-between mb-3 lg:hidden">
+        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Navigation</span>
+        <button type="button" onclick="toggleMobileSidebar(false)" class="p-1.5 rounded-lg bg-zinc-900 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Switcher Logo SMALL COMPO / SMALL BRACKETS -->
+      <div id="app-switcher" class="relative mb-5">
+        <button
+          type="button"
+          onclick="toggleAppSwitcher(event)"
+          class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-900/80 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-400/40 transition group text-left"
+        >
+          <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 shrink-0 shadow-lg shadow-sky-500/10">
+            <i data-lucide="shield" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="font-display font-extrabold text-sm tracking-wide text-white truncate">SMALL COMPO</div>
+            <div class="text-[11px] text-zinc-400 truncate">Changer d'espace</div>
+          </div>
+          <i id="app-switcher-chevron" data-lucide="chevron-down" class="w-4 h-4 text-zinc-400 group-hover:text-sky-400 transition-transform duration-200 shrink-0"></i>
+        </button>
+
+        <!-- Menu déroulant -->
+        <div
+          id="app-switcher-menu"
+          class="hidden absolute left-0 right-0 top-full mt-2 p-1.5 rounded-2xl bg-zinc-950/95 backdrop-blur-xl border border-zinc-800 shadow-2xl shadow-black/60 z-50 space-y-1"
+        >
+          <a
+            href="./index.html"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-300 hover:text-white hover:bg-zinc-900 border border-transparent transition"
+          >
+            <i data-lucide="trophy" class="w-4 h-4 text-zinc-400 shrink-0"></i>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold truncate">SMALL BRACKETS</div>
+              <div class="text-[10px] text-zinc-500 truncate">Tournois &amp; classements</div>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+          </a>
+
+          <a
+            href="./page2.html"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-sky-500/10 border border-sky-400/30 text-white"
+          >
+            <i data-lucide="shield" class="w-4 h-4 text-sky-400 shrink-0"></i>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold truncate">SMALL COMPO</div>
+              <div class="text-[10px] text-sky-300/80 truncate">Compos rugby XV &amp; fun</div>
+            </div>
+            <i data-lucide="check" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Primary CTA Button -->
       <button
         type="button"
-        onclick="toggleAppSwitcher(event)"
-        class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-900/80 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-400/40 transition group text-left"
+        onclick="createNewCompo()"
+        class="w-full flex items-center justify-center gap-2 px-4 py-3 mb-6 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-zinc-950 font-display font-bold text-sm shadow-lg shadow-sky-500/15 transition"
       >
-        <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 shrink-0">
-          <i data-lucide="sparkles" class="w-5 h-5"></i>
-        </div>
-        <div class="min-w-0 flex-1">
-          <div class="font-display font-extrabold text-sm tracking-wide text-white truncate">NOUVELLE PAGE</div>
-          <div class="text-[11px] text-zinc-400 truncate">Changer d'espace</div>
-        </div>
-        <i id="app-switcher-chevron" data-lucide="chevron-down" class="w-4 h-4 text-zinc-400 group-hover:text-sky-400 transition-transform duration-200 shrink-0"></i>
+        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        <span>Nouvelle Compo</span>
       </button>
 
-      <!-- Menu déroulant -->
-      <div
-        id="app-switcher-menu"
-        class="hidden absolute left-0 right-0 top-full mt-2 p-1.5 rounded-2xl bg-zinc-950/95 backdrop-blur-xl border border-zinc-800 shadow-2xl shadow-black/60 z-50 space-y-1"
-      >
-        <a
-          href="./index.html"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-300 hover:text-white hover:bg-zinc-900 border border-transparent transition"
-        >
-          <i data-lucide="trophy" class="w-4 h-4 text-zinc-400 shrink-0"></i>
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-bold truncate">SMALL BRACKETS</div>
-            <div class="text-[10px] text-zinc-500 truncate">Tournois & classements</div>
-          </div>
-          <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
-        </a>
+      <!-- Navigation Links -->
+      <nav class="space-y-1.5 flex-1">
+        <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-zinc-500">Espace Studio</div>
 
-        <a
-          href="./page2.html"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-sky-500/10 border border-sky-400/30 text-white"
+        <button
+          type="button"
+          data-nav="editor"
+          onclick="navigate('editor')"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left"
         >
-          <i data-lucide="sparkles" class="w-4 h-4 text-sky-400 shrink-0"></i>
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-bold truncate">Nouvelle Page</div>
-            <div class="text-[10px] text-sky-300/80 truncate">Page test</div>
+          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">Éditeur de Compo</span>
+        </button>
+
+        <button
+          type="button"
+          data-nav="compos"
+          onclick="navigate('compos')"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left"
+        >
+          <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">Mes Compos</span>
+          <span id="badge-compos-count" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-800 text-zinc-300">0</span>
+        </button>
+
+        <button
+          type="button"
+          data-nav="locker"
+          onclick="navigate('locker')"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left"
+        >
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">Vestiaire</span>
+          <span id="badge-locker-count" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-800 text-zinc-300">0</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer: Backup & Storage Gauge -->
+      <div class="pt-4 mt-4 border-t border-zinc-800/80 space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onclick="exportJSON()"
+            class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white text-xs font-medium transition"
+            title="Exporter toutes les compos et cartes en JSON"
+          >
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Exporter</span>
+          </button>
+          <button
+            type="button"
+            onclick="triggerImportJSON()"
+            class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white text-xs font-medium transition"
+            title="Importer une sauvegarde JSON"
+          >
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Importer</span>
+          </button>
+        </div>
+        <input id="import-json-input" type="file" accept="application/json,.json" class="hidden" onchange="handleImportJSON(event)" />
+
+        <!-- Storage Usage Gauge -->
+        <div class="px-2.5 py-2 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
+          <div class="flex items-center justify-between text-[10px] font-medium text-zinc-400 mb-1.5">
+            <span class="flex items-center gap-1">
+              <i data-lucide="hard-drive" class="w-3 h-3"></i>
+              Stockage local
+            </span>
+            <span id="storage-usage-text" class="text-zinc-300 font-semibold">0 Ko</span>
           </div>
-          <i data-lucide="check" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
-        </a>
+          <div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+            <div id="storage-usage-bar" class="h-full rounded-full bg-sky-500 transition-all duration-300" style="width: 2%;"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto w-full">
+      <div id="view-container" class="animate-fade-in"></div>
+    </main>
+  </div>
+
+  <!-- Player Edit / Pick Modal -->
+  <div id="player-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
+    <div class="relative w-full max-w-2xl max-h-[92vh] flex flex-col rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl shadow-black/70 overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-800 bg-zinc-900/50">
+        <div>
+          <h2 id="player-modal-title" class="font-display font-bold text-base sm:text-lg text-white">Éditer le joueur</h2>
+          <p id="player-modal-subtitle" class="text-xs text-zinc-400 mt-0.5">Configure la carte du joueur</p>
+        </div>
+        <button type="button" onclick="closePlayerModal()" class="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Tabs (hidden when editing directly in Vestiaire) -->
+      <div id="player-modal-tabs" class="flex gap-2 px-5 pt-3 border-b border-zinc-800 bg-zinc-950">
+        <button
+          type="button"
+          id="tab-btn-edit"
+          onclick="switchPlayerModalTab('edit')"
+          class="px-4 py-2 text-xs font-bold border-b-2 transition"
+        >
+          Éditer / Nouveau
+        </button>
+        <button
+          type="button"
+          id="tab-btn-pick"
+          onclick="switchPlayerModalTab('pick')"
+          class="px-4 py-2 text-xs font-bold border-b-2 transition"
+        >
+          Choisir depuis le Vestiaire
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div id="player-modal-body" class="flex-1 overflow-y-auto p-5"></div>
+    </div>
+  </div>
+
+  <!-- Sheet Preview Modal (Feuille de match) -->
+  <div id="sheet-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm">
+    <div class="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-800 bg-zinc-900/60">
+        <div>
+          <h2 id="sheet-modal-title" class="font-display font-extrabold text-lg text-white">Feuille de match</h2>
+          <p id="sheet-modal-subtitle" class="text-xs text-zinc-400"></p>
+        </div>
+        <button type="button" onclick="closeSheetModal()" class="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="sheet-modal-body" class="flex-1 overflow-y-auto p-5"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal (No native confirm()) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-zinc-900 border border-zinc-800 p-5 shadow-2xl">
+      <div class="flex items-start gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="font-display font-bold text-base text-white">Confirmer l'action</h3>
+          <p id="confirm-message" class="text-xs text-zinc-400 mt-1 leading-relaxed">Êtes-vous sûr de vouloir continuer ?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal(false)" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition">
+          Annuler
+        </button>
+        <button type="button" id="confirm-ok-btn" onclick="closeConfirmModal(true)" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition">
+          Confirmer
+        </button>
       </div>
     </div>
+  </div>
 
-    <!-- Menu exemple -->
-    <nav class="space-y-1.5">
-      <div class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium bg-sky-500/10 text-sky-300 border border-sky-400/30">
-        <i data-lucide="flask-conical" class="w-4 h-4"></i>
-        Page Test
-      </div>
-    </nav>
-  </aside>
-
-  <!-- Contenu principal -->
-  <main class="flex-1 p-8 flex items-center justify-center">
-    <div class="surface-card rounded-3xl p-10 max-w-md w-full text-center space-y-4">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
-        <i data-lucide="check-circle-2" class="w-7 h-7"></i>
-      </div>
-      <h1 class="font-display font-extrabold text-3xl text-white">Test</h1>
-      <p class="text-sm text-zinc-400">
-        Le switch vers la nouvelle page fonctionne. Clique sur le logo en haut à gauche pour revenir sur SMALL BRACKETS.
-      </p>
-      <a
-        href="./index.html"
-        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold text-sm transition"
-      >
-        <i data-lucide="arrow-left" class="w-4 h-4"></i>
-        Retour à SMALL BRACKETS
-      </a>
-    </div>
-  </main>
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 max-w-xs w-full pointer-events-none px-2 sm:px-0"></div>
 
   <script>
-    lucide.createIcons();
+    /* =========================================================
+       1. CONSTANTS & RUGBY XV CONFIGURATION
+    ========================================================= */
+    const STORAGE_KEY = 'small_compo_data_v1';
+    const STORAGE_QUOTA_BYTES = 5 * 1024 * 1024; // ~5 MB standard estimate
 
-    function toggleAppSwitcher(event) {
+    const JERSEY_COLORS = [
+      { id: 'sky', label: 'Sky', hex: '#38bdf8' },
+      { id: 'emerald', label: 'Émeraude', hex: '#10b981' },
+      { id: 'amber', label: 'Or', hex: '#f59e0b' },
+      { id: 'red', label: 'Rouge', hex: '#ef4444' },
+      { id: 'purple', label: 'Violet', hex: '#a855f7' },
+      { id: 'pink', label: 'Rose', hex: '#ec4899' },
+      { id: 'zinc', label: 'Blanc', hex: '#e4e4e7' },
+    ];
+
+    const CATEGORIES = ['Jeu vidéo', 'Sport', 'Manga / Anime', 'Film / Série', 'Autre'];
+
+    const RARITIES = {
+      sky: {
+        label: 'Classique Sky',
+        border: 'border-sky-400/50',
+        ring: 'ring-sky-400/30',
+        bg: 'from-sky-500/20 via-zinc-900 to-zinc-950',
+        badge: 'bg-sky-500/15 text-sky-300 border-sky-400/40',
+        hex: '#38bdf8',
+      },
+      gold: {
+        label: 'Or / Légende',
+        border: 'border-amber-400/70',
+        ring: 'ring-amber-400/40',
+        bg: 'from-amber-500/25 via-zinc-900 to-zinc-950',
+        badge: 'bg-amber-500/20 text-amber-300 border-amber-400/50',
+        hex: '#f59e0b',
+      },
+      purple: {
+        label: 'Épique Violet',
+        border: 'border-purple-400/60',
+        ring: 'ring-purple-400/35',
+        bg: 'from-purple-500/25 via-zinc-900 to-zinc-950',
+        badge: 'bg-purple-500/20 text-purple-300 border-purple-400/45',
+        hex: '#a855f7',
+      },
+      emerald: {
+        label: 'Émeraude',
+        border: 'border-emerald-400/60',
+        ring: 'ring-emerald-400/35',
+        bg: 'from-emerald-500/20 via-zinc-900 to-zinc-950',
+        badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40',
+        hex: '#10b981',
+      },
+      red: {
+        label: 'Feu Rouge',
+        border: 'border-rose-400/60',
+        ring: 'ring-rose-400/35',
+        bg: 'from-rose-500/20 via-zinc-900 to-zinc-950',
+        badge: 'bg-rose-500/15 text-rose-300 border-rose-400/40',
+        hex: '#f43f5e',
+      },
+      silver: {
+        label: 'Argent',
+        border: 'border-zinc-400/50',
+        ring: 'ring-zinc-400/25',
+        bg: 'from-zinc-500/20 via-zinc-900 to-zinc-950',
+        badge: 'bg-zinc-500/20 text-zinc-200 border-zinc-400/40',
+        hex: '#d4d4d8',
+      },
+    };
+
+    // Authentic Rugby Union XV Positions
+    const STARTER_SLOTS = [
+      { number: 1, label: 'Pilier G', fullLabel: 'Pilier gauche', group: 'forward' },
+      { number: 2, label: 'Talonneur', fullLabel: 'Talonneur', group: 'forward' },
+      { number: 3, label: 'Pilier D', fullLabel: 'Pilier droit', group: 'forward' },
+      { number: 4, label: '2e ligne', fullLabel: 'Deuxième ligne', group: 'forward' },
+      { number: 5, label: '2e ligne', fullLabel: 'Deuxième ligne', group: 'forward' },
+      { number: 6, label: 'Flanker', fullLabel: 'Flanker (3e ligne aile)', group: 'forward' },
+      { number: 7, label: 'Flanker', fullLabel: 'Flanker (3e ligne aile)', group: 'forward' },
+      { number: 8, label: 'Numéro 8', fullLabel: 'Numéro 8 (3e ligne centre)', group: 'forward' },
+      { number: 9, label: 'Demi mêlée', fullLabel: 'Demi de mêlée', group: 'back' },
+      { number: 10, label: 'Ouvreur', fullLabel: 'Demi d\'ouverture', group: 'back' },
+      { number: 11, label: 'Ailier G', fullLabel: 'Ailier gauche', group: 'back' },
+      { number: 12, label: 'Centre 1', fullLabel: '1er Centre', group: 'back' },
+      { number: 13, label: 'Centre 2', fullLabel: '2e Centre', group: 'back' },
+      { number: 14, label: 'Ailier D', fullLabel: 'Ailier droit', group: 'back' },
+      { number: 15, label: 'Arrière', fullLabel: 'Arrière', group: 'back' },
+    ];
+
+    const BENCH_FORMATS = {
+      '5-3': {
+        16: 'Talonneur remp.',
+        17: 'Pilier G remp.',
+        18: 'Pilier D remp.',
+        19: '2e ligne remp.',
+        20: '3e ligne remp.',
+        21: 'Demi mêlée remp.',
+        22: 'Ouvreur/Centre remp.',
+        23: 'Trois-quarts/Arrière',
+      },
+      '6-2': {
+        16: 'Talonneur remp.',
+        17: 'Pilier G remp.',
+        18: 'Pilier D remp.',
+        19: '2e ligne remp.',
+        20: '3e ligne remp.',
+        21: '3e ligne/2e ligne',
+        22: 'Demi mêlée remp.',
+        23: 'Polyvalent arrière',
+      },
+      '7-1': {
+        16: 'Talonneur remp.',
+        17: 'Pilier G remp.',
+        18: 'Pilier D remp.',
+        19: '2e ligne remp.',
+        20: '2e/3e ligne remp.',
+        21: '3e ligne remp.',
+        22: 'Numéro 8 remp.',
+        23: 'Arrière polyvalent',
+      },
+    };
+
+    /* =========================================================
+       2. INITIAL SEED DATA (23 Fun Characters + 1 Full Compo)
+    ========================================================= */
+    function createSeedData() {
+      const players = [
+        { id: 'p_kratos', name: 'Kratos', universe: 'God of War', category: 'Jeu vidéo', ovr: 97, rarity: 'gold', preferredPos: '1 · Pilier gauche', note: 'Inarrêtable en mêlée fermée', photo: '', photoPos: 'top', stats: { puissance: 99, vitesse: 82, technique: 86, mental: 98 } },
+        { id: 'p_bowser', name: 'Bowser', universe: 'Super Mario', category: 'Jeu vidéo', ovr: 94, rarity: 'red', preferredPos: '2 · Talonneur', note: 'Poids lourd et grattage solide', photo: '', photoPos: 'center', stats: { puissance: 98, vitesse: 70, technique: 76, mental: 89 } },
+        { id: 'p_dk', name: 'Donkey Kong', universe: 'Nintendo', category: 'Jeu vidéo', ovr: 93, rarity: 'gold', preferredPos: '3 · Pilier droit', note: 'Impact dévastateur à la charge', photo: '', photoPos: 'center', stats: { puissance: 97, vitesse: 80, technique: 78, mental: 86 } },
+        { id: 'p_masterchief', name: 'Master Chief', universe: 'Halo', category: 'Jeu vidéo', ovr: 95, rarity: 'emerald', preferredPos: '4 · 2e ligne', note: 'Tour de contrôle en touche', photo: '', photoPos: 'top', stats: { puissance: 94, vitesse: 86, technique: 90, mental: 99 } },
+        { id: 'p_doom', name: 'Doom Slayer', universe: 'DOOM', category: 'Jeu vidéo', ovr: 96, rarity: 'red', preferredPos: '5 · 2e ligne', note: 'Plaquages à couper le souffle', photo: '', photoPos: 'top', stats: { puissance: 99, vitesse: 84, technique: 80, mental: 99 } },
+        { id: 'p_geralt', name: 'Geralt de Riv', universe: 'The Witcher', category: 'Jeu vidéo', ovr: 92, rarity: 'purple', preferredPos: '6 · Flanker', note: 'Lecture du jeu chirurgicale', photo: '', photoPos: 'top', stats: { puissance: 87, vitesse: 88, technique: 94, mental: 95 } },
+        { id: 'p_arthur', name: 'Arthur Morgan', universe: 'Red Dead 2', category: 'Jeu vidéo', ovr: 91, rarity: 'silver', preferredPos: '7 · Flanker', note: 'Gros plaqueur au cœur énorme', photo: '', photoPos: 'top', stats: { puissance: 89, vitesse: 83, technique: 86, mental: 96 } },
+        { id: 'p_samus', name: 'Samus Aran', universe: 'Metroid', category: 'Jeu vidéo', ovr: 94, rarity: 'sky', preferredPos: '8 · Numéro 8', note: 'Départ au ras fulgurant', photo: '', photoPos: 'top', stats: { puissance: 91, vitesse: 92, technique: 93, mental: 94 } },
+        { id: 'p_sonic', name: 'Sonic', universe: 'SEGA', category: 'Jeu vidéo', ovr: 95, rarity: 'sky', preferredPos: '9 · Demi de mêlée', note: 'Sorties de balle supersoniques', photo: '', photoPos: 'center', stats: { puissance: 64, vitesse: 99, technique: 91, mental: 85 } },
+        { id: 'p_link', name: 'Link', universe: 'Zelda', category: 'Jeu vidéo', ovr: 93, rarity: 'emerald', preferredPos: '10 · Ouvreur', note: 'Coup de pied de 60 mètres', photo: '', photoPos: 'top', stats: { puissance: 81, vitesse: 89, technique: 96, mental: 97 } },
+        { id: 'p_lara', name: 'Lara Croft', universe: 'Tomb Raider', category: 'Jeu vidéo', ovr: 89, rarity: 'sky', preferredPos: '11 · Ailier gauche', note: 'Appuis agiles sur la ligne', photo: '', photoPos: 'top', stats: { puissance: 74, vitesse: 93, technique: 89, mental: 92 } },
+        { id: 'p_ryu', name: 'Ryu', universe: 'Street Fighter', category: 'Jeu vidéo', ovr: 92, rarity: 'gold', preferredPos: '12 · 1er Centre', note: 'Raffut Hadouken mémorable', photo: '', photoPos: 'top', stats: { puissance: 91, vitesse: 87, technique: 93, mental: 96 } },
+        { id: 'p_cloud', name: 'Cloud Strife', universe: 'Final Fantasy VII', category: 'Jeu vidéo', ovr: 93, rarity: 'purple', preferredPos: '13 · 2e Centre', note: 'Perce les défenses en solo', photo: '', photoPos: 'top', stats: { puissance: 88, vitesse: 91, technique: 94, mental: 89 } },
+        { id: 'p_falcon', name: 'Captain Falcon', universe: 'F-Zero', category: 'Jeu vidéo', ovr: 91, rarity: 'red', preferredPos: '14 · Ailier droit', note: 'Finition éclair en coin', photo: '', photoPos: 'top', stats: { puissance: 85, vitesse: 96, technique: 85, mental: 90 } },
+        { id: 'p_aloy', name: 'Aloy', universe: 'Horizon', category: 'Jeu vidéo', ovr: 92, rarity: 'emerald', preferredPos: '15 · Arrière', note: 'Reine des ballons hauts', photo: '', photoPos: 'top', stats: { puissance: 78, vitesse: 92, technique: 94, mental: 94 } },
+        // Bench players (16–23)
+        { id: 'p_trevor', name: 'Trevor Phillips', universe: 'GTA V', category: 'Jeu vidéo', ovr: 86, rarity: 'red', preferredPos: '16 · Talonneur', note: 'Électron libre imprévisible', photo: '', photoPos: 'top', stats: { puissance: 88, vitesse: 80, technique: 72, mental: 84 } },
+        { id: 'p_scorpion', name: 'Scorpion', universe: 'Mortal Kombat', category: 'Jeu vidéo', ovr: 90, rarity: 'gold', preferredPos: '17 · Pilier', note: 'Plaquages au lasso garantis', photo: '', photoPos: 'top', stats: { puissance: 90, vitesse: 87, technique: 89, mental: 91 } },
+        { id: 'p_subzero', name: 'Sub-Zero', universe: 'Mortal Kombat', category: 'Jeu vidéo', ovr: 89, rarity: 'sky', preferredPos: '18 · Pilier', note: 'Sang-froid glacial dans les rucks', photo: '', photoPos: 'top', stats: { puissance: 89, vitesse: 85, technique: 88, mental: 93 } },
+        { id: 'p_snake', name: 'Solid Snake', universe: 'Metal Gear', category: 'Jeu vidéo', ovr: 91, rarity: 'silver', preferredPos: '19 · 2e ligne', note: 'Furtif sur les ballons portés', photo: '', photoPos: 'top', stats: { puissance: 85, vitesse: 84, technique: 92, mental: 98 } },
+        { id: 'p_chunli', name: 'Chun-Li', universe: 'Street Fighter', category: 'Jeu vidéo', ovr: 90, rarity: 'sky', preferredPos: '20 · 3e ligne', note: 'Puissance de jambes incroyable', photo: '', photoPos: 'top', stats: { puissance: 84, vitesse: 95, technique: 93, mental: 90 } },
+        { id: 'p_mario', name: 'Mario', universe: 'Nintendo', category: 'Jeu vidéo', ovr: 89, rarity: 'red', preferredPos: '21 · Demi de mêlée', note: 'Sauts de cabri sur les essais', photo: '', photoPos: 'center', stats: { puissance: 78, vitesse: 88, technique: 91, mental: 92 } },
+        { id: 'p_zelda', name: 'Zelda', universe: 'Zelda', category: 'Jeu vidéo', ovr: 91, rarity: 'purple', preferredPos: '22 · Ouvreur', note: 'Vision tactique lumineuse', photo: '', photoPos: 'top', stats: { puissance: 72, vitesse: 84, technique: 97, mental: 96 } },
+        { id: 'p_crash', name: 'Crash Bandicoot', universe: 'Crash', category: 'Jeu vidéo', ovr: 85, rarity: 'amber' in RARITIES ? 'amber' : 'gold', preferredPos: '23 · Arrière', note: 'Crochets tourbillonnants', photo: '', photoPos: 'center', stats: { puissance: 74, vitesse: 92, technique: 83, mental: 80 } },
+      ];
+
+      const sampleCompo = {
+        id: 'compo_crossover_xv',
+        name: 'Crossover XV — Légendes',
+        tag: 'Tournoi Ultime',
+        color: '#38bdf8',
+        benchFormat: '5-3',
+        benchSize: 8,
+        updatedAt: new Date().toISOString(),
+        slots: {
+          1: { ...players[0] },
+          2: { ...players[1] },
+          3: { ...players[2] },
+          4: { ...players[3], isCaptain: true },
+          5: { ...players[4] },
+          6: { ...players[5] },
+          7: { ...players[6] },
+          8: { ...players[7] },
+          9: { ...players[8] },
+          10: { ...players[9], isKicker: true },
+          11: { ...players[10] },
+          12: { ...players[11] },
+          13: { ...players[12] },
+          14: { ...players[13] },
+          15: { ...players[14] },
+          16: { ...players[15] },
+          17: { ...players[16] },
+          18: { ...players[17] },
+          19: { ...players[18] },
+          20: { ...players[19] },
+          21: { ...players[20] },
+          22: { ...players[21] },
+          23: { ...players[22] },
+        },
+      };
+
+      return {
+        compos: [sampleCompo],
+        locker: players,
+      };
+    }
+
+    /* =========================================================
+       3. APP STATE & PERSISTENCE
+    ========================================================= */
+    let state = {
+      data: { compos: [], locker: [] },
+      activeView: 'editor', // 'editor' | 'compos' | 'locker'
+      currentCompo: null,
+      isDirty: false,
+      pitchViewMode: 'pitch', // 'pitch' | 'cards'
+      forwardsOnTop: true,
+      swapSourceSlot: null, // slot number selected for swap mode
+      // Filters
+      composSearch: '',
+      composSort: 'recent',
+      lockerSearch: '',
+      lockerCategory: 'Tous',
+      lockerSort: 'ovr',
+      // Modal context
+      modalMode: 'slot', // 'slot' | 'locker'
+      modalSlotNumber: null,
+      modalLockerPlayerId: null,
+      modalTab: 'edit',
+      modalDraftPhoto: '',
+      modalDraftPhotoPos: 'top',
+      pickerSearch: '',
+      pickerCategory: 'Tous',
+      confirmResolver: null,
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.compos) && Array.isArray(parsed.locker)) {
+            state.data = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Erreur lecture localStorage:', err);
+      }
+      state.data = createSeedData();
+      saveDataToStorage(true);
+    }
+
+    function saveDataToStorage(silent = false) {
+      try {
+        const serialized = JSON.stringify(state.data);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        updateStorageGauge();
+        return true;
+      } catch (err) {
+        if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
+          showToast('Stockage local plein ! Supprime quelques photos lourdes ou utilise des URLs.', 'error');
+        } else {
+          showToast('Impossible d’enregistrer les données localement.', 'error');
+        }
+        return false;
+      }
+    }
+
+    function updateStorageGauge() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || '';
+        const bytes = new Blob([raw]).size;
+        const kb = Math.max(1, Math.round(bytes / 1024));
+        const pct = Math.min(100, Math.max(2, Math.round((bytes / STORAGE_QUOTA_BYTES) * 100)));
+        const txt = document.getElementById('storage-usage-text');
+        const bar = document.getElementById('storage-usage-bar');
+        if (txt) txt.textContent = kb > 1024 ? `${(kb / 1024).toFixed(2)} Mo` : `${kb} Ko`;
+        if (bar) {
+          bar.style.width = `${pct}%`;
+          bar.className = `h-full rounded-full transition-all duration-300 ${pct > 80 ? 'bg-rose-500' : pct > 55 ? 'bg-amber-400' : 'bg-sky-500'}`;
+        }
+      } catch (_) {}
+    }
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function genId(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    /* =========================================================
+       4. SWITCHER & NAVIGATION (Exact SMALL BRACKETS behavior)
+    ========================================================= */
+    window.toggleAppSwitcher = function(event) {
       event.stopPropagation();
       const menu = document.getElementById('app-switcher-menu');
       const chevron = document.getElementById('app-switcher-chevron');
+      if (!menu) return;
       const isHidden = menu.classList.contains('hidden');
       menu.classList.toggle('hidden', !isHidden);
       if (chevron) chevron.classList.toggle('rotate-180', isHidden);
-    }
+    };
 
     document.addEventListener('click', (event) => {
       const container = document.getElementById('app-switcher');
@@ -137,6 +668,1732 @@
         menu.classList.add('hidden');
         if (chevron) chevron.classList.remove('rotate-180');
       }
+    });
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (!sidebar || !backdrop) return;
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function navigate(view) {
+      state.activeView = view;
+      state.swapSourceSlot = null;
+      toggleMobileSidebar(false);
+      updateNavUI();
+      renderActiveView();
+    }
+
+    function updateNavUI() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-nav') === state.activeView;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left border ${
+          isActive
+            ? 'bg-sky-500/10 border-sky-400/30 text-white'
+            : 'border-transparent text-zinc-400 hover:text-white hover:bg-zinc-900'
+        }`;
+      });
+      const bc = document.getElementById('badge-compos-count');
+      const bl = document.getElementById('badge-locker-count');
+      if (bc) bc.textContent = state.data.compos.length;
+      if (bl) bl.textContent = state.data.locker.length;
+    }
+
+    /* =========================================================
+       5. HELPERS: UTILITIES, STATS, TOAST & CONFIRM
+    ========================================================= */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getInitials(name) {
+      const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return '?';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    function getRarity(key) {
+      return RARITIES[key] || RARITIES.sky;
+    }
+
+    function getSlotMeta(num) {
+      const starter = STARTER_SLOTS.find(s => s.number === num);
+      if (starter) return starter;
+      const fmt = BENCH_FORMATS[state.currentCompo?.benchFormat || '5-3'] || BENCH_FORMATS['5-3'];
+      return {
+        number: num,
+        label: fmt[num] || 'Remplaçant',
+        fullLabel: fmt[num] || `Remplaçant ${num}`,
+        group: 'bench',
+      };
+    }
+
+    function computeCompoStats(compo) {
+      const slots = compo?.slots || {};
+      const starters = [];
+      const forwards = [];
+      const backs = [];
+      const bench = [];
+      let captain = null;
+      let kicker = null;
+
+      for (let i = 1; i <= 15; i++) {
+        const p = slots[i];
+        if (p) {
+          starters.push(p);
+          if (i <= 8) forwards.push(p);
+          else backs.push(p);
+          if (p.isCaptain) captain = p;
+          if (p.isKicker) kicker = p;
+        }
+      }
+      const benchSize = compo?.benchSize || 8;
+      for (let i = 16; i < 16 + benchSize; i++) {
+        const p = slots[i];
+        if (p) {
+          bench.push(p);
+          if (p.isCaptain && !captain) captain = p;
+          if (p.isKicker && !kicker) kicker = p;
+        }
+      }
+
+      const avg = (arr) => arr.length ? Math.round(arr.reduce((sum, x) => sum + (Number(x.ovr) || 0), 0) / arr.length) : 0;
+
+      return {
+        startersCount: starters.length,
+        benchCount: bench.length,
+        benchSize,
+        avgOvr: avg(starters),
+        avgForwards: avg(forwards),
+        avgBacks: avg(backs),
+        captain,
+        kicker,
+      };
+    }
+
+    function formatDate(iso) {
+      try {
+        return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+      } catch (_) {
+        return '—';
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-zinc-900 border-emerald-500/50 text-emerald-300',
+        error: 'bg-zinc-900 border-rose-500/50 text-rose-300',
+        warning: 'bg-zinc-900 border-amber-500/50 text-amber-300',
+        info: 'bg-zinc-900 border-sky-400/50 text-sky-300',
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        warning: 'alert-triangle',
+        info: 'info',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium animate-fade-in ${styles[type] || styles.info}`;
+      el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span class="flex-1 text-zinc-100">${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function showConfirm(title, message, okLabel = 'Confirmer') {
+      return new Promise((resolve) => {
+        state.confirmResolver = resolve;
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        document.getElementById('confirm-ok-btn').textContent = okLabel;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      });
+    }
+
+    function closeConfirmModal(result) {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      if (state.confirmResolver) {
+        const res = state.confirmResolver;
+        state.confirmResolver = null;
+        res(result);
+      }
+    }
+
+    /* =========================================================
+       6. COMPOSITIONS CRUD ACTIONS
+    ========================================================= */
+    function createEmptyCompo() {
+      return {
+        id: genId('compo'),
+        name: 'Nouvelle Compo XV',
+        tag: 'Test / Fun',
+        color: '#38bdf8',
+        benchFormat: '5-3',
+        benchSize: 8,
+        updatedAt: new Date().toISOString(),
+        slots: {},
+      };
+    }
+
+    function createNewCompo() {
+      state.currentCompo = createEmptyCompo();
+      state.isDirty = true;
+      navigate('editor');
+      showToast('Nouvelle composition prête à remplir !', 'info');
+    }
+
+    function saveCurrentCompo() {
+      if (!state.currentCompo) return;
+      state.currentCompo.updatedAt = new Date().toISOString();
+      if (!state.currentCompo.name.trim()) state.currentCompo.name = 'Compo sans nom';
+
+      const idx = state.data.compos.findIndex(c => c.id === state.currentCompo.id);
+      if (idx >= 0) {
+        state.data.compos[idx] = clone(state.currentCompo);
+      } else {
+        state.data.compos.unshift(clone(state.currentCompo));
+      }
+      if (saveDataToStorage()) {
+        state.isDirty = false;
+        updateNavUI();
+        renderActiveView();
+        showToast('Composition sauvegardée !', 'success');
+      }
+    }
+
+    function duplicateCompoById(id) {
+      const target = id === state.currentCompo?.id && state.activeView === 'editor'
+        ? state.currentCompo
+        : state.data.compos.find(c => c.id === id);
+      if (!target) return;
+      const copy = clone(target);
+      copy.id = genId('compo');
+      copy.name = `${copy.name} (copie)`;
+      copy.updatedAt = new Date().toISOString();
+      state.data.compos.unshift(copy);
+      saveDataToStorage();
+      updateNavUI();
+      if (state.activeView === 'editor') {
+        state.currentCompo = clone(copy);
+        state.isDirty = false;
+      }
+      renderActiveView();
+      showToast('Composition dupliquée !', 'success');
+    }
+
+    async function deleteCompoById(id) {
+      const target = state.data.compos.find(c => c.id === id);
+      if (!target) return;
+      const ok = await showConfirm('Supprimer la compo ?', `« ${target.name} » sera définitivement supprimée.`, 'Supprimer');
+      if (!ok) return;
+      state.data.compos = state.data.compos.filter(c => c.id !== id);
+      if (state.currentCompo?.id === id) {
+        state.currentCompo = state.data.compos[0] ? clone(state.data.compos[0]) : createEmptyCompo();
+      }
+      saveDataToStorage();
+      updateNavUI();
+      renderActiveView();
+      showToast('Composition supprimée.', 'info');
+    }
+
+    function openCompoInEditor(id) {
+      const target = state.data.compos.find(c => c.id === id);
+      if (!target) return;
+      state.currentCompo = clone(target);
+      state.isDirty = false;
+      navigate('editor');
+    }
+
+    async function clearCurrentCompo() {
+      const ok = await showConfirm('Vider la composition ?', 'Tous les joueurs placés sur le terrain et le banc seront retirés.', 'Tout vider');
+      if (!ok) return;
+      state.currentCompo.slots = {};
+      state.isDirty = true;
+      state.swapSourceSlot = null;
+      renderActiveView();
+      showToast('Terrain et banc vidés.', 'info');
+    }
+
+    function fillRandomCompo() {
+      if (state.data.locker.length === 0) {
+        showToast('Ton Vestiaire est vide. Crée d’abord des cartes joueurs !', 'warning');
+        return;
+      }
+      const totalSlots = 15 + (state.currentCompo.benchSize || 8);
+      const usedIds = new Set();
+      Object.values(state.currentCompo.slots).forEach(p => { if (p?.id) usedIds.add(p.id); });
+
+      const freePool = state.data.locker.filter(p => !usedIds.has(p.id));
+      let hasEmpty = false;
+      for (let i = 1; i <= totalSlots; i++) {
+        if (!state.currentCompo.slots[i]) { hasEmpty = true; break; }
+      }
+
+      if (hasEmpty && freePool.length > 0) {
+        const shuffled = [...freePool].sort(() => Math.random() - 0.5);
+        let idx = 0;
+        for (let i = 1; i <= totalSlots && idx < shuffled.length; i++) {
+          if (!state.currentCompo.slots[i]) {
+            state.currentCompo.slots[i] = clone(shuffled[idx++]);
+          }
+        }
+        showToast('Postes libres complétés au hasard !', 'success');
+      } else {
+        const shuffled = [...state.data.locker].sort(() => Math.random() - 0.5);
+        const nextSlots = {};
+        for (let i = 1; i <= totalSlots && i <= shuffled.length; i++) {
+          nextSlots[i] = clone(shuffled[i - 1]);
+        }
+        if (nextSlots[4]) nextSlots[4].isCaptain = true;
+        if (nextSlots[10]) nextSlots[10].isKicker = true;
+        state.currentCompo.slots = nextSlots;
+        showToast('Équipe entièrement mélangée !', 'success');
+      }
+      state.isDirty = true;
+      renderActiveView();
+    }
+
+    function addBenchSlot() {
+      state.currentCompo.benchSize = (state.currentCompo.benchSize || 8) + 1;
+      state.isDirty = true;
+      renderActiveView();
+    }
+
+    function removeExtraBenchSlot(slotNum) {
+      if ((state.currentCompo.benchSize || 8) <= 8) return;
+      delete state.currentCompo.slots[slotNum];
+      // Compact slots after slotNum
+      const maxSlot = 15 + state.currentCompo.benchSize;
+      for (let i = slotNum; i < maxSlot; i++) {
+        if (state.currentCompo.slots[i + 1]) {
+          state.currentCompo.slots[i] = state.currentCompo.slots[i + 1];
+        } else {
+          delete state.currentCompo.slots[i];
+        }
+      }
+      delete state.currentCompo.slots[maxSlot];
+      state.currentCompo.benchSize -= 1;
+      state.isDirty = true;
+      renderActiveView();
+    }
+
+    function setBenchFormat(fmt) {
+      state.currentCompo.benchFormat = fmt;
+      state.isDirty = true;
+      renderActiveView();
+    }
+
+    /* =========================================================
+       7. DRAG & DROP + TOUCH SWAP
+    ========================================================= */
+    let draggedSlotNum = null;
+
+    function onSlotDragStart(event, slotNum) {
+      draggedSlotNum = slotNum;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(slotNum));
+    }
+
+    function onSlotDragOver(event, el) {
+      event.preventDefault();
+      el.classList.add('slot-drag-over');
+    }
+
+    function onSlotDragLeave(el) {
+      el.classList.remove('slot-drag-over');
+    }
+
+    function onSlotDrop(event, targetSlotNum, el) {
+      event.preventDefault();
+      el.classList.remove('slot-drag-over');
+      const source = draggedSlotNum ?? Number(event.dataTransfer.getData('text/plain'));
+      draggedSlotNum = null;
+      if (!source || source === targetSlotNum) return;
+      swapSlots(source, targetSlotNum);
+    }
+
+    function swapSlots(a, b) {
+      const temp = state.currentCompo.slots[a] || null;
+      const dest = state.currentCompo.slots[b] || null;
+      if (dest) state.currentCompo.slots[a] = dest; else delete state.currentCompo.slots[a];
+      if (temp) state.currentCompo.slots[b] = temp; else delete state.currentCompo.slots[b];
+      state.swapSourceSlot = null;
+      state.isDirty = true;
+      renderActiveView();
+      showToast(`Postes #${a} et #${b} échangés`, 'info');
+    }
+
+    function toggleSwapMode(event, slotNum) {
+      event.stopPropagation();
+      if (state.swapSourceSlot === slotNum) {
+        state.swapSourceSlot = null;
+      } else if (state.swapSourceSlot !== null) {
+        swapSlots(state.swapSourceSlot, slotNum);
+        return;
+      } else {
+        state.swapSourceSlot = slotNum;
+        showToast(`Clique sur un autre poste pour échanger avec #${slotNum}`, 'warning');
+      }
+      renderActiveView();
+    }
+
+    function onSlotCardClick(slotNum) {
+      if (state.swapSourceSlot !== null && state.swapSourceSlot !== slotNum) {
+        swapSlots(state.swapSourceSlot, slotNum);
+        return;
+      }
+      if (state.swapSourceSlot === slotNum) {
+        state.swapSourceSlot = null;
+        renderActiveView();
+        return;
+      }
+      openSlotModal(slotNum);
+    }
+
+    /* =========================================================
+       8. RENDERERS
+    ========================================================= */
+    function renderActiveView() {
+      const container = document.getElementById('view-container');
+      if (!container) return;
+      if (state.activeView === 'editor') container.innerHTML = renderEditorView();
+      else if (state.activeView === 'compos') container.innerHTML = renderComposView();
+      else if (state.activeView === 'locker') container.innerHTML = renderLockerView();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAvatar(player, sizeClass = 'w-12 h-12', textClass = 'text-sm') {
+      const r = getRarity(player.rarity);
+      const posClass = player.photoPos === 'center' ? 'object-center' : player.photoPos === 'bottom' ? 'object-bottom' : 'object-top';
+      if (player.photo) {
+        return `
+          <div class="relative ${sizeClass} rounded-xl overflow-hidden bg-zinc-900 border ${r.border} shrink-0 flex items-center justify-center">
+            <img src="${escapeHtml(player.photo)}" alt="${escapeHtml(player.name)}" class="w-full h-full object-cover ${posClass}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+            <span class="hidden font-display font-extrabold ${textClass} text-white tracking-tight">${escapeHtml(getInitials(player.name))}</span>
+          </div>
+        `;
+      }
+      return `
+        <div class="${sizeClass} rounded-xl bg-gradient-to-br ${r.bg} border ${r.border} shrink-0 flex items-center justify-center">
+          <span class="font-display font-extrabold ${textClass} text-white tracking-tight">${escapeHtml(getInitials(player.name))}</span>
+        </div>
+      `;
+    }
+
+    function renderPitchSlotCard(slotNum) {
+      const player = state.currentCompo.slots[slotNum];
+      const meta = getSlotMeta(slotNum);
+      const isSelected = state.swapSourceSlot === slotNum;
+      const jerseyColor = state.currentCompo.color || '#38bdf8';
+
+      if (!player) {
+        return `
+          <div
+            onclick="onSlotCardClick(${slotNum})"
+            ondragover="onSlotDragOver(event, this)"
+            ondragleave="onSlotDragLeave(this)"
+            ondrop="onSlotDrop(event, ${slotNum}, this)"
+            class="group cursor-pointer select-none w-[92px] sm:w-[116px] md:w-[126px] rounded-2xl border border-dashed border-white/25 hover:border-sky-400/70 bg-zinc-950/55 hover:bg-zinc-950/80 backdrop-blur-sm p-2 flex flex-col items-center justify-center text-center transition ${isSelected ? 'slot-swap-selected' : ''}"
+          >
+            <div class="w-7 h-7 rounded-full border border-white/20 flex items-center justify-center text-[11px] font-display font-bold text-white/75 group-hover:text-sky-300 group-hover:border-sky-400/50 mb-1">
+              ${slotNum}
+            </div>
+            <div class="text-[10px] font-semibold text-white/70 truncate w-full">${escapeHtml(meta.label)}</div>
+            <div class="text-[9px] text-sky-300/80 mt-0.5 flex items-center gap-0.5">
+              <i data-lucide="plus" class="w-2.5 h-2.5"></i> Ajouter
+            </div>
+          </div>
+        `;
+      }
+
+      const r = getRarity(player.rarity);
+      const posClass = player.photoPos === 'center' ? 'object-center' : player.photoPos === 'bottom' ? 'object-bottom' : 'object-top';
+      return `
+        <div
+          draggable="true"
+          ondragstart="onSlotDragStart(event, ${slotNum})"
+          ondragover="onSlotDragOver(event, this)"
+          ondragleave="onSlotDragLeave(this)"
+          ondrop="onSlotDrop(event, ${slotNum}, this)"
+          onclick="onSlotCardClick(${slotNum})"
+          class="group relative cursor-pointer select-none w-[94px] sm:w-[118px] md:w-[130px] rounded-2xl bg-gradient-to-b ${r.bg} border ${r.border} shadow-xl shadow-black/50 p-1.5 sm:p-2 transition hover:-translate-y-0.5 hover:shadow-sky-500/10 ${isSelected ? 'slot-swap-selected' : ''}"
+        >
+          <!-- Top badges -->
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-display font-extrabold text-zinc-950 leading-none" style="background-color: ${jerseyColor};">
+              ${slotNum}
+            </span>
+            <div class="flex items-center gap-1">
+              ${player.isCaptain ? `<span class="px-1 py-0.5 rounded text-[9px] font-black bg-amber-400 text-zinc-950 leading-none" title="Capitaine">C</span>` : ''}
+              ${player.isKicker ? `<span class="p-0.5 rounded bg-sky-400/20 text-sky-300 border border-sky-400/40" title="Buteur"><i data-lucide="target" class="w-2.5 h-2.5"></i></span>` : ''}
+              <span class="px-1.5 py-0.5 rounded-md bg-zinc-950/80 border border-white/10 text-[10px] font-display font-extrabold text-white leading-none">${player.ovr}</span>
+            </div>
+          </div>
+
+          <!-- Portrait -->
+          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-zinc-900/90 border border-white/10 mb-1.5 flex items-center justify-center">
+            ${player.photo
+              ? `<img src="${escapeHtml(player.photo)}" alt="${escapeHtml(player.name)}" class="w-full h-full object-cover ${posClass}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+                 <span class="hidden font-display font-extrabold text-lg text-white/90">${escapeHtml(getInitials(player.name))}</span>`
+              : `<span class="font-display font-extrabold text-lg text-white/90 tracking-tight">${escapeHtml(getInitials(player.name))}</span>`
+            }
+            <!-- Quick swap button -->
+            <button
+              type="button"
+              onclick="toggleSwapMode(event, ${slotNum})"
+              title="Échanger ce joueur avec un autre poste"
+              class="absolute bottom-1 right-1 p-1 rounded-lg bg-zinc-950/80 hover:bg-amber-400 text-zinc-300 hover:text-zinc-950 border border-white/10 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition"
+            >
+              <i data-lucide="arrow-left-right" class="w-3 h-3"></i>
+            </button>
+          </div>
+
+          <!-- Name & Universe -->
+          <div class="text-center leading-tight">
+            <div class="font-display font-bold text-[11px] sm:text-xs text-white truncate">${escapeHtml(player.name)}</div>
+            <div class="text-[9px] text-zinc-400 truncate mt-0.5">${escapeHtml(player.universe || meta.label)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBenchCard(slotNum) {
+      const player = state.currentCompo.slots[slotNum];
+      const meta = getSlotMeta(slotNum);
+      const isSelected = state.swapSourceSlot === slotNum;
+      const isExtra = slotNum > 23;
+      const jerseyColor = state.currentCompo.color || '#38bdf8';
+
+      return `
+        <div
+          draggable="${player ? 'true' : 'false'}"
+          ondragstart="${player ? `onSlotDragStart(event, ${slotNum})` : ''}"
+          ondragover="onSlotDragOver(event, this)"
+          ondragleave="onSlotDragLeave(this)"
+          ondrop="onSlotDrop(event, ${slotNum}, this)"
+          onclick="onSlotCardClick(${slotNum})"
+          class="group relative cursor-pointer flex items-center gap-3 p-2.5 rounded-2xl border transition ${
+            player
+              ? `bg-zinc-900/90 hover:bg-zinc-900 ${getRarity(player.rarity).border}`
+              : 'bg-zinc-950/60 hover:bg-zinc-900/60 border-dashed border-zinc-800 hover:border-sky-400/50'
+          } ${isSelected ? 'slot-swap-selected' : ''}"
+        >
+          <span class="w-7 h-7 rounded-lg flex items-center justify-center font-display font-extrabold text-xs shrink-0 ${
+            player ? 'text-zinc-950' : 'bg-zinc-900 text-zinc-500 border border-zinc-800'
+          }" ${player ? `style="background-color: ${jerseyColor};"` : ''}>
+            ${slotNum}
+          </span>
+
+          ${player
+            ? `${renderAvatar(player, 'w-10 h-10', 'text-xs')}
+               <div class="min-w-0 flex-1">
+                 <div class="flex items-center gap-1.5">
+                   <span class="font-display font-bold text-xs text-white truncate">${escapeHtml(player.name)}</span>
+                   ${player.isCaptain ? '<span class="px-1 rounded text-[9px] font-black bg-amber-400 text-zinc-950">C</span>' : ''}
+                   ${player.isKicker ? '<i data-lucide="target" class="w-3 h-3 text-sky-400 shrink-0"></i>' : ''}
+                 </div>
+                 <div class="text-[10px] text-zinc-400 truncate">${escapeHtml(meta.label)} · ${escapeHtml(player.universe || player.category)}</div>
+               </div>
+               <div class="flex items-center gap-1.5 shrink-0">
+                 <span class="px-2 py-0.5 rounded-lg bg-zinc-950 border border-zinc-800 font-display font-extrabold text-xs text-white">${player.ovr}</span>
+                 <button type="button" onclick="toggleSwapMode(event, ${slotNum})" title="Échanger" class="p-1.5 rounded-lg bg-zinc-950 hover:bg-amber-400 text-zinc-400 hover:text-zinc-950 border border-zinc-800 transition">
+                   <i data-lucide="arrow-left-right" class="w-3 h-3"></i>
+                 </button>
+               </div>`
+            : `<div class="min-w-0 flex-1">
+                 <div class="text-xs font-semibold text-zinc-400 truncate">${escapeHtml(meta.label)}</div>
+                 <div class="text-[10px] text-sky-400/80">Cliquer pour ajouter</div>
+               </div>`
+          }
+
+          ${isExtra ? `
+            <button
+              type="button"
+              onclick="event.stopPropagation(); removeExtraBenchSlot(${slotNum})"
+              class="p-1 rounded-lg bg-zinc-950 hover:bg-rose-500/20 text-zinc-500 hover:text-rose-400 border border-zinc-800 transition shrink-0"
+              title="Supprimer ce poste supplémentaire"
+            >
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderCardsXVView() {
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+          ${STARTER_SLOTS.map(slot => {
+            const p = state.currentCompo.slots[slot.number];
+            const jerseyColor = state.currentCompo.color || '#38bdf8';
+            if (!p) {
+              return `
+                <div onclick="onSlotCardClick(${slot.number})" class="cursor-pointer rounded-2xl border border-dashed border-zinc-800 hover:border-sky-400/50 bg-zinc-900/30 p-4 flex flex-col items-center justify-center text-center min-h-[180px] transition">
+                  <span class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center font-display font-bold text-xs text-zinc-400 mb-2">${slot.number}</span>
+                  <div class="text-xs font-semibold text-zinc-300">${escapeHtml(slot.fullLabel)}</div>
+                  <div class="text-[11px] text-sky-400 mt-1 flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> Ajouter un joueur</div>
+                </div>
+              `;
+            }
+            const r = getRarity(p.rarity);
+            return `
+              <div onclick="onSlotCardClick(${slot.number})" class="cursor-pointer rounded-2xl bg-gradient-to-b ${r.bg} border ${r.border} p-3 flex flex-col gap-2.5 hover:-translate-y-0.5 transition">
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded-md font-display font-extrabold text-xs text-zinc-950" style="background-color: ${jerseyColor};">#${slot.number} ${escapeHtml(slot.label)}</span>
+                  <span class="px-2 py-0.5 rounded-lg bg-zinc-950/80 border border-white/10 font-display font-extrabold text-xs text-white">${p.ovr}</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  ${renderAvatar(p, 'w-14 h-14', 'text-base')}
+                  <div class="min-w-0">
+                    <div class="font-display font-bold text-sm text-white truncate flex items-center gap-1">
+                      ${escapeHtml(p.name)}
+                      ${p.isCaptain ? '<span class="px-1 rounded text-[9px] font-black bg-amber-400 text-zinc-950">C</span>' : ''}
+                    </div>
+                    <div class="text-[11px] text-zinc-400 truncate">${escapeHtml(p.universe || p.category)}</div>
+                    ${p.note ? `<div class="text-[10px] text-sky-300/80 truncate mt-0.5">${escapeHtml(p.note)}</div>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderEditorView() {
+      const c = state.currentCompo;
+      const stats = computeCompoStats(c);
+
+      const rows = [
+        [1, 2, 3],
+        [4, 5],
+        [6, 8, 7],
+        [9, 10],
+        [11, 12, 13, 14],
+        [15],
+      ];
+      const orderedRows = state.forwardsOnTop ? rows : [...rows].reverse();
+
+      const benchSlots = [];
+      for (let i = 16; i < 16 + (c.benchSize || 8); i++) benchSlots.push(i);
+
+      return `
+        <div class="space-y-5">
+          <!-- Editor Header Card -->
+          <div class="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+              <div class="flex-1 min-w-0 space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value="${escapeHtml(c.name)}"
+                    oninput="state.currentCompo.name = this.value; state.isDirty = true; updateDirtyBadge();"
+                    placeholder="Nom de la compo..."
+                    class="font-display font-extrabold text-xl sm:text-2xl text-white bg-transparent border-b border-transparent hover:border-zinc-700 focus:border-sky-400 focus:outline-none pb-0.5 w-full sm:w-auto sm:min-w-[280px]"
+                  />
+                  <span id="dirty-badge" class="${state.isDirty ? '' : 'hidden'} px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 border border-amber-400/40 text-amber-300">
+                    Modifications non enregistrées
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                  <input
+                    type="text"
+                    value="${escapeHtml(c.tag || '')}"
+                    oninput="state.currentCompo.tag = this.value; state.isDirty = true; updateDirtyBadge();"
+                    placeholder="Tag / univers (ex: Tournoi Ultime)"
+                    class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-xs text-zinc-200 placeholder:text-zinc-500 w-52"
+                  />
+                  <!-- Jersey Color Picker -->
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] text-zinc-500 font-medium mr-1">Maillot :</span>
+                    ${JERSEY_COLORS.map(col => `
+                      <button
+                        type="button"
+                        onclick="state.currentCompo.color='${col.hex}'; state.isDirty=true; renderActiveView();"
+                        title="${col.label}"
+                        class="w-6 h-6 rounded-full border-2 transition ${c.color === col.hex ? 'border-white scale-110' : 'border-zinc-700 hover:scale-105'}"
+                        style="background-color: ${col.hex};"
+                      ></button>
+                    `).join('')}
+                    <input
+                      type="color"
+                      value="${escapeHtml(c.color || '#38bdf8')}"
+                      oninput="state.currentCompo.color = this.value; state.isDirty = true; renderActiveView();"
+                      class="w-6 h-6 rounded-full cursor-pointer bg-transparent border-0 p-0"
+                      title="Couleur personnalisée"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="saveCurrentCompo()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-display font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-sky-500/15 transition">
+                  <i data-lucide="save" class="w-3.5 h-3.5"></i> Sauvegarder
+                </button>
+                <button type="button" onclick="fillRandomCompo()" class="px-3 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                  <i data-lucide="shuffle" class="w-3.5 h-3.5 text-sky-400"></i> Aléatoire
+                </button>
+                <button type="button" onclick="duplicateCompoById('${escapeHtml(c.id)}')" class="px-3 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Dupliquer
+                </button>
+                <button type="button" onclick="exportCompoPNG()" class="px-3 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                  <i data-lucide="image" class="w-3.5 h-3.5 text-emerald-400"></i> Export PNG
+                </button>
+                <button type="button" onclick="clearCurrentCompo()" class="px-3 py-2.5 rounded-xl bg-zinc-950 hover:bg-rose-500/15 border border-zinc-800 hover:border-rose-500/40 text-zinc-400 hover:text-rose-400 text-xs font-semibold flex items-center gap-1.5 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Vider
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Stats Bar -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-3 border-t border-zinc-800/80">
+              <div class="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Effectif placé</div>
+                <div class="font-display font-extrabold text-base text-white mt-0.5">${stats.startersCount}/15 <span class="text-xs font-medium text-zinc-400">· ${stats.benchCount}/${stats.benchSize} banc</span></div>
+              </div>
+              <div class="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">OVR Moyen XV</div>
+                <div class="font-display font-extrabold text-base text-sky-400 mt-0.5">${stats.avgOvr || '—'}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Avants (1–8)</div>
+                <div class="font-display font-extrabold text-base text-emerald-400 mt-0.5">${stats.avgForwards || '—'}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Arrières (9–15)</div>
+                <div class="font-display font-extrabold text-base text-purple-400 mt-0.5">${stats.avgBacks || '—'}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 col-span-2 sm:col-span-1">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Cap. / Buteur</div>
+                <div class="text-xs font-semibold text-white truncate mt-1">
+                  <span class="text-amber-400">C:</span> ${stats.captain ? escapeHtml(stats.captain.name) : '—'}
+                </div>
+                <div class="text-[11px] text-zinc-400 truncate">
+                  <span class="text-sky-400">B:</span> ${stats.kicker ? escapeHtml(stats.kicker.name) : '—'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- View Toggles -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex p-1 rounded-xl bg-zinc-900 border border-zinc-800">
+              <button type="button" onclick="state.pitchViewMode='pitch'; renderActiveView();" class="px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${state.pitchViewMode === 'pitch' ? 'bg-sky-500 text-zinc-950' : 'text-zinc-400 hover:text-white'}">
+                <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Vue Terrain
+              </button>
+              <button type="button" onclick="state.pitchViewMode='cards'; renderActiveView();" class="px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${state.pitchViewMode === 'cards' ? 'bg-sky-500 text-zinc-950' : 'text-zinc-400 hover:text-white'}">
+                <i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i> Vue Cartes XV
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              ${state.swapSourceSlot !== null ? `
+                <button type="button" onclick="state.swapSourceSlot=null; renderActiveView();" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold flex items-center gap-1.5">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i> Annuler l'échange (#${state.swapSourceSlot})
+                </button>
+              ` : ''}
+              ${state.pitchViewMode === 'pitch' ? `
+                <button type="button" onclick="state.forwardsOnTop=!state.forwardsOnTop; renderActiveView();" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                  <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-sky-400"></i>
+                  ${state.forwardsOnTop ? 'Avants en haut' : 'Avants en bas'}
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Pitch OR Cards XV -->
+          ${state.pitchViewMode === 'pitch' ? `
+            <div class="relative rounded-3xl border border-zinc-800 rugby-pitch overflow-hidden px-2 py-6 sm:px-6 sm:py-8 shadow-2xl shadow-black/50">
+              <!-- Pitch Lines Overlay -->
+              <div class="pointer-events-none absolute inset-4 sm:inset-6 border-2 border-white/20 rounded-xl">
+                <!-- Try lines -->
+                <div class="absolute left-0 right-0 top-[7%] border-t-2 border-white/25"></div>
+                <div class="absolute left-0 right-0 bottom-[7%] border-t-2 border-white/25"></div>
+                <!-- 22m lines -->
+                <div class="absolute left-0 right-0 top-[24%] border-t border-white/20"></div>
+                <div class="absolute left-0 right-0 bottom-[24%] border-t border-white/20"></div>
+                <!-- 10m dashed lines -->
+                <div class="absolute left-0 right-0 top-[41%] border-t border-dashed border-white/15"></div>
+                <div class="absolute left-0 right-0 bottom-[41%] border-t border-dashed border-white/15"></div>
+                <!-- Halfway line -->
+                <div class="absolute left-0 right-0 top-1/2 border-t-2 border-white/25"></div>
+                <!-- 5m / 15m vertical dashed lines -->
+                <div class="absolute top-[7%] bottom-[7%] left-[8%] border-l border-dashed border-white/10"></div>
+                <div class="absolute top-[7%] bottom-[7%] right-[8%] border-l border-dashed border-white/10"></div>
+                <div class="absolute top-[7%] bottom-[7%] left-[20%] border-l border-dashed border-white/10"></div>
+                <div class="absolute top-[7%] bottom-[7%] right-[20%] border-l border-dashed border-white/10"></div>
+                <!-- H-posts top & bottom -->
+                <div class="absolute top-[3%] left-1/2 -translate-x-1/2 w-14 h-5 border-x-2 border-b-2 border-white/35"></div>
+                <div class="absolute bottom-[3%] left-1/2 -translate-x-1/2 w-14 h-5 border-x-2 border-t-2 border-white/35"></div>
+              </div>
+
+              <!-- Player Rows -->
+              <div class="relative z-10 flex flex-col gap-5 sm:gap-7">
+                ${orderedRows.map(row => `
+                  <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-4 md:gap-6">
+                    ${row.map(num => renderPitchSlotCard(num)).join('')}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : renderCardsXVView()}
+
+          <!-- Bench / Substitutes -->
+          <div class="rounded-2xl bg-zinc-900/60 border border-zinc-800 p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-display font-bold text-base text-white flex items-center gap-2">
+                  <i data-lucide="armchair" class="w-4 h-4 text-sky-400"></i>
+                  Banc des Remplaçants
+                  <span class="px-2 py-0.5 rounded-full text-[11px] bg-zinc-800 text-zinc-300 font-bold">${stats.benchCount}/${stats.benchSize}</span>
+                </h2>
+                <p class="text-xs text-zinc-400 mt-0.5">Glisse-dépose un joueur entre le terrain et le banc pour échanger les postes.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex p-1 rounded-xl bg-zinc-950 border border-zinc-800">
+                  ${Object.keys(BENCH_FORMATS).map(fmt => `
+                    <button type="button" onclick="setBenchFormat('${fmt}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${(c.benchFormat || '5-3') === fmt ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30' : 'text-zinc-500 hover:text-zinc-200'}">
+                      ${fmt}
+                    </button>
+                  `).join('')}
+                </div>
+                <button type="button" onclick="addBenchSlot()" class="px-3 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-sky-400 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ajouter un remplaçant
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              ${benchSlots.map(num => renderBenchCard(num)).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateDirtyBadge() {
+      const badge = document.getElementById('dirty-badge');
+      if (badge) badge.classList.toggle('hidden', !state.isDirty);
+    }
+
+    function renderMiniPitchSVG(compo) {
+      const coords = [
+        [34, 14], [50, 14], [66, 14],
+        [42, 26], [58, 26],
+        [30, 38], [50, 41], [70, 38],
+        [41, 52], [59, 52],
+        [20, 68], [40, 66], [60, 66], [80, 68],
+        [50, 82],
+      ];
+      const color = compo.color || '#38bdf8';
+      return `
+        <svg viewBox="0 0 100 96" class="w-full h-36 rounded-xl bg-emerald-950/60 border border-white/10">
+          <rect x="6" y="5" width="88" height="86" rx="4" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+          <line x1="6" y1="22" x2="94" y2="22" stroke="rgba(255,255,255,0.14)" stroke-width="0.8" />
+          <line x1="6" y1="48" x2="94" y2="48" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+          <line x1="6" y1="74" x2="94" y2="74" stroke="rgba(255,255,255,0.14)" stroke-width="0.8" />
+          ${coords.map(([x, y], idx) => {
+            const occupied = Boolean(compo.slots?.[idx + 1]);
+            return occupied
+              ? `<circle cx="${x}" cy="${y}" r="4.2" fill="${color}" stroke="#09090b" stroke-width="1" />`
+              : `<circle cx="${x}" cy="${y}" r="3.6" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1" />`;
+          }).join('')}
+        </svg>
+      `;
+    }
+
+    function renderComposView() {
+      const q = state.composSearch.trim().toLowerCase();
+      let list = state.data.compos.filter(c => {
+        if (!q) return true;
+        if (c.name.toLowerCase().includes(q) || (c.tag || '').toLowerCase().includes(q)) return true;
+        return Object.values(c.slots || {}).some(p => p && p.name.toLowerCase().includes(q));
+      });
+
+      if (state.composSort === 'ovr') {
+        list.sort((a, b) => computeCompoStats(b).avgOvr - computeCompoStats(a).avgOvr);
+      } else if (state.composSort === 'name') {
+        list.sort((a, b) => a.name.localeCompare(b.name));
+      } else {
+        list.sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+      }
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white">Mes Compos</h1>
+              <p class="text-sm text-zinc-400 mt-1">Retrouve, compare, duplique et ouvre toutes tes compositions sauvegardées.</p>
+            </div>
+            <button type="button" onclick="createNewCompo()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-display font-bold text-sm flex items-center gap-2 shadow-lg shadow-sky-500/15 self-start sm:self-auto transition">
+              <i data-lucide="plus" class="w-4 h-4"></i> Nouvelle Compo
+            </button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input
+                type="text"
+                value="${escapeHtml(state.composSearch)}"
+                oninput="state.composSearch = this.value; renderActiveView();"
+                placeholder="Rechercher une compo, un tag ou un joueur..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-sm text-white placeholder:text-zinc-500"
+              />
+            </div>
+            <select
+              onchange="state.composSort = this.value; renderActiveView();"
+              class="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-sm text-zinc-200"
+            >
+              <option value="recent" ${state.composSort === 'recent' ? 'selected' : ''}>Plus récentes</option>
+              <option value="ovr" ${state.composSort === 'ovr' ? 'selected' : ''}>Meilleure note OVR</option>
+              <option value="name" ${state.composSort === 'name' ? 'selected' : ''}>Nom (A–Z)</option>
+            </select>
+          </div>
+
+          ${list.length === 0 ? `
+            <div class="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-12 text-center">
+              <i data-lucide="layers" class="w-10 h-10 text-zinc-600 mx-auto mb-3"></i>
+              <h3 class="font-display font-bold text-base text-white">Aucune composition trouvée</h3>
+              <p class="text-xs text-zinc-400 mt-1 mb-4">Crée ta première équipe de rugby XV dès maintenant.</p>
+              <button type="button" onclick="createNewCompo()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold text-xs">
+                Créer une compo
+              </button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              ${list.map(c => {
+                const st = computeCompoStats(c);
+                return `
+                  <div class="rounded-2xl bg-zinc-900/70 border border-zinc-800 hover:border-zinc-700 p-4 flex flex-col gap-3 transition">
+                    ${renderMiniPitchSVG(c)}
+                    <div>
+                      <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-display font-bold text-base text-white truncate">${escapeHtml(c.name)}</h3>
+                        <span class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-300 font-display font-extrabold text-xs shrink-0">${st.avgOvr || '—'}</span>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-zinc-400">
+                        ${c.tag ? `<span class="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">${escapeHtml(c.tag)}</span>` : ''}
+                        <span>${st.startersCount}/15 tit. · ${st.benchCount}/${st.benchSize} banc</span>
+                      </div>
+                      <div class="text-[11px] text-zinc-500 mt-1.5 flex items-center justify-between">
+                        <span>Cap : ${st.captain ? escapeHtml(st.captain.name) : '—'}</span>
+                        <span>${formatDate(c.updatedAt)}</span>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-zinc-800/80">
+                      <button type="button" onclick="openCompoInEditor('${escapeHtml(c.id)}')" class="col-span-2 px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500 text-sky-300 hover:text-zinc-950 border border-sky-400/30 text-xs font-bold flex items-center justify-center gap-1 transition">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Modifier
+                      </button>
+                      <button type="button" onclick="openSheetPreview('${escapeHtml(c.id)}')" class="px-2 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-semibold flex items-center justify-center transition" title="Aperçu feuille de match">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <div class="flex gap-1">
+                        <button type="button" onclick="duplicateCompoById('${escapeHtml(c.id)}')" class="flex-1 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center justify-center transition" title="Dupliquer">
+                          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="deleteCompoById('${escapeHtml(c.id)}')" class="flex-1 rounded-xl bg-zinc-950 hover:bg-rose-500/20 border border-zinc-800 hover:border-rose-500/40 text-zinc-400 hover:text-rose-400 flex items-center justify-center transition" title="Supprimer">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderLockerView() {
+      const q = state.lockerSearch.trim().toLowerCase();
+      let list = state.data.locker.filter(p => {
+        if (state.lockerCategory !== 'Tous' && p.category !== state.lockerCategory) return false;
+        if (!q) return true;
+        return p.name.toLowerCase().includes(q)
+          || (p.universe || '').toLowerCase().includes(q)
+          || (p.note || '').toLowerCase().includes(q);
+      });
+
+      if (state.lockerSort === 'name') {
+        list.sort((a, b) => a.name.localeCompare(b.name));
+      } else {
+        list.sort((a, b) => (Number(b.ovr) || 0) - (Number(a.ovr) || 0));
+      }
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white">Vestiaire</h1>
+              <p class="text-sm text-zinc-400 mt-1">Ta collection de cartes joueurs réutilisables dans toutes tes compositions.</p>
+            </div>
+            <button type="button" onclick="openLockerModal(null)" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-display font-bold text-sm flex items-center gap-2 shadow-lg shadow-sky-500/15 self-start sm:self-auto transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Nouvelle carte joueur
+            </button>
+          </div>
+
+          <!-- Search & Filters -->
+          <div class="space-y-3">
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input
+                  type="text"
+                  value="${escapeHtml(state.lockerSearch)}"
+                  oninput="state.lockerSearch = this.value; renderActiveView();"
+                  placeholder="Rechercher un personnage ou un univers..."
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-sm text-white placeholder:text-zinc-500"
+                />
+              </div>
+              <select
+                onchange="state.lockerSort = this.value; renderActiveView();"
+                class="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-sm text-zinc-200"
+              >
+                <option value="ovr" ${state.lockerSort === 'ovr' ? 'selected' : ''}>Trier par Note OVR</option>
+                <option value="name" ${state.lockerSort === 'name' ? 'selected' : ''}>Trier par Nom (A–Z)</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${['Tous', ...CATEGORIES].map(cat => `
+                <button
+                  type="button"
+                  onclick="state.lockerCategory = '${cat}'; renderActiveView();"
+                  class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                    state.lockerCategory === cat
+                      ? 'bg-sky-500/15 border-sky-400/40 text-sky-300'
+                      : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white'
+                  }"
+                >
+                  ${cat}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          ${list.length === 0 ? `
+            <div class="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-12 text-center">
+              <i data-lucide="users" class="w-10 h-10 text-zinc-600 mx-auto mb-3"></i>
+              <h3 class="font-display font-bold text-base text-white">Aucune carte trouvée</h3>
+              <p class="text-xs text-zinc-400 mt-1">Essaie un autre filtre ou crée une nouvelle carte joueur.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              ${list.map(p => {
+                const r = getRarity(p.rarity);
+                const st = p.stats || { puissance: 80, vitesse: 80, technique: 80, mental: 80 };
+                const posClass = p.photoPos === 'center' ? 'object-center' : p.photoPos === 'bottom' ? 'object-bottom' : 'object-top';
+                return `
+                  <div class="rounded-2xl bg-gradient-to-b ${r.bg} border ${r.border} overflow-hidden flex flex-col shadow-lg shadow-black/40">
+                    <!-- Card Header Image -->
+                    <div class="relative h-36 bg-zinc-900/90 flex items-center justify-center overflow-hidden">
+                      ${p.photo
+                        ? `<img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover ${posClass}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+                           <span class="hidden font-display font-extrabold text-4xl text-white/80">${escapeHtml(getInitials(p.name))}</span>`
+                        : `<span class="font-display font-extrabold text-4xl text-white/80 tracking-tight">${escapeHtml(getInitials(p.name))}</span>`
+                      }
+                      <div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent"></div>
+                      <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold border ${r.badge}">${escapeHtml(r.label)}</span>
+                      <span class="absolute top-2.5 right-2.5 w-10 h-10 rounded-xl bg-zinc-950/85 border ${r.border} flex items-center justify-center font-display font-extrabold text-base text-white shadow-lg">
+                        ${p.ovr}
+                      </span>
+                      <div class="absolute bottom-2 left-3 right-3">
+                        <div class="font-display font-extrabold text-base text-white truncate">${escapeHtml(p.name)}</div>
+                        <div class="text-[11px] text-zinc-300 truncate">${escapeHtml(p.universe || '—')} · ${escapeHtml(p.category)}</div>
+                      </div>
+                    </div>
+
+                    <!-- Card Body Stats -->
+                    <div class="p-3.5 space-y-3 flex-1 flex flex-col">
+                      ${p.preferredPos ? `<div class="text-[11px] font-medium text-sky-300 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> ${escapeHtml(p.preferredPos)}</div>` : ''}
+                      ${p.note ? `<div class="text-[11px] text-zinc-400 italic line-clamp-2">« ${escapeHtml(p.note)} »</div>` : ''}
+
+                      <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[10px] pt-1 mt-auto">
+                        ${[['PUI', st.puissance], ['VIT', st.vitesse], ['TEC', st.technique], ['MEN', st.mental]].map(([lbl, val]) => `
+                          <div>
+                            <div class="flex justify-between font-bold text-zinc-400 mb-0.5"><span>${lbl}</span><span class="text-white">${val ?? 80}</span></div>
+                            <div class="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                              <div class="h-full rounded-full" style="width: ${Math.min(100, Math.max(0, val ?? 80))}%; background-color: ${r.hex};"></div>
+                            </div>
+                          </div>
+                        `).join('')}
+                      </div>
+
+                      <div class="flex gap-2 pt-2 border-t border-white/10">
+                        <button type="button" onclick="openLockerModal('${escapeHtml(p.id)}')" class="flex-1 py-1.5 rounded-xl bg-zinc-950/70 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs font-semibold flex items-center justify-center gap-1 transition">
+                          <i data-lucide="edit-3" class="w-3 h-3"></i> Modifier
+                        </button>
+                        <button type="button" onclick="deleteLockerPlayer('${escapeHtml(p.id)}')" class="px-3 py-1.5 rounded-xl bg-zinc-950/70 hover:bg-rose-500/20 border border-zinc-800 hover:border-rose-500/40 text-zinc-400 hover:text-rose-400 text-xs font-semibold flex items-center justify-center transition">
+                          <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    /* =========================================================
+       9. PLAYER & LOCKER MODAL (Edit / Photo Compress / Pick)
+    ========================================================= */
+    function openSlotModal(slotNum) {
+      state.modalMode = 'slot';
+      state.modalSlotNumber = slotNum;
+      state.modalLockerPlayerId = null;
+      const existing = state.currentCompo.slots[slotNum];
+      state.modalTab = existing ? 'edit' : 'edit';
+      state.modalDraftPhoto = existing?.photo || '';
+      state.modalDraftPhotoPos = existing?.photoPos || 'top';
+
+      const meta = getSlotMeta(slotNum);
+      document.getElementById('player-modal-title').textContent = `#${slotNum} · ${meta.fullLabel}`;
+      document.getElementById('player-modal-subtitle').textContent = existing ? `Modifier ${existing.name}` : 'Ajoute un personnage ou choisis depuis le Vestiaire';
+      document.getElementById('player-modal-tabs').classList.remove('hidden');
+      document.getElementById('player-modal').classList.remove('hidden');
+      renderPlayerModalContent();
+    }
+
+    function openLockerModal(playerId) {
+      state.modalMode = 'locker';
+      state.modalSlotNumber = null;
+      state.modalLockerPlayerId = playerId;
+      state.modalTab = 'edit';
+      const existing = playerId ? state.data.locker.find(p => p.id === playerId) : null;
+      state.modalDraftPhoto = existing?.photo || '';
+      state.modalDraftPhotoPos = existing?.photoPos || 'top';
+
+      document.getElementById('player-modal-title').textContent = existing ? `Modifier ${existing.name}` : 'Nouvelle carte joueur';
+      document.getElementById('player-modal-subtitle').textContent = 'Enregistrée dans le Vestiaire';
+      document.getElementById('player-modal-tabs').classList.add('hidden');
+      document.getElementById('player-modal').classList.remove('hidden');
+      renderPlayerModalContent();
+    }
+
+    function closePlayerModal() {
+      document.getElementById('player-modal').classList.add('hidden');
+    }
+
+    function switchPlayerModalTab(tab) {
+      state.modalTab = tab;
+      renderPlayerModalContent();
+    }
+
+    function renderPlayerModalContent() {
+      const btnEdit = document.getElementById('tab-btn-edit');
+      const btnPick = document.getElementById('tab-btn-pick');
+      if (btnEdit && btnPick) {
+        btnEdit.className = `px-4 py-2 text-xs font-bold border-b-2 transition ${state.modalTab === 'edit' ? 'border-sky-400 text-sky-400' : 'border-transparent text-zinc-400 hover:text-white'}`;
+        btnPick.className = `px-4 py-2 text-xs font-bold border-b-2 transition ${state.modalTab === 'pick' ? 'border-sky-400 text-sky-400' : 'border-transparent text-zinc-400 hover:text-white'}`;
+      }
+
+      const body = document.getElementById('player-modal-body');
+      if (state.modalTab === 'pick' && state.modalMode === 'slot') {
+        renderPickerTab(body);
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      const p = state.modalMode === 'slot'
+        ? (state.currentCompo.slots[state.modalSlotNumber] || {})
+        : (state.data.locker.find(x => x.id === state.modalLockerPlayerId) || {});
+      const st = p.stats || { puissance: 82, vitesse: 82, technique: 82, mental: 82 };
+      const posClass = state.modalDraftPhotoPos === 'center' ? 'object-center' : state.modalDraftPhotoPos === 'bottom' ? 'object-bottom' : 'object-top';
+
+      body.innerHTML = `
+        <form id="player-form" onsubmit="submitPlayerForm(event)" class="space-y-4">
+          <!-- Photo Upload + URL + Framing -->
+          <div class="flex flex-col sm:flex-row gap-4 p-3.5 rounded-2xl bg-zinc-900/70 border border-zinc-800">
+            <div class="w-24 h-24 rounded-2xl bg-zinc-950 border border-zinc-700 overflow-hidden shrink-0 flex items-center justify-center mx-auto sm:mx-0">
+              ${state.modalDraftPhoto
+                ? `<img id="draft-photo-preview" src="${escapeHtml(state.modalDraftPhoto)}" class="w-full h-full object-cover ${posClass}" onerror="this.style.display='none'" />`
+                : `<span class="font-display font-extrabold text-2xl text-zinc-500">${escapeHtml(getInitials(p.name || 'JS'))}</span>`
+              }
+            </div>
+            <div class="flex-1 space-y-2.5 min-w-0">
+              <div class="flex flex-wrap gap-2">
+                <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importer photo
+                  <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+                </label>
+                ${state.modalDraftPhoto ? `
+                  <button type="button" onclick="clearDraftPhoto()" class="px-3 py-1.5 rounded-xl bg-zinc-950 hover:bg-rose-500/20 border border-zinc-800 text-rose-400 text-xs font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i> Retirer
+                  </button>
+                ` : ''}
+              </div>
+              <input
+                type="url"
+                id="pf-photo-url"
+                value="${escapeHtml(state.modalDraftPhoto.startsWith('data:') ? '' : state.modalDraftPhoto)}"
+                oninput="onPhotoUrlInput(this.value)"
+                placeholder="Ou coller une URL d'image (https://...)"
+                class="w-full px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-xs text-white placeholder:text-zinc-500"
+              />
+              <div class="flex items-center gap-2 text-[11px]">
+                <span class="text-zinc-400">Cadrage :</span>
+                ${[['top', 'Haut'], ['center', 'Centre'], ['bottom', 'Bas']].map(([val, lbl]) => `
+                  <button type="button" onclick="setDraftPhotoPos('${val}')" class="px-2.5 py-0.5 rounded-lg border font-semibold transition ${state.modalDraftPhotoPos === val ? 'bg-sky-500/20 border-sky-400/40 text-sky-300' : 'bg-zinc-950 border-zinc-800 text-zinc-400'}">
+                    ${lbl}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Basic Fields -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Nom / Pseudo *</label>
+              <input id="pf-name" required value="${escapeHtml(p.name || '')}" placeholder="Ex: Kratos" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Univers / Club / Franchise</label>
+              <input id="pf-universe" value="${escapeHtml(p.universe || '')}" placeholder="Ex: God of War, Top 14..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Catégorie</label>
+              <select id="pf-category" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-sm text-white">
+                ${CATEGORIES.map(cat => `<option value="${cat}" ${p.category === cat ? 'selected' : ''}>${cat}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Style / Rareté de la carte</label>
+              <select id="pf-rarity" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-sm text-white">
+                ${Object.entries(RARITIES).map(([k, v]) => `<option value="${k}" ${(p.rarity || 'sky') === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- OVR Slider -->
+          <div class="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-zinc-300">Note globale (OVR)</label>
+              <span id="pf-ovr-val" class="font-display font-extrabold text-lg text-sky-400">${p.ovr || 85}</span>
+            </div>
+            <input id="pf-ovr" type="range" min="40" max="99" value="${p.ovr || 85}" oninput="document.getElementById('pf-ovr-val').textContent = this.value" class="w-full accent-sky-400" />
+          </div>
+
+          <!-- 4 Fun Stats -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${[['puissance', 'Puissance'], ['vitesse', 'Vitesse'], ['technique', 'Technique'], ['mental', 'Mental']].map(([k, lbl]) => `
+              <div>
+                <label class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">${lbl}</label>
+                <input id="pf-stat-${k}" type="number" min="1" max="99" value="${st[k] ?? 80}" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-sm text-white font-semibold" />
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Role Note -->
+          <div>
+            <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Rôle spécial / Note courte</label>
+            <input id="pf-note" value="${escapeHtml(p.note || '')}" placeholder="Ex: Gros plaqueur, Coup de pied 60m..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-sm text-white" />
+          </div>
+
+          ${state.modalMode === 'slot' ? `
+            <div class="flex flex-wrap gap-4 pt-1">
+              <label class="flex items-center gap-2 text-xs font-semibold text-zinc-200 cursor-pointer">
+                <input id="pf-captain" type="checkbox" ${p.isCaptain ? 'checked' : ''} class="w-4 h-4 rounded accent-amber-400" />
+                Capitaine (C)
+              </label>
+              <label class="flex items-center gap-2 text-xs font-semibold text-zinc-200 cursor-pointer">
+                <input id="pf-kicker" type="checkbox" ${p.isKicker ? 'checked' : ''} class="w-4 h-4 rounded accent-sky-400" />
+                Buteur
+              </label>
+              <label class="flex items-center gap-2 text-xs font-semibold text-zinc-200 cursor-pointer">
+                <input id="pf-save-locker" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-400" />
+                Sauvegarder aussi dans le Vestiaire
+              </label>
+            </div>
+          ` : `
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Poste de prédilection (optionnel)</label>
+              <input id="pf-pref-pos" value="${escapeHtml(p.preferredPos || '')}" placeholder="Ex: 10 · Ouvreur" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-sm text-white" />
+            </div>
+          `}
+
+          <!-- Modal Actions -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-800">
+            ${state.modalMode === 'slot' && state.currentCompo.slots[state.modalSlotNumber] ? `
+              <button type="button" onclick="removePlayerFromSlot(${state.modalSlotNumber})" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="user-minus" class="w-3.5 h-3.5"></i> Retirer du poste
+              </button>
+            ` : '<div></div>'}
+            <div class="flex gap-2">
+              <button type="button" onclick="closePlayerModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-semibold transition">
+                Annuler
+              </button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-display font-bold text-xs shadow-lg shadow-sky-500/15 transition">
+                Enregistrer
+              </button>
+            </div>
+          </div>
+        </form>
+      `;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderPickerTab(container) {
+      const q = state.pickerSearch.trim().toLowerCase();
+      const usedMap = {};
+      Object.entries(state.currentCompo.slots || {}).forEach(([num, pl]) => {
+        if (pl?.id) usedMap[pl.id] = Number(num);
+      });
+
+      const list = state.data.locker.filter(p => {
+        if (state.pickerCategory !== 'Tous' && p.category !== state.pickerCategory) return false;
+        if (!q) return true;
+        return p.name.toLowerCase().includes(q) || (p.universe || '').toLowerCase().includes(q);
+      });
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value="${escapeHtml(state.pickerSearch)}"
+              oninput="state.pickerSearch = this.value; renderPlayerModalContent();"
+              placeholder="Rechercher dans le Vestiaire..."
+              class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-sky-400/60 focus:outline-none text-xs text-white"
+            />
+            <select
+              onchange="state.pickerCategory = this.value; renderPlayerModalContent();"
+              class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-200"
+            >
+              ${['Tous', ...CATEGORIES].map(cat => `<option value="${cat}" ${state.pickerCategory === cat ? 'selected' : ''}>${cat}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${list.map(p => {
+              const usedSlot = usedMap[p.id];
+              return `
+                <button
+                  type="button"
+                  onclick="assignPlayerFromLocker('${escapeHtml(p.id)}')"
+                  class="flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-900/70 hover:bg-zinc-900 border ${getRarity(p.rarity).border} text-left transition"
+                >
+                  ${renderAvatar(p, 'w-11 h-11', 'text-xs')}
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-display font-bold text-xs text-white truncate">${escapeHtml(p.name)}</span>
+                      ${usedSlot ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">#${usedSlot}</span>` : ''}
+                    </div>
+                    <div class="text-[10px] text-zinc-400 truncate">${escapeHtml(p.universe || p.category)}</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-lg bg-zinc-950 border border-zinc-800 font-display font-extrabold text-xs text-white">${p.ovr}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function assignPlayerFromLocker(playerId) {
+      const p = state.data.locker.find(x => x.id === playerId);
+      if (!p || !state.modalSlotNumber) return;
+      state.currentCompo.slots[state.modalSlotNumber] = clone(p);
+      state.isDirty = true;
+      closePlayerModal();
+      renderActiveView();
+      showToast(`${p.name} placé au poste #${state.modalSlotNumber}`, 'success');
+    }
+
+    function removePlayerFromSlot(slotNum) {
+      delete state.currentCompo.slots[slotNum];
+      state.isDirty = true;
+      closePlayerModal();
+      renderActiveView();
+      showToast(`Poste #${slotNum} libéré`, 'info');
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 360;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          state.modalDraftPhoto = canvas.toDataURL('image/jpeg', 0.78);
+          renderPlayerModalContent();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function onPhotoUrlInput(val) {
+      state.modalDraftPhoto = val.trim();
+      const preview = document.getElementById('draft-photo-preview');
+      if (preview && state.modalDraftPhoto) {
+        preview.src = state.modalDraftPhoto;
+        preview.style.display = 'block';
+      }
+    }
+
+    function clearDraftPhoto() {
+      state.modalDraftPhoto = '';
+      renderPlayerModalContent();
+    }
+
+    function setDraftPhotoPos(pos) {
+      state.modalDraftPhotoPos = pos;
+      renderPlayerModalContent();
+    }
+
+    function submitPlayerForm(event) {
+      event.preventDefault();
+      const name = document.getElementById('pf-name').value.trim();
+      if (!name) return;
+
+      const existing = state.modalMode === 'slot'
+        ? state.currentCompo.slots[state.modalSlotNumber]
+        : state.data.locker.find(p => p.id === state.modalLockerPlayerId);
+
+      const playerObj = {
+        id: existing?.id || genId('p'),
+        name,
+        universe: document.getElementById('pf-universe').value.trim(),
+        category: document.getElementById('pf-category').value,
+        rarity: document.getElementById('pf-rarity').value,
+        ovr: Math.min(99, Math.max(40, Number(document.getElementById('pf-ovr').value) || 85)),
+        note: document.getElementById('pf-note').value.trim(),
+        photo: state.modalDraftPhoto || '',
+        photoPos: state.modalDraftPhotoPos || 'top',
+        stats: {
+          puissance: Math.min(99, Math.max(1, Number(document.getElementById('pf-stat-puissance').value) || 80)),
+          vitesse: Math.min(99, Math.max(1, Number(document.getElementById('pf-stat-vitesse').value) || 80)),
+          technique: Math.min(99, Math.max(1, Number(document.getElementById('pf-stat-technique').value) || 80)),
+          mental: Math.min(99, Math.max(1, Number(document.getElementById('pf-stat-mental').value) || 80)),
+        },
+      };
+
+      if (state.modalMode === 'slot') {
+        const isCaptain = document.getElementById('pf-captain').checked;
+        const isKicker = document.getElementById('pf-kicker').checked;
+        const saveLocker = document.getElementById('pf-save-locker').checked;
+
+        if (isCaptain) {
+          Object.values(state.currentCompo.slots).forEach(pl => { if (pl) pl.isCaptain = false; });
+        }
+        if (isKicker) {
+          Object.values(state.currentCompo.slots).forEach(pl => { if (pl) pl.isKicker = false; });
+        }
+        playerObj.isCaptain = isCaptain;
+        playerObj.isKicker = isKicker;
+        state.currentCompo.slots[state.modalSlotNumber] = playerObj;
+        state.isDirty = true;
+
+        if (saveLocker) {
+          const lockerCopy = clone(playerObj);
+          delete lockerCopy.isCaptain;
+          delete lockerCopy.isKicker;
+          const idx = state.data.locker.findIndex(x => x.id === lockerCopy.id);
+          if (idx >= 0) state.data.locker[idx] = lockerCopy;
+          else state.data.locker.unshift(lockerCopy);
+          saveDataToStorage();
+        }
+        showToast(`${playerObj.name} enregistré au poste #${state.modalSlotNumber}`, 'success');
+      } else {
+        playerObj.preferredPos = document.getElementById('pf-pref-pos').value.trim();
+        const idx = state.data.locker.findIndex(x => x.id === playerObj.id);
+        if (idx >= 0) state.data.locker[idx] = playerObj;
+        else state.data.locker.unshift(playerObj);
+        saveDataToStorage();
+        showToast(`Carte « ${playerObj.name} » sauvegardée dans le Vestiaire`, 'success');
+      }
+
+      closePlayerModal();
+      updateNavUI();
+      renderActiveView();
+    }
+
+    async function deleteLockerPlayer(id) {
+      const target = state.data.locker.find(p => p.id === id);
+      if (!target) return;
+      const ok = await showConfirm('Supprimer cette carte ?', `« ${target.name} » sera retiré du Vestiaire.`, 'Supprimer');
+      if (!ok) return;
+      state.data.locker = state.data.locker.filter(p => p.id !== id);
+      saveDataToStorage();
+      updateNavUI();
+      renderActiveView();
+      showToast('Carte supprimée du Vestiaire.', 'info');
+    }
+
+    /* =========================================================
+       10. SHEET PREVIEW MODAL (Feuille de match)
+    ========================================================= */
+    function openSheetPreview(id) {
+      const c = state.data.compos.find(x => x.id === id);
+      if (!c) return;
+      const st = computeCompoStats(c);
+      document.getElementById('sheet-modal-title').textContent = c.name;
+      document.getElementById('sheet-modal-subtitle').textContent = `${c.tag || 'Composition XV'} · OVR ${st.avgOvr || '—'} · ${st.startersCount}/15 titulaires · ${st.benchCount}/${st.benchSize} remplaçants`;
+
+      const benchNums = [];
+      for (let i = 16; i < 16 + (c.benchSize || 8); i++) benchNums.push(i);
+
+      document.getElementById('sheet-modal-body').innerHTML = `
+        <div class="space-y-6">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-widest text-sky-400 mb-3">XV de Départ</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${STARTER_SLOTS.map(slot => {
+                const p = c.slots?.[slot.number];
+                return `
+                  <div class="flex items-center gap-2.5 p-2 rounded-xl bg-zinc-900/80 border border-zinc-800">
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center font-display font-extrabold text-xs text-zinc-950 shrink-0" style="background-color: ${c.color || '#38bdf8'};">${slot.number}</span>
+                    ${p ? `${renderAvatar(p, 'w-9 h-9', 'text-[10px]')}<div class="min-w-0 flex-1"><div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)} ${p.isCaptain ? '<span class="text-amber-400">(C)</span>' : ''}</div><div class="text-[10px] text-zinc-400 truncate">${escapeHtml(slot.label)} · ${escapeHtml(p.universe || '')}</div></div><span class="text-xs font-display font-extrabold text-sky-300">${p.ovr}</span>` : `<span class="text-xs text-zinc-500">${escapeHtml(slot.label)} — Vide</span>`}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-3">Finisseurs / Remplaçants</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              ${benchNums.map(num => {
+                const p = c.slots?.[num];
+                return `
+                  <div class="flex items-center gap-2 p-2 rounded-xl bg-zinc-900/50 border border-zinc-800/80">
+                    <span class="w-6 h-6 rounded-md bg-zinc-800 text-zinc-300 flex items-center justify-center font-display font-bold text-[11px] shrink-0">${num}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-semibold text-white truncate">${p ? escapeHtml(p.name) : '—'}</div>
+                    </div>
+                    ${p ? `<span class="text-[11px] font-bold text-zinc-400">${p.ovr}</span>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('sheet-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeSheetModal() {
+      document.getElementById('sheet-modal').classList.add('hidden');
+    }
+
+    /* =========================================================
+       11. EXPORT / IMPORT JSON & EXPORT PNG (Canvas 2D)
+    ========================================================= */
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `small-compo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Sauvegarde JSON exportée !', 'success');
+    }
+
+    function triggerImportJSON() {
+      document.getElementById('import-json-input')?.click();
+    }
+
+    function handleImportJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.compos) || !Array.isArray(parsed.locker)) {
+            throw new Error('Format invalide');
+          }
+          state.data = parsed;
+          state.currentCompo = parsed.compos[0] ? clone(parsed.compos[0]) : createEmptyCompo();
+          state.isDirty = false;
+          saveDataToStorage();
+          updateNavUI();
+          renderActiveView();
+          showToast('Sauvegarde JSON importée avec succès !', 'success');
+        } catch (_) {
+          showToast('Fichier JSON invalide ou corrompu.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function exportCompoPNG() {
+      const c = state.currentCompo;
+      const st = computeCompoStats(c);
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 820;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Header bar
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(0, 0, canvas.width, 108);
+      ctx.fillStyle = c.color || '#38bdf8';
+      ctx.fillRect(0, 104, canvas.width, 4);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 16px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('SMALL COMPO — FEUILLE DE MATCH RUGBY XV', 42, 42);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 34px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(c.name || 'Composition XV', 42, 82);
+
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = '600 16px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`OVR MOYEN : ${st.avgOvr || '—'}  ·  ${st.startersCount}/15 TITULAIRES  ·  ${st.benchCount}/${st.benchSize} BANC`, canvas.width - 42, 72);
+      ctx.textAlign = 'left';
+
+      // Pitch Area
+      ctx.fillStyle = '#0b2a22';
+      ctx.fillRect(42, 140, 740, 640);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(42, 140, 740, 640);
+      ctx.beginPath();
+      ctx.moveTo(42, 460); ctx.lineTo(782, 460);
+      ctx.stroke();
+
+      const rowCoords = [
+        [1, 2, 3],
+        [4, 5],
+        [6, 8, 7],
+        [9, 10],
+        [11, 12, 13, 14],
+        [15],
+      ];
+      rowCoords.forEach((row, rIdx) => {
+        const y = 200 + rIdx * 102;
+        const step = 700 / (row.length + 1);
+        row.forEach((num, cIdx) => {
+          const x = 62 + step * (cIdx + 1);
+          const p = c.slots?.[num];
+          // Card box
+          ctx.fillStyle = p ? '#18181b' : 'rgba(9,9,11,0.5)';
+          ctx.strokeStyle = p ? (c.color || '#38bdf8') : 'rgba(255,255,255,0.25)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(x - 68, y - 34, 136, 68, 12);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = c.color || '#38bdf8';
+          ctx.font = 'bold 14px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText(`#${num}`, x - 56, y - 10);
+
+          if (p) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.fillText(p.name.slice(0, 14), x - 56, y + 12);
+            ctx.fillStyle = '#a1a1aa';
+            ctx.font = '500 11px Inter, sans-serif';
+            ctx.fillText(`OVR ${p.ovr}${p.isCaptain ? ' · C' : ''}`, x - 56, y + 26);
+          } else {
+            ctx.fillStyle = '#71717a';
+            ctx.font = '500 11px Inter, sans-serif';
+            ctx.fillText('Libre', x - 56, y + 14);
+          }
+        });
+      });
+
+      // Bench Column
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.roundRect(816, 140, 342, 640, 16);
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 16px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('REMPLAÇANTS / BANC', 840, 178);
+
+      const benchSize = c.benchSize || 8;
+      for (let i = 0; i < Math.min(12, benchSize); i++) {
+        const num = 16 + i;
+        const p = c.slots?.[num];
+        const y = 212 + i * 45;
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath();
+        ctx.roundRect(838, y - 22, 298, 36, 8);
+        ctx.fill();
+        ctx.fillStyle = c.color || '#38bdf8';
+        ctx.font = 'bold 13px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(`${num}`, 850, y + 1);
+        ctx.fillStyle = p ? '#ffffff' : '#52525b';
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.fillText(p ? `${p.name} (${p.ovr})` : '—', 882, y + 1);
+      }
+
+      const link = document.createElement('a');
+      link.download = `small-compo-${(c.name || 'xv').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Image PNG générée et téléchargée !', 'success');
+    }
+
+    /* =========================================================
+       12. KEYBOARD ACCESSIBILITY & BOOTSTRAP
+    ========================================================= */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closePlayerModal();
+        closeSheetModal();
+        closeConfirmModal(false);
+        toggleMobileSidebar(false);
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      state.currentCompo = state.data.compos[0] ? clone(state.data.compos[0]) : createEmptyCompo();
+      updateStorageGauge();
+      updateNavUI();
+      renderActiveView();
     });
   </script>
 </body>
