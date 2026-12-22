@@ -20,13 +20,6 @@
           fontFamily: {
             sans: ['Inter', 'sans-serif'],
             display: ['Outfit', 'sans-serif'],
-          },
-          colors: {
-            pitch: {
-              dark: '#062019',
-              mid: '#0a2e23',
-              light: '#0f3d2f',
-            }
           }
         }
       }
@@ -108,11 +101,6 @@
         height: 118px;
       }
     }
-
-    /* Full image shimmer placeholder while loading */
-    .img-loading-bg {
-      background: linear-gradient(135deg, #18181b 0%, #27272a 50%, #18181b 100%);
-    }
   </style>
 </head>
 <body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased">
@@ -133,7 +121,7 @@
         </div>
       </div>
     </div>
-    <button onclick="openExportModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold text-xs transition">
+    <button onclick="openExportModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-bold text-xs transition">
       <i data-lucide="image-down" class="w-4 h-4"></i>
       <span>PNG</span>
     </button>
@@ -277,7 +265,7 @@
               <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400 mt-1">
                 <span>15 titulaires + 8 remplaçants dédiés</span>
                 <span class="hidden sm:inline text-zinc-600">•</span>
-                <span class="text-zinc-400">Clique sur une carte pour modifier sa photo / son lien IA, ou glisse pour échanger</span>
+                <span>Clique sur une carte pour changer sa photo (Wiki / URL / fichier), ou glisse pour échanger</span>
               </div>
             </div>
           </div>
@@ -309,7 +297,7 @@
             </button>
 
             <!-- Compo Settings -->
-            <button onclick="openEditCompoMetaModal()" class="p-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition" title="Options de la compo (Groupe, couleur, banc)">
+            <button onclick="openEditCompoMetaModal()" class="p-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition" title="Options de la compo (Groupe, couleur, wiki)">
               <i data-lucide="settings-2" class="w-4 h-4"></i>
             </button>
 
@@ -334,24 +322,25 @@
         <div id="pitch-wrapper" class="pitch-size-large rugby-pitch rounded-3xl border border-emerald-500/25 shadow-2xl shadow-black/60 overflow-hidden px-3 py-6 md:px-8 md:py-8">
           <!-- Pitch Field Lines Overlay -->
           <div class="pointer-events-none absolute inset-4 md:inset-6 border-2 border-white/15 rounded-xl">
-            <!-- Try lines -->
             <div class="absolute left-0 right-0 top-[7%] border-t border-white/15"></div>
             <div class="absolute left-0 right-0 bottom-[7%] border-t border-white/15"></div>
-            <!-- 22m lines -->
             <div class="absolute left-0 right-0 top-[24%] border-t border-dashed border-white/15"></div>
             <div class="absolute left-0 right-0 bottom-[24%] border-t border-dashed border-white/15"></div>
-            <!-- Halfway line -->
             <div class="absolute left-0 right-0 top-1/2 border-t-2 border-white/20"></div>
             <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border border-white/15"></div>
           </div>
 
           <!-- Top Pitch Label -->
-          <div class="relative z-10 flex items-center justify-between mb-4 px-2">
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-4 px-2">
             <span id="pitch-top-label" class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-emerald-300/70">AVANTS — PACK (1 À 8)</span>
             <div class="flex items-center gap-2">
-              <button onclick="reloadAllImages()" class="flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-black/40 hover:bg-black/60 text-zinc-300 border border-white/10 transition" title="Relancer le chargement des images IA si certaines sont lentes">
-                <i data-lucide="refresh-cw" class="w-3 h-3 text-sky-400"></i>
-                <span class="hidden sm:inline">Recharger images</span>
+              <span id="wiki-sync-status" class="hidden items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30">
+                <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i>
+                <span>Récupération Wiki...</span>
+              </span>
+              <button onclick="hydrateCompoWikiImages(getActiveCompo(), true)" class="flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-black/45 hover:bg-black/65 text-zinc-200 border border-white/10 transition" title="Récupérer / rafraîchir les images officielles depuis le Wiki pour cette équipe">
+                <i data-lucide="globe" class="w-3 h-3 text-sky-400"></i>
+                <span class="hidden sm:inline">Charger photos Wiki</span>
               </button>
               <span id="pitch-avg-ovr" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-black/45 border border-white/10 text-sky-300"></span>
             </div>
@@ -401,7 +390,7 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 class="font-display font-black text-2xl md:text-3xl text-white tracking-tight">Groupes & Compositions</h1>
-            <p class="text-sm text-zinc-400 mt-1">Chaque composition possède ses propres joueurs et ses propres images, sans jamais les mélanger.</p>
+            <p class="text-sm text-zinc-400 mt-1">Chaque composition possède son propre effectif de 23 joueurs et ses propres photos, sans jamais les mélanger.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="filter-group-select" onchange="renderComposGallery()" class="bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs font-bold text-zinc-200 focus:outline-none focus:border-sky-400">
@@ -428,12 +417,12 @@
               <span id="roster-compo-group" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300"></span>
             </div>
             <h1 id="roster-compo-title" class="font-display font-black text-2xl text-white mt-0.5"></h1>
-            <p class="text-xs text-zinc-400 mt-1">Modifie rapidement les visuels, prompts IA et noms des 23 joueurs de cette composition.</p>
+            <p class="text-xs text-zinc-400 mt-1">Clique sur n'importe quel joueur pour modifier son nom ou choisir sa photo Wiki / internet.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="regenerateAllAiLinksForActiveCompo()" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-violet-300 transition">
-              <i data-lucide="sparkles" class="w-4 h-4 text-violet-400"></i>
-              <span>Regénérer tous les liens IA</span>
+            <button onclick="hydrateCompoWikiImages(getActiveCompo(), true)" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-sky-300 transition">
+              <i data-lucide="globe" class="w-4 h-4 text-sky-400"></i>
+              <span>Actualiser photos Wiki</span>
             </button>
             <button onclick="switchView('editor')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-extrabold text-xs transition">
               <i data-lucide="layout-grid" class="w-4 h-4"></i>
@@ -448,7 +437,7 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODAL 1: ÉDITEUR DE JOUEUR (IMAGE FULL-CARD + LIENS IA)   -->
+  <!-- MODAL 1: ÉDITEUR DE JOUEUR (WIKI SEARCH + URL + UPLOAD)   -->
   <!-- ========================================================= -->
   <div id="player-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
     <div class="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl my-auto">
@@ -470,7 +459,7 @@
         <div class="md:col-span-5 flex flex-col items-center gap-3">
           <div id="modal-card-preview" class="relative w-48 h-64 rounded-2xl overflow-hidden border-2 border-zinc-700 bg-zinc-900 shadow-2xl">
             <div id="modal-preview-fallback" class="absolute inset-0 flex items-center justify-center font-display font-black text-4xl text-white/30"></div>
-            <img id="modal-preview-img" src="" alt="" crossorigin="anonymous" class="absolute inset-0 w-full h-full object-cover object-top" />
+            <img id="modal-preview-img" src="" alt="" class="absolute inset-0 w-full h-full object-cover object-top" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-transparent"></div>
             <div class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-black/75 border border-white/15 font-display font-black text-xs text-white" id="modal-preview-num">1</div>
             <div class="absolute top-2.5 right-2.5 flex gap-1" id="modal-preview-badges"></div>
@@ -512,35 +501,49 @@
             </div>
           </div>
 
-          <!-- Image Generator & Direct URL Section -->
+          <!-- Real Wiki & Web Image Picker -->
           <div class="p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold text-sky-400 flex items-center gap-1.5">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                Générateur & Lien d'image
+                <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                Photo depuis un Wiki ou URL internet
               </span>
-              <div class="flex items-center gap-2">
-                <a id="link-google-img" href="#" target="_blank" rel="noopener" class="text-[11px] font-semibold text-zinc-400 hover:text-white underline">Google Images</a>
-                <span class="text-zinc-700">•</span>
-                <a id="link-bing-ai" href="https://www.bing.com/images/create" target="_blank" rel="noopener" class="text-[11px] font-semibold text-zinc-400 hover:text-white underline">Bing IA</a>
-              </div>
+              <a id="link-google-img" href="#" target="_blank" rel="noopener" class="text-[11px] font-semibold text-zinc-400 hover:text-white underline">Ouvrir Google Images ↗</a>
             </div>
 
-            <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Prompt pour générer l'image IA</label>
+            <!-- Wiki Search Bar -->
+            <div class="space-y-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select id="wiki-search-source" onchange="toggleCustomFandomInput()" class="bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-zinc-200 focus:outline-none focus:border-sky-400">
+                  <option value="auto">Wiki de cette équipe</option>
+                  <option value="wp_fr">Wikipédia FR</option>
+                  <option value="wp_en">Wikipédia EN</option>
+                  <option value="fandom_apex">Apex Legends Wiki</option>
+                  <option value="fandom_ow">Overwatch Wiki</option>
+                  <option value="fandom_rl">Rocket League Wiki</option>
+                  <option value="fandom_custom">Autre Wiki Fandom...</option>
+                </select>
+                <input id="wiki-custom-subdomain" type="text" placeholder="ex: onepiece, valorant, nba" class="hidden bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-sky-400" />
+              </div>
+
               <div class="flex gap-2">
-                <input id="edit-ai-prompt" type="text" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-violet-400" placeholder="ex: Gibraltar Apex Legends rugby jersey..." />
-                <button type="button" onclick="generateAiUrlForModal()" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-white font-bold text-xs transition">
-                  <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
-                  <span>Générer</span>
+                <input id="wiki-search-query" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();runModalWikiSearch();}" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-sky-400" placeholder="Nom exact sur le wiki..." />
+                <button type="button" onclick="runModalWikiSearch()" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-extrabold text-xs transition">
+                  <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                  <span>Chercher</span>
                 </button>
               </div>
+
+              <!-- Search Results Strip -->
+              <div id="wiki-search-results" class="hidden grid grid-cols-4 gap-2 pt-1"></div>
+              <div id="wiki-search-status" class="hidden text-[11px] text-zinc-400"></div>
             </div>
 
+            <!-- Direct URL Input -->
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">URL directe de l'image (modifiable)</label>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">URL directe de l'image</label>
               <div class="flex gap-2">
-                <input id="edit-image-url" type="text" oninput="refreshModalPreview()" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-sky-400" placeholder="https://..." />
+                <input id="edit-image-url" type="text" oninput="refreshModalPreview()" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-sky-400" placeholder="https://upload.wikimedia.org/... ou https://static.wikia..." />
                 <button type="button" onclick="clearModalImage()" class="px-2.5 py-1.5 rounded-xl bg-zinc-950 hover:bg-rose-500/20 border border-zinc-800 text-zinc-400 hover:text-rose-400 text-xs" title="Vider l'image">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 </button>
@@ -622,6 +625,15 @@
           </div>
         </div>
         <div>
+          <label class="block text-xs font-bold text-zinc-400 mb-1">Source Wiki par défaut (pour chercher les photos)</label>
+          <select id="compo-input-wiki" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 focus:outline-none focus:border-sky-400">
+            <option value="wikipedia">Wikipédia (Sports, Célébrités, Cinéma)</option>
+            <option value="apex">Apex Legends Wiki (Fandom)</option>
+            <option value="overwatch">Overwatch (Officiel + Wiki)</option>
+            <option value="rocketleague">Rocket League Wiki (Fandom)</option>
+          </select>
+        </div>
+        <div>
           <label class="block text-xs font-bold text-zinc-400 mb-1.5">Couleur du thème de l'équipe</label>
           <div class="flex items-center gap-2.5">
             <input id="compo-input-color" type="color" value="#38bdf8" class="w-10 h-10 rounded-xl bg-transparent border-0 cursor-pointer" />
@@ -700,7 +712,7 @@
     // =========================================================================
     // CONSTANTS & RUGBY XV POSITIONS
     // =========================================================================
-    const STORAGE_KEY = 'small_compo_v2_isolated';
+    const STORAGE_KEY = 'small_compo_v3_wiki';
 
     const POSITIONS = {
       1:  { num: 1,  short: 'PG',  label: 'Pilier Gauche' },
@@ -737,22 +749,13 @@
       [15]
     ];
 
-    // =========================================================================
-    // AI IMAGE URL HELPER (Pollinations.ai)
-    // =========================================================================
-    function buildAiImageUrl(prompt, seed = 42) {
-      const clean = encodeURIComponent(prompt.trim());
-      return `https://image.pollinations.ai/prompt/${clean}?width=420&height=560&nologo=true&seed=${seed}`;
-    }
-
-    function makePlayer(slot, name, subtitle, aiPrompt, ovr, pwr, spd, opts = {}) {
-      const seed = (slot * 137) + name.length * 19;
+    function makePlayer(slot, name, subtitle, wikiTitle, ovr, pwr, spd, opts = {}) {
       return {
         slot,
         name,
         subtitle,
-        aiPrompt,
-        imageUrl: buildAiImageUrl(aiPrompt, seed),
+        wikiTitle: wikiTitle || name,
+        imageUrl: opts.imageUrl || '',
         crop: opts.crop || 'object-top',
         ovr,
         pwr,
@@ -763,154 +766,149 @@
     }
 
     // =========================================================================
-    // 5 PRE-BUILT COMPOS (APEX, OVERWATCH, ROCKET LEAGUE, FOOT, HANDBALL)
+    // 5 PRE-BUILT COMPOS (REAL WIKI TITLES — ZERO AI IMAGES)
     // =========================================================================
     function createDefaultCompos() {
-      // 1. APEX LEGENDS XV
+      // 1. APEX LEGENDS XV (Apex Legends Wiki)
       const apexList = [
-        [1,  'Gibraltar',   'Défenseur',  'Gibraltar from Apex Legends heroic esports portrait dramatic lighting', 95, 99, 68, { captain: true }],
-        [2,  'Caustic',     'Contrôleur', 'Caustic Apex Legends dark tactical portrait glowing green smoke', 91, 93, 66],
-        [3,  'Newcastle',   'Défenseur',  'Newcastle Apex Legends armored hero portrait cinematic blue shield', 93, 96, 74],
-        [4,  'Pathfinder',  'Éclaireur',  'Pathfinder robot Apex Legends dynamic portrait vibrant lighting', 90, 86, 88],
-        [5,  'Revenant',    'Assaut',     'Revenant Apex Legends intimidating cybernetic portrait red glow', 92, 91, 86],
-        [6,  'Bloodhound',  'Éclaireur',  'Bloodhound Apex Legends futuristic hunter portrait crimson visor', 93, 88, 89],
-        [7,  'Bangalore',   'Assaut',     'Bangalore Apex Legends soldier portrait smoke tactical lighting', 91, 87, 90],
-        [8,  'Fuse',        'Assaut',     'Fuse Apex Legends rugged explosive hero portrait sparks fire', 90, 92, 82],
-        [9,  'Wraith',      'Escarmouche','Wraith Apex Legends portal energy portrait purple neon glow', 95, 76, 97],
-        [10, 'Horizon',     'Escarmouche','Horizon Apex Legends gravity sci-fi portrait cyan energy', 94, 78, 92, { kicker: true }],
-        [11, 'Octane',      'Escarmouche','Octane Apex Legends speedster green stim portrait dynamic action', 94, 74, 99],
-        [12, 'Valkyrie',    'Escarmouche','Valkyrie Apex Legends jetpack pilot portrait dramatic sky', 92, 82, 94],
-        [13, 'Mirage',      'Soutien',    'Mirage Apex Legends charismatic hologram hero portrait amber glow', 89, 77, 89],
-        [14, 'Ash',         'Assaut',     'Ash Apex Legends simulacrum ninja portrait glowing blade', 93, 85, 95],
-        [15, 'Lifeline',    'Soutien',    'Lifeline Apex Legends combat medic portrait neon turquoise', 91, 75, 90],
-        // Remplaçants 16-23
-        [16, 'Rampart',     'Contrôleur', 'Rampart Apex Legends mechanic hero portrait vibrant neon', 88, 84, 80],
-        [17, 'Mad Maggie',  'Assaut',     'Mad Maggie Apex Legends rebel warrior portrait fiery orange', 89, 90, 86],
-        [18, 'Ballistic',   'Assaut',     'Ballistic Apex Legends gentleman gunslinger portrait dramatic', 88, 86, 83],
-        [19, 'Catalyst',    'Contrôleur', 'Catalyst Apex Legends ferrofluid mage portrait dark purple', 87, 83, 82],
-        [20, 'Seer',        'Éclaireur',  'Seer Apex Legends futuristic stylish scout portrait cyan glow', 88, 76, 88],
-        [21, 'Crypto',      'Éclaireur',  'Crypto Apex Legends hacker drone portrait neon green', 87, 74, 85],
-        [22, 'Wattson',     'Contrôleur', 'Wattson Apex Legends electric engineer portrait blue lightning', 89, 75, 84],
-        [23, 'Loba',        'Soutien',    'Loba Apex Legends stylish thief portrait gold purple lighting', 90, 77, 91],
+        [1,  'Gibraltar',   'Défenseur',  'Gibraltar',   95, 99, 68, { captain: true }],
+        [2,  'Caustic',     'Contrôleur', 'Caustic',     91, 93, 66],
+        [3,  'Newcastle',   'Défenseur',  'Newcastle',   93, 96, 74],
+        [4,  'Pathfinder',  'Éclaireur',  'Pathfinder',  90, 86, 88],
+        [5,  'Revenant',    'Assaut',     'Revenant',    92, 91, 86],
+        [6,  'Bloodhound',  'Éclaireur',  'Bloodhound',  93, 88, 89],
+        [7,  'Bangalore',   'Assaut',     'Bangalore',   91, 87, 90],
+        [8,  'Fuse',        'Assaut',     'Fuse',        90, 92, 82],
+        [9,  'Wraith',      'Escarmouche','Wraith',      95, 76, 97],
+        [10, 'Horizon',     'Escarmouche','Horizon',     94, 78, 92, { kicker: true }],
+        [11, 'Octane',      'Escarmouche','Octane',      94, 74, 99],
+        [12, 'Valkyrie',    'Escarmouche','Valkyrie',    92, 82, 94],
+        [13, 'Mirage',      'Soutien',    'Mirage',      89, 77, 89],
+        [14, 'Ash',         'Assaut',     'Ash',         93, 85, 95],
+        [15, 'Lifeline',    'Soutien',    'Lifeline',    91, 75, 90],
+        [16, 'Rampart',     'Contrôleur', 'Rampart',     88, 84, 80],
+        [17, 'Mad Maggie',  'Assaut',     'Mad Maggie',  89, 90, 86],
+        [18, 'Ballistic',   'Assaut',     'Ballistic',   88, 86, 83],
+        [19, 'Catalyst',    'Contrôleur', 'Catalyst',    87, 83, 82],
+        [20, 'Seer',        'Éclaireur',  'Seer',        88, 76, 88],
+        [21, 'Crypto',      'Éclaireur',  'Crypto',      87, 74, 85],
+        [22, 'Wattson',     'Contrôleur', 'Wattson',     89, 75, 84],
+        [23, 'Loba',        'Soutien',    'Loba',        90, 77, 91],
       ];
 
-      // 2. OVERWATCH XV
+      // 2. OVERWATCH XV (Official Blizzard Portraits + Overwatch Wiki)
       const owList = [
-        [1,  'Reinhardt',    'Tank',    'Reinhardt Overwatch crusader armor portrait golden glow cinematic', 96, 99, 68, { captain: true }],
-        [2,  'Roadhog',      'Tank',    'Roadhog Overwatch heavy wastelander portrait gritty cinematic', 92, 98, 62],
-        [3,  'Mauga',        'Tank',    'Mauga Overwatch powerhouse warrior portrait volcanic lighting', 93, 97, 72],
-        [4,  'Winston',      'Tank',    'Winston Overwatch armored gorilla scientist portrait electric blue', 94, 95, 84],
-        [5,  'Sigma',        'Tank',    'Sigma Overwatch astrophysicist gravity armor portrait cyan glow', 93, 92, 74],
-        [6,  'Zarya',        'Tank',    'Zarya Overwatch powerhouse champion portrait pink energy beam', 93, 96, 78],
-        [7,  'Junker Queen', 'Tank',    'Junker Queen Overwatch fierce champion portrait punk neon lighting', 92, 93, 86],
-        [8,  'Doomfist',     'Tank',    'Doomfist Overwatch gauntlet fighter portrait intense golden impact', 94, 97, 89],
-        [9,  'Tracer',       'DPS',     'Tracer Overwatch chronal speedster portrait bright blue energy', 95, 72, 99],
-        [10, 'Lúcio',        'Support', 'Lucio Overwatch sonic DJ hero portrait vibrant green neon', 92, 75, 96, { kicker: true }],
-        [11, 'Genji',        'DPS',     'Genji Overwatch cyborg ninja portrait emerald dragonblade glow', 95, 82, 98],
-        [12, 'Soldier: 76',  'DPS',     'Soldier 76 Overwatch tactical visor hero portrait blue red glow', 90, 84, 88],
-        [13, 'Cassidy',      'DPS',     'Cassidy Overwatch futuristic cowboy hero portrait sunset lighting', 91, 83, 84],
-        [14, 'Sojourn',      'DPS',     'Sojourn Overwatch cybernetic railgun hero portrait electric cyan', 93, 84, 95],
-        [15, 'Mercy',        'Support', 'Mercy Overwatch valkyrie angel wings portrait golden light', 92, 70, 91],
-        // Remplaçants 16-23
-        [16, 'Orisa',        'Tank',    'Orisa Overwatch guardian omnic portrait emerald gold lighting', 91, 95, 74],
-        [17, 'Ramattra',     'Tank',    'Ramattra Overwatch nemesis omnic portrait violet dark energy', 92, 94, 78],
-        [18, 'D.Va',         'Tank',    'D.Va Overwatch esports mech pilot portrait pink neon cyberpunk', 92, 85, 90],
-        [19, 'Wrecking Ball','Tank',    'Wrecking Ball Overwatch mech hamster portrait dynamic lighting', 88, 88, 94],
-        [20, 'Kiriko',       'Support', 'Kiriko Overwatch fox spirit ninja portrait sakura blue glow', 93, 74, 94],
-        [21, 'Ana',          'Support', 'Ana Overwatch veteran sniper captain portrait dramatic desert', 93, 76, 80],
-        [22, 'Reaper',       'DPS',     'Reaper Overwatch dark shadow wraith portrait smoke crimson', 91, 86, 85],
-        [23, 'Pharah',       'DPS',     'Pharah Overwatch flying raptor armor portrait blue sky rockets', 90, 84, 92],
+        [1,  'Reinhardt',    'Tank',    'Reinhardt',    96, 99, 68, { captain: true }],
+        [2,  'Roadhog',      'Tank',    'Roadhog',      92, 98, 62],
+        [3,  'Mauga',        'Tank',    'Mauga',        93, 97, 72],
+        [4,  'Winston',      'Tank',    'Winston',      94, 95, 84],
+        [5,  'Sigma',        'Tank',    'Sigma',        93, 92, 74],
+        [6,  'Zarya',        'Tank',    'Zarya',        93, 96, 78],
+        [7,  'Junker Queen', 'Tank',    'Junker Queen', 92, 93, 86],
+        [8,  'Doomfist',     'Tank',    'Doomfist',     94, 97, 89],
+        [9,  'Tracer',       'DPS',     'Tracer',       95, 72, 99],
+        [10, 'Lúcio',        'Support', 'Lúcio',        92, 75, 96, { kicker: true }],
+        [11, 'Genji',        'DPS',     'Genji',        95, 82, 98],
+        [12, 'Soldier: 76',  'DPS',     'Soldier: 76',  90, 84, 88],
+        [13, 'Cassidy',      'DPS',     'Cassidy',      91, 83, 84],
+        [14, 'Sojourn',      'DPS',     'Sojourn',      93, 84, 95],
+        [15, 'Mercy',        'Support', 'Mercy',        92, 70, 91],
+        [16, 'Orisa',        'Tank',    'Orisa',        91, 95, 74],
+        [17, 'Ramattra',     'Tank',    'Ramattra',     92, 94, 78],
+        [18, 'D.Va',         'Tank',    'D.Va',         92, 85, 90],
+        [19, 'Wrecking Ball','Tank',    'Wrecking Ball',88, 88, 94],
+        [20, 'Kiriko',       'Support', 'Kiriko',       93, 74, 94],
+        [21, 'Ana',          'Support', 'Ana',          93, 76, 80],
+        [22, 'Reaper',       'DPS',     'Reaper',       91, 86, 85],
+        [23, 'Pharah',       'DPS',     'Pharah',       90, 84, 92],
       ];
 
-      // 3. ROCKET LEAGUE XV (Voitures iconiques & Légendes)
+      // 3. ROCKET LEAGUE XV (Rocket League Wiki — cars centered)
       const rlList = [
-        [1,  'Merc',          'Van Tank',       'Merc Rocket League armored van battle car neon arena stadium glowing boost', 94, 99, 75, { captain: true }],
-        [2,  'Road Hog XL',   'Heavy Hitbox',   'Road Hog XL Rocket League monster truck battle car dramatic stadium lights', 91, 97, 74],
-        [3,  'Grog',          'Brute Tank',     'Grog Rocket League rugged futuristic battle car orange boost stadium', 90, 96, 76],
-        [4,  'Scarab',        'Légende Meme',   'Scarab Rocket League spherical battle car neon cyan boost epic esports', 95, 92, 85],
-        [5,  'Sweet Tooth',   'Heavy Ice',      'armored clown ice cream battle car Rocket League neon arena fire boost', 89, 94, 78],
-        [6,  'Dominus',       'Freestyle King', 'Dominus Rocket League muscle battle car sleek crimson stadium neon', 96, 90, 93],
-        [7,  'Breakout',      'Flat Hitbox',    'Breakout Rocket League sleek futuristic sports car blue plasma boost', 92, 84, 94],
-        [8,  'Ripper',        'Mad Max',        'Ripper Rocket League spiked battle car sparks dark arena lighting', 90, 93, 86],
-        [9,  'Fennec',        'Meta RLCS',      'Fennec Rocket League hatchback rally battle car titanium white blue boost', 98, 88, 97],
-        [10, 'Octane',        'ICÔNE RL',       'Octane Rocket League iconic buggy battle car gold alpha boost epic stadium', 99, 89, 98, { kicker: true }],
-        [11, 'Batmobile',     'Long Hitbox',    'Batmobile Rocket League dark sleek supercar purple neon arena boost', 94, 86, 97],
-        [12, 'Dingo',         'Street Meta',    'Dingo Rocket League retro coupe battle car neon sky blue stadium', 92, 85, 92],
-        [13, 'Jäger 619',     'Hybrid Pro',     'Jager 619 Rocket League sleek supercar emerald glow arena lights', 91, 84, 93],
-        [14, 'Endo',          'Hybrid Speed',   'Endo Rocket League futuristic hypercar neon cyan boost stadium', 91, 82, 95],
-        [15, 'Takumi',        'Import Classic', 'Takumi Rocket League JDM tuner battle car neon pink blue boost', 92, 83, 94],
-        // Remplaçants 16-23
-        [16, 'Backfire',      'Hot Rod',        'Backfire Rocket League hot rod battle car flames stadium arena', 87, 89, 84],
-        [17, 'X-Devil',       'Cyber Car',      'X-Devil Rocket League cyber sports car red neon arena boost', 88, 85, 89],
-        [18, 'Gizmo',         'Classic',        'Gizmo Rocket League compact battle car yellow boost arena', 86, 84, 86],
-        [19, 'Venom',         'Hybrid',         'Venom Rocket League angular sports battle car lime neon boost', 88, 84, 91],
-        [20, 'Mantis',        'Flat Speed',     'Mantis Rocket League F1 futuristic battle car cyan neon arena', 90, 80, 96],
-        [21, 'Twinzer',       'Octane Rival',   'Twinzer Rocket League dune buggy battle car orange neon boost', 90, 86, 92],
-        [22, 'Centio',        'Formula',        'Centio Rocket League formula hypercar violet neon stadium', 89, 81, 95],
-        [23, 'Paladin',       'Aero',           'Paladin Rocket League sci-fi wedge battle car sky blue boost', 88, 82, 92],
+        [1,  'Merc',          'Van Tank',       'Merc',          94, 99, 75, { captain: true, crop: 'object-center' }],
+        [2,  'Road Hog XL',   'Heavy Hitbox',   'Road Hog XL',   91, 97, 74, { crop: 'object-center' }],
+        [3,  'Grog',          'Brute Tank',     'Grog',          90, 96, 76, { crop: 'object-center' }],
+        [4,  'Scarab',        'Légende Meme',   'Scarab',        95, 92, 85, { crop: 'object-center' }],
+        [5,  'Sweet Tooth',   'Heavy Ice',      'Sweet Tooth',   89, 94, 78, { crop: 'object-center' }],
+        [6,  'Dominus',       'Freestyle King', 'Dominus',       96, 90, 93, { crop: 'object-center' }],
+        [7,  'Breakout',      'Flat Hitbox',    'Breakout',      92, 84, 94, { crop: 'object-center' }],
+        [8,  'Ripper',        'Mad Max',        'Ripper',        90, 93, 86, { crop: 'object-center' }],
+        [9,  'Fennec',        'Meta RLCS',      'Fennec',        98, 88, 97, { crop: 'object-center' }],
+        [10, 'Octane',        'ICÔNE RL',       'Octane',        99, 89, 98, { kicker: true, crop: 'object-center' }],
+        [11, 'Batmobile',     'Long Hitbox',    "'16 Batmobile", 94, 86, 97, { crop: 'object-center' }],
+        [12, 'Dingo',         'Street Meta',    'Dingo',         92, 85, 92, { crop: 'object-center' }],
+        [13, 'Jäger 619',     'Hybrid Pro',     'Jäger 619',     91, 84, 93, { crop: 'object-center' }],
+        [14, 'Endo',          'Hybrid Speed',   'Endo',          91, 82, 95, { crop: 'object-center' }],
+        [15, 'Takumi',        'Import Classic', 'Takumi',        92, 83, 94, { crop: 'object-center' }],
+        [16, 'Backfire',      'Hot Rod',        'Backfire',      87, 89, 84, { crop: 'object-center' }],
+        [17, 'X-Devil',       'Cyber Car',      'X-Devil',       88, 85, 89, { crop: 'object-center' }],
+        [18, 'Gizmo',         'Classic',        'Gizmo',         86, 84, 86, { crop: 'object-center' }],
+        [19, 'Venom',         'Hybrid',         'Venom',         88, 84, 91, { crop: 'object-center' }],
+        [20, 'Mantis',        'Flat Speed',     'Mantis',        90, 80, 96, { crop: 'object-center' }],
+        [21, 'Twinzer',       'Octane Rival',   'Twinzer',       90, 86, 92, { crop: 'object-center' }],
+        [22, 'Centio',        'Formula',        'Centio',        89, 81, 95, { crop: 'object-center' }],
+        [23, 'Paladin',       'Aero',           'Paladin',       88, 82, 92, { crop: 'object-center' }],
       ];
 
-      // 4. FOOTBALL LÉGENDES XV
+      // 4. FOOTBALL LÉGENDES XV (Wikipédia EN / FR)
       const footList = [
-        [1,  'Virgil van Dijk',  'Liverpool',     'Virgil van Dijk football star athletic portrait red jersey stadium lights', 94, 96, 86],
-        [2,  'Sergio Ramos',     'Légende ESP',   'Sergio Ramos football defender intense portrait stadium night lights', 94, 95, 84, { captain: true }],
-        [3,  'Pepe',             'Portugal',      'Pepe Portuguese football defender fierce portrait stadium dramatic lighting', 91, 95, 81],
-        [4,  'Zlatan Ibrahimović','Suède',        'Zlatan Ibrahimovic football legend charismatic portrait dark stadium glow', 95, 97, 83],
-        [5,  'Erling Haaland',   'Man City',      'Erling Haaland football striker powerhouse portrait sky blue stadium lights', 96, 96, 93],
-        [6,  'N\'Golo Kanté',    'France',        'NGolo Kante football midfielder smiling intense portrait blue jersey stadium', 94, 88, 92],
-        [7,  'Casemiro',         'Brésil',        'Casemiro football midfielder warrior portrait dramatic stadium floodlights', 92, 94, 82],
-        [8,  'Patrick Vieira',   'Légende FRA',   'Patrick Vieira football legend powerful midfielder portrait stadium lights', 95, 96, 88],
-        [9,  'Luka Modrić',      'Real Madrid',   'Luka Modric football maestro portrait white jersey dramatic stadium', 95, 78, 88],
-        [10, 'Zinédine Zidane',  'Légende FRA',   'Zinedine Zidane iconic football maestro portrait blue jersey golden lights', 98, 86, 87, { kicker: true }],
-        [11, 'Kylian Mbappé',    'France',        'Kylian Mbappe football superstar sprint portrait stadium neon lights', 97, 84, 99],
-        [12, 'Lionel Messi',     'Argentine',     'Lionel Messi football goat portrait sky blue jersey stadium golden glow', 99, 78, 93],
-        [13, 'Cristiano Ronaldo','Portugal',      'Cristiano Ronaldo football icon athletic portrait dramatic stadium floodlights', 98, 92, 95],
-        [14, 'Vinícius Jr.',     'Brésil',        'Vinicius Junior football winger dynamic portrait stadium bright lights', 95, 80, 98],
-        [15, 'Manuel Neuer',     'Allemagne',     'Manuel Neuer football goalkeeper heroic portrait stadium night lights', 95, 90, 84],
-        // Remplaçants 16-23
-        [16, 'Antonio Rüdiger',  'Real Madrid',   'Antonio Rudiger football defender powerful portrait stadium lights', 91, 94, 90],
-        [17, 'Giorgio Chiellini','Italie',        'Giorgio Chiellini Italian football defender warrior portrait stadium', 92, 94, 80],
-        [18, 'Rodri',            'Espagne',       'Rodri football midfielder Ballon dOr portrait sky blue stadium', 95, 92, 83],
-        [19, 'Jude Bellingham',  'Angleterre',    'Jude Bellingham football star celebration portrait stadium floodlights', 94, 88, 90],
-        [20, 'Kevin De Bruyne',  'Belgique',      'Kevin De Bruyne football playmaker portrait sky blue stadium lights', 95, 84, 86],
-        [21, 'Neymar Jr.',       'Brésil',        'Neymar Junior football flair artist portrait yellow jersey stadium', 94, 74, 95],
-        [22, 'Ronaldinho',       'Légende BRÉ',   'Ronaldinho smiling football magic legend portrait stadium golden lights', 97, 82, 94],
-        [23, 'Thibaut Courtois', 'Belgique',      'Thibaut Courtois tall football goalkeeper portrait stadium lights', 94, 89, 81],
+        [1,  'Virgil van Dijk',   'Liverpool',   'Virgil van Dijk',              94, 96, 86],
+        [2,  'Sergio Ramos',      'Légende ESP', 'Sergio Ramos',                 94, 95, 84, { captain: true }],
+        [3,  'Pepe',              'Portugal',    'Pepe (footballer, born 1983)',  91, 95, 81],
+        [4,  'Zlatan Ibrahimović','Suède',       'Zlatan Ibrahimović',           95, 97, 83],
+        [5,  'Erling Haaland',    'Man City',    'Erling Haaland',               96, 96, 93],
+        [6,  "N'Golo Kanté",      'France',      "N'Golo Kanté",                 94, 88, 92],
+        [7,  'Casemiro',          'Brésil',      'Casemiro',                     92, 94, 82],
+        [8,  'Patrick Vieira',    'Légende FRA', 'Patrick Vieira',               95, 96, 88],
+        [9,  'Luka Modrić',       'Real Madrid', 'Luka Modrić',                  95, 78, 88],
+        [10, 'Zinédine Zidane',   'Légende FRA', 'Zinedine Zidane',              98, 86, 87, { kicker: true }],
+        [11, 'Kylian Mbappé',     'France',      'Kylian Mbappé',                97, 84, 99],
+        [12, 'Lionel Messi',      'Argentine',   'Lionel Messi',                 99, 78, 93],
+        [13, 'Cristiano Ronaldo', 'Portugal',    'Cristiano Ronaldo',            98, 92, 95],
+        [14, 'Vinícius Jr.',      'Brésil',      'Vinícius Júnior',              95, 80, 98],
+        [15, 'Manuel Neuer',      'Allemagne',   'Manuel Neuer',                 95, 90, 84],
+        [16, 'Antonio Rüdiger',   'Real Madrid', 'Antonio Rüdiger',              91, 94, 90],
+        [17, 'Giorgio Chiellini', 'Italie',      'Giorgio Chiellini',            92, 94, 80],
+        [18, 'Rodri',             'Espagne',     'Rodri (footballer, born 1996)',95, 92, 83],
+        [19, 'Jude Bellingham',   'Angleterre',  'Jude Bellingham',              94, 88, 90],
+        [20, 'Kevin De Bruyne',   'Belgique',    'Kevin De Bruyne',              95, 84, 86],
+        [21, 'Neymar Jr.',        'Brésil',      'Neymar',                       94, 74, 95],
+        [22, 'Ronaldinho',        'Légende BRÉ', 'Ronaldinho',                   97, 82, 94],
+        [23, 'Thibaut Courtois',  'Belgique',    'Thibaut Courtois',             94, 89, 81],
       ];
 
-      // 5. HANDBALL LÉGENDES XV
+      // 5. HANDBALL LÉGENDES XV (Wikipédia EN / FR)
       const handList = [
-        [1,  'Ludovic Fabregas',  'Pivot FRA',      'Ludovic Fabregas French handball pivot powerhouse portrait blue jersey indoor arena', 95, 97, 82],
-        [2,  'Cédric Sorhaindo',  'Pivot FRA',      'Cedric Sorhaindo muscular handball pivot portrait blue jersey arena lights', 93, 98, 76],
-        [3,  'Luka Karabatić',    'Pivot FRA',      'Luka Karabatic French handball defender tall portrait indoor stadium', 92, 96, 78],
-        [4,  'Nikola Karabatić',  'Légende FRA',    'Nikola Karabatic handball GOAT legend portrait French blue jersey dramatic arena', 98, 96, 86, { captain: true }],
-        [5,  'Dika Mem',          'Arrière Droit',  'Dika Mem French handball star leaping shot portrait blue jersey arena', 96, 94, 91],
-        [6,  'Mikkel Hansen',     'Légende DAN',    'Mikkel Hansen Danish handball legend headband portrait red jersey arena', 97, 92, 85, { kicker: true }],
-        [7,  'Mathias Gidsel',    'Arrière DAN',    'Mathias Gidsel Danish handball MVP dynamic portrait red jersey arena', 96, 86, 97],
-        [8,  'Sander Sagosen',    'Demi-Centre',    'Sander Sagosen Norwegian handball star portrait red jersey arena lights', 94, 91, 88],
-        [9,  'Luc Abalo',         'Ailier Droit',   'Luc Abalo French handball acrobatic winger portrait blue jersey arena', 95, 82, 97],
-        [10, 'Daniel Narcisse',   'Air France',     'Daniel Narcisse Air France handball legend jumping portrait blue jersey', 95, 92, 91],
-        [11, 'Michaël Guigou',    'Ailier Gauche',  'Michael Guigou French handball winger legend portrait blue jersey arena', 94, 80, 94],
-        [12, 'Nedim Remili',      'Demi-Centre',    'Nedim Remili French handball playmaker intense portrait blue jersey arena', 94, 89, 90],
-        [13, 'Elohim Prandi',     'Arrière Gauche', 'Elohim Prandi French handball power shooter portrait blue jersey dramatic', 93, 95, 89],
-        [14, 'Uwe Gensheimer',    'Ailier ALL',     'Uwe Gensheimer German handball winger portrait white jersey arena lights', 93, 81, 93],
-        [15, 'Thierry Omeyer',    'Gardien FRA',    'Thierry Omeyer French handball goalkeeper legend portrait arena spotlight', 97, 88, 86],
-        // Remplaçants 16-23
-        [16, 'Nicolas Tournat',   'Pivot FRA',      'Nicolas Tournat French handball pivot strong portrait blue jersey arena', 90, 95, 79],
-        [17, 'Kamil Syprzak',     'Pivot POL',      'Kamil Syprzak giant handball pivot portrait indoor arena lights', 91, 96, 76],
-        [18, 'Domagoj Duvnjak',   'Demi-Centre',    'Domagoj Duvnjak Croatian handball leader portrait red white jersey arena', 94, 90, 87],
-        [19, 'Jim Gottfridsson',  'Demi-Centre',    'Jim Gottfridsson Swedish handball playmaker portrait yellow blue jersey', 92, 86, 88],
-        [20, 'Hugo Descat',       'Ailier Gauche',  'Hugo Descat French handball winger portrait blue jersey arena lights', 91, 82, 94],
-        [21, 'Yanis Lenne',       'Ailier Droit',   'Yanis Lenne French handball fast winger portrait blue jersey arena', 90, 81, 95],
-        [22, 'Vincent Gérard',    'Gardien FRA',    'Vincent Gerard French handball goalkeeper portrait indoor arena lights', 92, 85, 84],
-        [23, 'Niklas Landin',     'Gardien DAN',    'Niklas Landin Danish handball goalkeeper giant portrait arena spotlight', 96, 88, 85],
+        [1,  'Ludovic Fabregas',  'Pivot FRA',      'Ludovic Fabregas',        95, 97, 82],
+        [2,  'Cédric Sorhaindo',  'Pivot FRA',      'Cédric Sorhaindo',        93, 98, 76],
+        [3,  'Luka Karabatić',    'Pivot FRA',      'Luka Karabatić',          92, 96, 78],
+        [4,  'Nikola Karabatić',  'Légende FRA',    'Nikola Karabatić',        98, 96, 86, { captain: true }],
+        [5,  'Dika Mem',          'Arrière Droit',  'Dika Mem',                96, 94, 91],
+        [6,  'Mikkel Hansen',     'Légende DAN',    'Mikkel Hansen',           97, 92, 85, { kicker: true }],
+        [7,  'Mathias Gidsel',    'Arrière DAN',    'Mathias Gidsel',          96, 86, 97],
+        [8,  'Sander Sagosen',    'Demi-Centre',    'Sander Sagosen',          94, 91, 88],
+        [9,  'Luc Abalo',         'Ailier Droit',   'Luc Abalo',               95, 82, 97],
+        [10, 'Daniel Narcisse',   'Air France',     'Daniel Narcisse',         95, 92, 91],
+        [11, 'Michaël Guigou',    'Ailier Gauche',  'Michaël Guigou',          94, 80, 94],
+        [12, 'Nedim Remili',      'Demi-Centre',    'Nedim Remili',            94, 89, 90],
+        [13, 'Elohim Prandi',     'Arrière Gauche', 'Elohim Prandi',           93, 95, 89],
+        [14, 'Uwe Gensheimer',    'Ailier ALL',     'Uwe Gensheimer',          93, 81, 93],
+        [15, 'Thierry Omeyer',    'Gardien FRA',    'Thierry Omeyer',          97, 88, 86],
+        [16, 'Nicolas Tournat',   'Pivot FRA',      'Nicolas Tournat',         90, 95, 79],
+        [17, 'Kamil Syprzak',     'Pivot POL',      'Kamil Syprzak',           91, 96, 76],
+        [18, 'Domagoj Duvnjak',   'Demi-Centre',    'Domagoj Duvnjak',         94, 90, 87],
+        [19, 'Jim Gottfridsson',  'Demi-Centre',    'Jim Gottfridsson',        92, 86, 88],
+        [20, 'Hugo Descat',       'Ailier Gauche',  'Hugo Descat',             91, 82, 94],
+        [21, 'Yanis Lenne',       'Ailier Droit',   'Yanis Lenne',             90, 81, 95],
+        [22, 'Vincent Gérard',    'Gardien FRA',    'Vincent Gérard',          92, 85, 84],
+        [23, 'Niklas Landin',     'Gardien DAN',    'Niklas Landin Jacobsen',  96, 88, 85],
       ];
 
-      function buildCompo(id, name, group, badge, themeColor, rawList) {
+      function buildCompo(id, name, group, badge, themeColor, wikiSource, rawList) {
         const slots = {};
         rawList.forEach(item => {
-          const [slot, pName, sub, prompt, ovr, pwr, spd, opts] = item;
-          slots[slot] = makePlayer(slot, pName, sub, prompt, ovr, pwr, spd, opts || {});
+          const [slot, pName, sub, wikiTitle, ovr, pwr, spd, opts] = item;
+          slots[slot] = makePlayer(slot, pName, sub, wikiTitle, ovr, pwr, spd, opts || {});
         });
         return {
           id,
@@ -918,22 +916,242 @@
           group,
           badge,
           themeColor,
+          wikiSource, // 'apex' | 'overwatch' | 'rocketleague' | 'wikipedia'
           benchFormat: '5-3',
           showStats: true,
           cardSize: 'large',
           flipPitch: false,
-          slots, // 1..23 strictly owned by THIS compo
+          slots,
           updatedAt: Date.now(),
         };
       }
 
       return [
-        buildCompo('compo-apex',     'Apex Legends XV',      'Jeux Vidéo', 'APEX', '#f97316', apexList),
-        buildCompo('compo-overwatch','Overwatch XV',         'Jeux Vidéo', 'OW2',  '#f59e0b', owList),
-        buildCompo('compo-rl',       'Rocket League XV',     'Jeux Vidéo', 'RL',   '#38bdf8', rlList),
-        buildCompo('compo-foot',     'Football Légendes XV', 'Sports',     'FOOT', '#10b981', footList),
-        buildCompo('compo-hand',     'Handball Légendes XV', 'Sports',     'HAND', '#6366f1', handList),
+        buildCompo('compo-apex',     'Apex Legends XV',      'Jeux Vidéo', 'APEX', '#f97316', 'apex',         apexList),
+        buildCompo('compo-overwatch','Overwatch XV',         'Jeux Vidéo', 'OW2',  '#f59e0b', 'overwatch',    owList),
+        buildCompo('compo-rl',       'Rocket League XV',     'Jeux Vidéo', 'RL',   '#38bdf8', 'rocketleague', rlList),
+        buildCompo('compo-foot',     'Football Légendes XV', 'Sports',     'FOOT', '#10b981', 'wikipedia',    footList),
+        buildCompo('compo-hand',     'Handball Légendes XV', 'Sports',     'HAND', '#6366f1', 'wikipedia',    handList),
       ];
+    }
+
+    // =========================================================================
+    // REAL WIKI IMAGE RESOLVERS (WIKIPEDIA, FANDOM, OVERFAST)
+    // =========================================================================
+    const syncingCompos = new Set();
+
+    function normalizeKey(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    // Batch fetch official page images from any MediaWiki API (Wikipedia, Fandom, wiki.gg)
+    async function fetchMediaWikiBatch(apiBase, titles) {
+      const results = {};
+      if (!titles.length) return results;
+
+      const uniqueTitles = Array.from(new Set(titles.filter(Boolean)));
+      // MediaWiki allows up to 50 titles per call
+      const url = `${apiBase}?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail|original&pithumbsize=500&titles=${encodeURIComponent(uniqueTitles.join('|'))}`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return results;
+        const data = await res.json();
+        const q = data?.query;
+        if (!q || !q.pages) return results;
+
+        // Track normalized & redirected titles back to original requested titles
+        const toFinal = {};
+        uniqueTitles.forEach(t => { toFinal[t] = t; });
+        (q.normalized || []).forEach(n => {
+          Object.keys(toFinal).forEach(k => {
+            if (toFinal[k] === n.from) toFinal[k] = n.to;
+          });
+        });
+        (q.redirects || []).forEach(r => {
+          Object.keys(toFinal).forEach(k => {
+            if (toFinal[k] === r.from) toFinal[k] = r.to;
+          });
+        });
+
+        const pageImgByTitle = {};
+        Object.values(q.pages).forEach(page => {
+          const img = page?.thumbnail?.source || page?.original?.source;
+          if (page?.title && img) {
+            pageImgByTitle[page.title] = img;
+          }
+        });
+
+        uniqueTitles.forEach(orig => {
+          const finalTitle = toFinal[orig];
+          if (pageImgByTitle[finalTitle]) {
+            results[orig] = pageImgByTitle[finalTitle];
+          }
+        });
+      } catch (e) {
+        console.warn('Wiki batch error:', apiBase, e);
+      }
+      return results;
+    }
+
+    // Search a MediaWiki API when exact title didn't return an image (or for user search in modal)
+    async function searchMediaWikiImages(apiBase, query, limit = 6) {
+      const url = `${apiBase}?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=${limit}&prop=pageimages&piprop=thumbnail|original&pithumbsize=500`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return [];
+        const data = await res.json();
+        const pages = Object.values(data?.query?.pages || {});
+        pages.sort((a, b) => (a.index || 99) - (b.index || 99));
+        return pages
+          .map(p => ({
+            title: p.title,
+            url: p?.thumbnail?.source || p?.original?.source || ''
+          }))
+          .filter(item => item.url);
+      } catch (e) {
+        console.warn('Wiki search error:', apiBase, e);
+        return [];
+      }
+    }
+
+    // Fetch official Overwatch Blizzard hero portraits (OverFast API)
+    async function fetchOverwatchOfficialPortraits() {
+      const map = {};
+      try {
+        const res = await fetch('https://overfast-api.tekrop.fr/heroes');
+        if (!res.ok) return map;
+        const heroes = await res.json();
+        if (Array.isArray(heroes)) {
+          heroes.forEach(h => {
+            if (h.portrait) {
+              map[normalizeKey(h.name)] = h.portrait;
+              map[normalizeKey(h.key)] = h.portrait;
+            }
+          });
+        }
+      } catch (e) {
+        console.warn('OverFast API indisponible, bascule sur Overwatch Wiki');
+      }
+      return map;
+    }
+
+    function setWikiSyncIndicator(visible) {
+      const el = document.getElementById('wiki-sync-status');
+      if (!el) return;
+      el.classList.toggle('hidden', !visible);
+      el.classList.toggle('flex', visible);
+      if (visible) lucide.createIcons();
+    }
+
+    // Hydrate missing (or forced) real wiki URLs for a given composition
+    async function hydrateCompoWikiImages(compo, forceRefresh = false) {
+      if (!compo || syncingCompos.has(compo.id)) return;
+
+      const targets = Object.values(compo.slots).filter(p => forceRefresh || !p.imageUrl);
+      if (targets.length === 0) return;
+
+      syncingCompos.add(compo.id);
+      if (compo.id === state.activeCompoId) setWikiSyncIndicator(true);
+
+      let updatedCount = 0;
+      const source = compo.wikiSource || 'wikipedia';
+
+      try {
+        // Step 1: Source-specific primary batch lookup
+        if (source === 'overwatch') {
+          const officialMap = await fetchOverwatchOfficialPortraits();
+          targets.forEach(p => {
+            const found = officialMap[normalizeKey(p.wikiTitle || p.name)] || officialMap[normalizeKey(p.name)];
+            if (found) {
+              p.imageUrl = found;
+              updatedCount++;
+            }
+          });
+          // Fallback to Overwatch Fandom Wiki for any missing hero
+          const remaining = targets.filter(p => !p.imageUrl || (forceRefresh && !officialMap[normalizeKey(p.name)]));
+          if (remaining.length) {
+            const batch = await fetchMediaWikiBatch('https://overwatch.fandom.com/api.php', remaining.map(p => p.wikiTitle || p.name));
+            remaining.forEach(p => {
+              const img = batch[p.wikiTitle || p.name];
+              if (img) { p.imageUrl = img; updatedCount++; }
+            });
+          }
+        } else if (source === 'apex') {
+          const titles = targets.map(p => p.wikiTitle || p.name);
+          const fandomBatch = await fetchMediaWikiBatch('https://apexlegends.fandom.com/api.php', titles);
+          targets.forEach(p => {
+            const img = fandomBatch[p.wikiTitle || p.name];
+            if (img) { p.imageUrl = img; updatedCount++; }
+          });
+          // Secondary fallback on apexlegends.wiki.gg for any missing legend
+          const missing = targets.filter(p => !p.imageUrl);
+          if (missing.length) {
+            const ggBatch = await fetchMediaWikiBatch('https://apexlegends.wiki.gg/api.php', missing.map(p => p.wikiTitle || p.name));
+            missing.forEach(p => {
+              const img = ggBatch[p.wikiTitle || p.name];
+              if (img) { p.imageUrl = img; updatedCount++; }
+            });
+          }
+        } else if (source === 'rocketleague') {
+          const titles = targets.map(p => p.wikiTitle || p.name);
+          const rlBatch = await fetchMediaWikiBatch('https://rocketleague.fandom.com/api.php', titles);
+          targets.forEach(p => {
+            const img = rlBatch[p.wikiTitle || p.name];
+            if (img) { p.imageUrl = img; updatedCount++; }
+          });
+          // Fallback search on Rocket League Wiki for any car with a different page title (e.g., Batmobile, Centio)
+          const missing = targets.filter(p => !p.imageUrl);
+          await Promise.all(missing.map(async (p) => {
+            const hits = await searchMediaWikiImages('https://rocketleague.fandom.com/api.php', p.name, 3);
+            if (hits[0]?.url) { p.imageUrl = hits[0].url; updatedCount++; }
+          }));
+        } else {
+          // Wikipedia EN first, then Wikipedia FR fallback (great for Sports, Football, Handball, Movies...)
+          const titles = targets.map(p => p.wikiTitle || p.name);
+          const enBatch = await fetchMediaWikiBatch('https://en.wikipedia.org/w/api.php', titles);
+          targets.forEach(p => {
+            const img = enBatch[p.wikiTitle || p.name];
+            if (img) { p.imageUrl = img; updatedCount++; }
+          });
+
+          const missingEn = targets.filter(p => !p.imageUrl);
+          if (missingEn.length) {
+            const frBatch = await fetchMediaWikiBatch('https://fr.wikipedia.org/w/api.php', missingEn.map(p => p.name));
+            missingEn.forEach(p => {
+              const img = frBatch[p.name];
+              if (img) { p.imageUrl = img; updatedCount++; }
+            });
+          }
+
+          // Final search fallback on FR then EN Wikipedia for any remaining players
+          const stillMissing = targets.filter(p => !p.imageUrl);
+          await Promise.all(stillMissing.map(async (p) => {
+            let hits = await searchMediaWikiImages('https://fr.wikipedia.org/w/api.php', p.name, 2);
+            if (!hits[0]?.url) {
+              hits = await searchMediaWikiImages('https://en.wikipedia.org/w/api.php', p.name, 2);
+            }
+            if (hits[0]?.url) { p.imageUrl = hits[0].url; updatedCount++; }
+          }));
+        }
+
+        if (updatedCount > 0) {
+          saveState();
+          renderAll();
+          if (forceRefresh) {
+            showToast(`${updatedCount} images Wiki chargées pour ${compo.name}`);
+          }
+        } else if (forceRefresh) {
+          showToast('Aucune nouvelle image trouvée sur ce wiki.');
+        }
+      } finally {
+        syncingCompos.delete(compo.id);
+        if (compo.id === state.activeCompoId) setWikiSyncIndicator(false);
+      }
     }
 
     // =========================================================================
@@ -949,7 +1167,7 @@
     let swapFirstSlot = null;
     let draggedSlot = null;
     let editingSlot = null;
-    let editingCompoModalMode = 'new'; // 'new' | 'edit'
+    let editingCompoModalMode = 'new';
 
     function loadState() {
       try {
@@ -976,7 +1194,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        showToast('Mémoire locale pleine : réduis la taille d\'une photo uploadée.');
+        showToast('Mémoire locale pleine : réduis la taille d\'une photo importée.');
       }
     }
 
@@ -1012,7 +1230,7 @@
       window.__toastTimer = setTimeout(() => {
         el.classList.add('hidden');
         el.classList.remove('flex');
-      }, 2600);
+      }, 2800);
     }
 
     // =========================================================================
@@ -1059,6 +1277,13 @@
       });
       toggleMobileSidebar(false);
       renderAll();
+
+      // Auto-hydrate images for active compo (or all compos when viewing gallery)
+      if (view === 'compos') {
+        state.compos.forEach(c => hydrateCompoWikiImages(c, false));
+      } else {
+        hydrateCompoWikiImages(getActiveCompo(), false);
+      }
     }
 
     function selectCompo(compoId, goToEditor = true) {
@@ -1069,6 +1294,7 @@
         switchView('editor');
       } else {
         renderAll();
+        hydrateCompoWikiImages(getActiveCompo(), false);
       }
     }
 
@@ -1148,18 +1374,18 @@
           ondrop="handleDrop(event, ${slot})"
           title="${escapeHtml(player.name)} — ${escapeHtml(pos.label)} (Cliquer pour modifier, glisser pour échanger)"
         >
-          <!-- Stylized Fallback Portrait Behind Image -->
+          <!-- Stylized Fallback Behind Image -->
           <div class="absolute inset-0 flex flex-col items-center justify-center p-2 text-center" style="background: radial-gradient(circle at 50% 30%, ${escapeHtml(theme)}44 0%, #18181b 75%);">
             <span class="font-display font-black text-2xl md:text-3xl text-white/30 select-none">${escapeHtml(getInitials(player.name))}</span>
           </div>
 
-          <!-- Full-Card Image -->
+          <!-- Full-Card Real Wiki / Web Image (no crossorigin attr so external wiki images always display) -->
           ${player.imageUrl ? `
             <img
               src="${escapeHtml(player.imageUrl)}"
               alt="${escapeHtml(player.name)}"
               loading="lazy"
-              crossorigin="anonymous"
+              referrerpolicy="no-referrer"
               onerror="this.style.display='none'"
               class="player-card-img absolute inset-0 w-full h-full object-cover ${escapeHtml(player.crop || 'object-top')} transition-transform duration-300 group-hover:scale-105"
             />
@@ -1179,7 +1405,7 @@
             ${player.kicker ? `<span class="w-5 h-5 rounded-md bg-sky-400 text-zinc-950 font-black text-[10px] flex items-center justify-center shadow" title="Buteur">🎯</span>` : ''}
           </div>
 
-          <!-- Bottom Text Block (Compact & Crisp) -->
+          <!-- Bottom Text Block -->
           <div class="absolute bottom-0 inset-x-0 px-2 pb-1.5 pt-4">
             <div class="font-display font-extrabold text-[11px] md:text-xs text-white leading-tight truncate drop-shadow">
               ${escapeHtml(player.name)}
@@ -1197,7 +1423,6 @@
       const compo = getActiveCompo();
       if (!compo) return;
 
-      // Top Meta
       const badgeEl = document.getElementById('active-compo-badge');
       badgeEl.textContent = compo.badge || 'XV';
       badgeEl.style.backgroundColor = (compo.themeColor || '#38bdf8') + '22';
@@ -1208,7 +1433,6 @@
       document.getElementById('editor-group-pill').textContent = compo.group || 'Personnalisé';
       document.getElementById('bench-format-select').value = compo.benchFormat || '5-3';
 
-      // Card Size & Stats toggles
       const pitchWrapper = document.getElementById('pitch-wrapper');
       const isLarge = (compo.cardSize || 'large') === 'large';
       pitchWrapper.classList.toggle('pitch-size-large', isLarge);
@@ -1216,7 +1440,6 @@
       document.getElementById('label-card-size').textContent = isLarge ? 'Cartes : Grand' : 'Cartes : Normal';
       document.getElementById('label-show-stats').textContent = compo.showStats ? 'Stats : Mini' : 'Stats : Masquées';
 
-      // Swap Mode visuals
       const swapBtn = document.getElementById('btn-swap-mode');
       const swapBanner = document.getElementById('swap-banner');
       if (swapMode) {
@@ -1232,12 +1455,10 @@
         swapBanner.classList.remove('flex');
       }
 
-      // Average OVR of XV
       let totalOvr = 0;
       for (let i = 1; i <= 15; i++) totalOvr += Number(compo.slots[i]?.ovr || 85);
       document.getElementById('pitch-avg-ovr').textContent = `Moy. XV : ${Math.round(totalOvr / 15)} OVR`;
 
-      // Pitch Labels & Rows
       const rows = compo.flipPitch ? [...PITCH_ROWS_DEFAULT].reverse() : PITCH_ROWS_DEFAULT;
       document.getElementById('pitch-top-label').textContent = compo.flipPitch
         ? 'ARRIÈRES — LIGNES ARRIÈRES (15 À 9)'
@@ -1253,7 +1474,6 @@
         </div>
       `).join('');
 
-      // Bench 16..23
       const benchEl = document.getElementById('bench-grid');
       let benchHtml = '';
       for (let s = 16; s <= 23; s++) {
@@ -1305,12 +1525,11 @@
                         ${isActive ? `<span class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-400 border border-sky-400/30">Active</span>` : ''}
                       </div>
 
-                      <!-- Mini Portrait Strip of 5 Key Players -->
                       <div class="grid grid-cols-5 gap-1.5 mb-2">
                         ${previewPlayers.map(p => `
                           <div class="relative aspect-[3/4] rounded-xl overflow-hidden bg-zinc-950 border border-zinc-800">
                             <div class="absolute inset-0 flex items-center justify-center font-display font-black text-xs text-white/25" style="background:${escapeHtml(c.themeColor)}22">${escapeHtml(getInitials(p.name))}</div>
-                            ${p.imageUrl ? `<img src="${escapeHtml(p.imageUrl)}" loading="lazy" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover ${escapeHtml(p.crop || 'object-top')}" />` : ''}
+                            ${p.imageUrl ? `<img src="${escapeHtml(p.imageUrl)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover ${escapeHtml(p.crop || 'object-top')}" />` : ''}
                             <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent"></div>
                             <div class="absolute bottom-1 inset-x-1 text-[8px] font-bold text-white truncate text-center">${escapeHtml(p.name)}</div>
                           </div>
@@ -1475,35 +1694,8 @@
       renderSidebarGroups();
     }
 
-    function reloadAllImages() {
-      const imgs = document.querySelectorAll('.player-card-img');
-      imgs.forEach(img => {
-        const src = img.getAttribute('src');
-        if (src && !src.startsWith('data:')) {
-          img.style.display = 'block';
-          const sep = src.includes('?') ? '&' : '?';
-          img.setAttribute('src', src.replace(/&t=\d+/, '') + `${sep}t=${Date.now()}`);
-        }
-      });
-      showToast('Rechargement des images lancé...');
-    }
-
-    function regenerateAllAiLinksForActiveCompo() {
-      const compo = getActiveCompo();
-      const randBase = Math.floor(Math.random() * 9000) + 100;
-      for (let s = 1; s <= 23; s++) {
-        const p = compo.slots[s];
-        const prompt = p.aiPrompt || `${p.name} ${compo.name} epic portrait dramatic lighting`;
-        p.aiPrompt = prompt;
-        p.imageUrl = buildAiImageUrl(prompt, randBase + s * 17);
-      }
-      saveState();
-      renderAll();
-      showToast('Nouveaux liens d\'images IA générés pour les 23 joueurs !');
-    }
-
     // =========================================================================
-    // MODAL 1: PLAYER EDITOR
+    // MODAL 1: PLAYER EDITOR & LIVE WIKI SEARCH
     // =========================================================================
     let modalCrop = 'object-top';
 
@@ -1517,7 +1709,14 @@
       document.getElementById('modal-slot-pos').textContent = pos.label;
       document.getElementById('edit-name').value = p.name || '';
       document.getElementById('edit-subtitle').value = p.subtitle || '';
-      document.getElementById('edit-ai-prompt').value = p.aiPrompt || `${p.name} ${compo.name} heroic portrait dramatic lighting`;
+      document.getElementById('wiki-search-query').value = p.wikiTitle || p.name || '';
+      document.getElementById('wiki-search-source').value = 'auto';
+      toggleCustomFandomInput();
+
+      document.getElementById('wiki-search-results').classList.add('hidden');
+      document.getElementById('wiki-search-results').innerHTML = '';
+      document.getElementById('wiki-search-status').classList.add('hidden');
+
       document.getElementById('edit-image-url').value = p.imageUrl || '';
       document.getElementById('edit-captain').checked = Boolean(p.captain);
       document.getElementById('edit-kicker').checked = Boolean(p.kicker);
@@ -1536,6 +1735,89 @@
     function closePlayerModal() {
       document.getElementById('player-modal').classList.add('hidden');
       editingSlot = null;
+    }
+
+    function toggleCustomFandomInput() {
+      const sel = document.getElementById('wiki-search-source').value;
+      document.getElementById('wiki-custom-subdomain').classList.toggle('hidden', sel !== 'fandom_custom');
+    }
+
+    function getWikiApiUrlForChoice(choice, compo) {
+      if (choice === 'auto') {
+        const src = compo.wikiSource || 'wikipedia';
+        if (src === 'apex') return 'https://apexlegends.fandom.com/api.php';
+        if (src === 'overwatch') return 'https://overwatch.fandom.com/api.php';
+        if (src === 'rocketleague') return 'https://rocketleague.fandom.com/api.php';
+        return 'https://fr.wikipedia.org/w/api.php';
+      }
+      if (choice === 'wp_fr') return 'https://fr.wikipedia.org/w/api.php';
+      if (choice === 'wp_en') return 'https://en.wikipedia.org/w/api.php';
+      if (choice === 'fandom_apex') return 'https://apexlegends.fandom.com/api.php';
+      if (choice === 'fandom_ow') return 'https://overwatch.fandom.com/api.php';
+      if (choice === 'fandom_rl') return 'https://rocketleague.fandom.com/api.php';
+      if (choice === 'fandom_custom') {
+        const sub = document.getElementById('wiki-custom-subdomain').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+        return sub ? `https://${sub}.fandom.com/api.php` : 'https://en.wikipedia.org/w/api.php';
+      }
+      return 'https://fr.wikipedia.org/w/api.php';
+    }
+
+    async function runModalWikiSearch() {
+      const query = document.getElementById('wiki-search-query').value.trim() || document.getElementById('edit-name').value.trim();
+      if (!query) return;
+
+      const compo = getActiveCompo();
+      const choice = document.getElementById('wiki-search-source').value;
+      const resultsEl = document.getElementById('wiki-search-results');
+      const statusEl = document.getElementById('wiki-search-status');
+
+      resultsEl.classList.add('hidden');
+      resultsEl.innerHTML = '';
+      statusEl.textContent = 'Recherche sur le Wiki...';
+      statusEl.classList.remove('hidden');
+
+      let hits = [];
+      const apiBase = getWikiApiUrlForChoice(choice, compo);
+
+      // If Overwatch auto, check official Blizzard portraits first
+      if ((choice === 'auto' && compo.wikiSource === 'overwatch') || choice === 'fandom_ow') {
+        const owMap = await fetchOverwatchOfficialPortraits();
+        const direct = owMap[normalizeKey(query)];
+        if (direct) hits.push({ title: `${query} (Officiel)`, url: direct });
+      }
+
+      const wikiHits = await searchMediaWikiImages(apiBase, query, 8);
+      hits = hits.concat(wikiHits);
+
+      // Fallback EN Wikipedia if FR Wikipedia returned nothing
+      if (hits.length === 0 && apiBase.includes('fr.wikipedia.org')) {
+        hits = await searchMediaWikiImages('https://en.wikipedia.org/w/api.php', query, 8);
+      }
+
+      if (hits.length === 0) {
+        statusEl.textContent = 'Aucune image trouvée sur ce wiki. Essaie Wikipédia EN, un autre Wiki Fandom ou colle une URL directe.';
+        return;
+      }
+
+      statusEl.textContent = 'Clique sur une image pour l\'appliquer à la carte :';
+      resultsEl.innerHTML = hits.slice(0, 8).map(item => `
+        <button
+          type="button"
+          onclick="applyWikiSearchPick('${escapeHtml(item.url)}')"
+          class="group relative aspect-[3/4] rounded-xl overflow-hidden border border-zinc-700 hover:border-sky-400 bg-zinc-950 transition"
+          title="${escapeHtml(item.title)}"
+        >
+          <img src="${escapeHtml(item.url)}" referrerpolicy="no-referrer" class="w-full h-full object-cover object-top group-hover:scale-105 transition" />
+          <div class="absolute inset-x-0 bottom-0 bg-black/80 px-1 py-0.5 text-[9px] font-bold text-zinc-200 truncate">${escapeHtml(item.title)}</div>
+        </button>
+      `).join('');
+      resultsEl.classList.remove('hidden');
+    }
+
+    function applyWikiSearchPick(url) {
+      document.getElementById('edit-image-url').value = url;
+      refreshModalPreview();
+      showToast('Image Wiki sélectionnée !');
     }
 
     function setModalCrop(crop) {
@@ -1578,6 +1860,7 @@
 
       const img = document.getElementById('modal-preview-img');
       img.className = `absolute inset-0 w-full h-full object-cover ${modalCrop}`;
+      img.referrerPolicy = 'no-referrer';
       if (url) {
         img.style.display = 'block';
         img.src = url;
@@ -1587,22 +1870,8 @@
         img.removeAttribute('src');
       }
 
-      // Update Google Images quick search link
-      const searchQ = encodeURIComponent(`${name} ${sub || compo.name} portrait`);
+      const searchQ = encodeURIComponent(`${name} ${sub || compo.name}`);
       document.getElementById('link-google-img').href = `https://www.google.com/search?tbm=isch&q=${searchQ}`;
-    }
-
-    function generateAiUrlForModal() {
-      const promptInput = document.getElementById('edit-ai-prompt');
-      const name = document.getElementById('edit-name').value.trim() || 'Hero';
-      const compo = getActiveCompo();
-      const prompt = promptInput.value.trim() || `${name} ${compo.name} epic portrait dramatic lighting`;
-      promptInput.value = prompt;
-      const seed = Math.floor(Math.random() * 999999);
-      const url = buildAiImageUrl(prompt, seed);
-      document.getElementById('edit-image-url').value = url;
-      refreshModalPreview();
-      showToast('Nouvelle image IA en cours de chargement...');
     }
 
     function clearModalImage() {
@@ -1617,7 +1886,6 @@
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-          // Compress nicely to max 480px wide to keep localStorage lightweight
           const maxW = 480;
           const scale = Math.min(1, maxW / img.width);
           const canvas = document.createElement('canvas');
@@ -1643,13 +1911,12 @@
 
       const isCaptain = document.getElementById('edit-captain').checked;
       if (isCaptain) {
-        // Ensure only one captain per team
         for (let s = 1; s <= 23; s++) compo.slots[s].captain = false;
       }
 
       p.name = document.getElementById('edit-name').value.trim() || `Joueur #${editingSlot}`;
       p.subtitle = document.getElementById('edit-subtitle').value.trim();
-      p.aiPrompt = document.getElementById('edit-ai-prompt').value.trim();
+      p.wikiTitle = document.getElementById('wiki-search-query').value.trim() || p.name;
       p.imageUrl = document.getElementById('edit-image-url').value.trim();
       p.crop = modalCrop;
       p.captain = isCaptain;
@@ -1662,7 +1929,7 @@
       saveState();
       closePlayerModal();
       renderAll();
-      showToast(`Carte #${p.slot} (${p.name}) mise à jour`);
+      showToast(`Carte #${p.slot} (${p.name}) enregistrée`);
     }
 
     // =========================================================================
@@ -1678,6 +1945,7 @@
       document.getElementById('compo-input-name').value = '';
       document.getElementById('compo-input-group').value = 'Personnalisé';
       document.getElementById('compo-input-badge').value = 'XV';
+      document.getElementById('compo-input-wiki').value = 'wikipedia';
       document.getElementById('compo-input-color').value = '#38bdf8';
       document.getElementById('compo-template-row').classList.remove('hidden');
       document.getElementById('compo-modal').classList.remove('hidden');
@@ -1690,6 +1958,7 @@
       document.getElementById('compo-input-name').value = compo.name;
       document.getElementById('compo-input-group').value = compo.group || 'Personnalisé';
       document.getElementById('compo-input-badge').value = compo.badge || 'XV';
+      document.getElementById('compo-input-wiki').value = compo.wikiSource || 'wikipedia';
       document.getElementById('compo-input-color').value = compo.themeColor || '#38bdf8';
       document.getElementById('compo-template-row').classList.add('hidden');
       document.getElementById('compo-modal').classList.remove('hidden');
@@ -1703,6 +1972,7 @@
       const name = document.getElementById('compo-input-name').value.trim() || 'Nouvelle Équipe XV';
       const group = document.getElementById('compo-input-group').value.trim() || 'Personnalisé';
       const badge = (document.getElementById('compo-input-badge').value.trim() || name.slice(0, 3)).toUpperCase();
+      const wikiSource = document.getElementById('compo-input-wiki').value || 'wikipedia';
       const themeColor = document.getElementById('compo-input-color').value || '#38bdf8';
 
       if (editingCompoModalMode === 'edit') {
@@ -1710,6 +1980,7 @@
         compo.name = name;
         compo.group = group;
         compo.badge = badge;
+        compo.wikiSource = wikiSource;
         compo.themeColor = themeColor;
         compo.updatedAt = Date.now();
         saveState();
@@ -1719,7 +1990,6 @@
         return;
       }
 
-      // Create brand new compo with its own isolated slots
       const template = document.getElementById('compo-input-template').value;
       let slots = {};
       if (template === 'clone') {
@@ -1727,8 +1997,7 @@
       } else {
         for (let s = 1; s <= 23; s++) {
           const pos = POSITIONS[s];
-          const prompt = `${name} rugby player number ${s} ${pos.label} epic dark portrait neon`;
-          slots[s] = makePlayer(s, `Joueur ${s}`, pos.short, prompt, 85, 82, 82, { captain: s === 8, kicker: s === 10 });
+          slots[s] = makePlayer(s, `Joueur ${s}`, pos.short, '', 85, 82, 82, { captain: s === 8, kicker: s === 10 });
         }
       }
 
@@ -1738,6 +2007,7 @@
         group,
         badge,
         themeColor,
+        wikiSource,
         benchFormat: '5-3',
         showStats: true,
         cardSize: 'large',
@@ -1821,7 +2091,7 @@
     }
 
     function resetDemoData() {
-      if (!confirm('Réinitialiser SMALL COMPO avec les 5 compos d\'exemple (Apex, Overwatch, Rocket League, Foot, Handball) ? Tes compos personnalisées actuelles seront remplacées.')) return;
+      if (!confirm('Réinitialiser SMALL COMPO avec les 5 compos d\'exemple (Apex, Overwatch, Rocket League, Foot, Handball) et recharger leurs photos Wiki ?')) return;
       state.compos = createDefaultCompos();
       state.activeCompoId = state.compos[0].id;
       saveState();
@@ -1830,7 +2100,7 @@
     }
 
     // =========================================================================
-    // EXPORT PNG HD (CANVAS 2D — TERRAIN XV + 8 REMPLAÇANTS INCLUS)
+    // EXPORT PNG HD (CANVAS 2D — TERRAIN XV + 8 REMPLAÇANTS INCLUS, CORS-SAFE)
     // =========================================================================
     function openExportModal() {
       const compo = getActiveCompo();
@@ -1844,16 +2114,30 @@
       document.getElementById('export-modal').classList.add('hidden');
     }
 
-    function loadImageSafe(url) {
+    function loadSingleImgCors(src, timeoutMs = 5500) {
       return new Promise((resolve) => {
-        if (!url) return resolve(null);
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        const timer = setTimeout(() => resolve(null), 7000);
+        const timer = setTimeout(() => resolve(null), timeoutMs);
         img.onload = () => { clearTimeout(timer); resolve(img); };
         img.onerror = () => { clearTimeout(timer); resolve(null); };
-        img.src = url;
+        img.src = src;
       });
+    }
+
+    // Loads image with CORS for Canvas; falls back to wsrv.nl proxy if host (e.g. Fandom) lacks CORS headers
+    async function loadImageSafeForCanvas(url) {
+      if (!url) return null;
+      if (url.startsWith('data:')) return await loadSingleImgCors(url, 3000);
+
+      // 1. Direct CORS attempt (works natively for Wikimedia / Blizzard)
+      const direct = await loadSingleImgCors(url, 4500);
+      if (direct) return direct;
+
+      // 2. CORS proxy fallback for Fandom / arbitrary web URLs
+      const cleanUrl = url.replace(/^https?:\/\//i, '');
+      const proxiedUrl = `https://wsrv.nl/?url=${encodeURIComponent(cleanUrl)}&w=500&output=png`;
+      return await loadSingleImgCors(proxiedUrl, 6000);
     }
 
     function drawRoundedRect(ctx, x, y, w, h, r) {
@@ -1888,14 +2172,12 @@
       drawRoundedRect(ctx, x, y, w, h, 18);
       ctx.clip();
 
-      // Background fallback gradient
       const bgGrad = ctx.createLinearGradient(x, y, x, y + h);
       bgGrad.addColorStop(0, '#27272a');
       bgGrad.addColorStop(1, '#09090b');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(x, y, w, h);
 
-      // Subtle color glow
       const glow = ctx.createRadialGradient(x + w / 2, y + h * 0.3, 10, x + w / 2, y + h * 0.3, w * 0.9);
       glow.addColorStop(0, themeColor + '66');
       glow.addColorStop(1, 'transparent');
@@ -1912,7 +2194,6 @@
         ctx.fillText(getInitials(player.name), x + w / 2, y + h * 0.44);
       }
 
-      // Bottom dark gradient for crisp name readability
       const fade = ctx.createLinearGradient(x, y + h * 0.42, x, y + h);
       fade.addColorStop(0, 'rgba(0,0,0,0)');
       fade.addColorStop(0.55, 'rgba(0,0,0,0.55)');
@@ -1920,7 +2201,6 @@
       ctx.fillStyle = fade;
       ctx.fillRect(x, y, w, h);
 
-      // Top-left jersey number badge
       drawRoundedRect(ctx, x + 10, y + 10, 34, 30, 9);
       ctx.fillStyle = 'rgba(0,0,0,0.78)';
       ctx.fill();
@@ -1934,7 +2214,6 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(String(player.slot), x + 27, y + 25.5);
 
-      // Top-right Captain / Kicker badges
       let rightOffset = x + w - 10;
       if (player.kicker) {
         drawRoundedRect(ctx, rightOffset - 26, y + 10, 26, 26, 7);
@@ -1954,7 +2233,6 @@
         ctx.fillText('C', rightOffset - 13, y + 23.5);
       }
 
-      // Player Name
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#ffffff';
@@ -1966,7 +2244,6 @@
       }
       ctx.fillText(displayName, x + 11, y + h - (includeStats ? 28 : 14));
 
-      // Tiny optional stats / position line
       if (includeStats) {
         const pos = POSITIONS[player.slot]?.short || '';
         ctx.font = '700 12px Inter, sans-serif';
@@ -1979,7 +2256,6 @@
 
       ctx.restore();
 
-      // Card outer border
       drawRoundedRect(ctx, x, y, w, h, 18);
       ctx.strokeStyle = themeColor + 'cc';
       ctx.lineWidth = 2.5;
@@ -2002,30 +2278,25 @@
       const ctx = canvas.getContext('2d');
       const theme = compo.themeColor || '#38bdf8';
 
-      // Preload all 23 player images in parallel
       const imgMap = {};
       await Promise.all(
         Object.values(compo.slots).map(async (p) => {
-          imgMap[p.slot] = await loadImageSafe(p.imageUrl);
+          imgMap[p.slot] = await loadImageSafeForCanvas(p.imageUrl);
         })
       );
 
-      // 1. Dark Outer Background
       ctx.fillStyle = '#09090b';
       ctx.fillRect(0, 0, W, H);
 
-      // 2. Header Banner
       const hdrGrad = ctx.createLinearGradient(0, 0, W, 170);
       hdrGrad.addColorStop(0, '#18181b');
       hdrGrad.addColorStop(1, '#09090b');
       ctx.fillStyle = hdrGrad;
       ctx.fillRect(0, 0, W, 165);
 
-      // Accent top bar
       ctx.fillStyle = theme;
       ctx.fillRect(0, 0, W, 8);
 
-      // Team Badge Box
       drawRoundedRect(ctx, 56, 38, 92, 92, 22);
       ctx.fillStyle = theme + '26';
       ctx.fill();
@@ -2038,7 +2309,6 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(compo.badge || 'XV', 102, 85);
 
-      // Team Title & Group
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#ffffff';
@@ -2049,7 +2319,6 @@
       ctx.font = '700 22px Inter, sans-serif';
       ctx.fillText(`${(compo.group || 'Équipe').toUpperCase()}  •  RUGBY XV  •  BANC ${compo.benchFormat || '5-3'}`, 172, 126);
 
-      // Right Branding
       ctx.textAlign = 'right';
       ctx.fillStyle = '#38bdf8';
       ctx.font = '900 28px Outfit, sans-serif';
@@ -2058,7 +2327,6 @@
       ctx.font = '700 16px Inter, sans-serif';
       ctx.fillText('FEUILLE DE MATCH (23 JOUEURS)', W - 56, 114);
 
-      // 3. Rugby Pitch Area
       const pitchX = 48;
       const pitchY = 185;
       const pitchW = W - 96;
@@ -2075,7 +2343,6 @@
       ctx.fillStyle = pGrad;
       ctx.fillRect(pitchX, pitchY, pitchW, pitchH);
 
-      // Grass stripes
       for (let i = 0; i < 12; i++) {
         if (i % 2 === 0) {
           ctx.fillStyle = 'rgba(16, 185, 129, 0.045)';
@@ -2083,18 +2350,15 @@
         }
       }
 
-      // Field Markings
       ctx.strokeStyle = 'rgba(255,255,255,0.16)';
       ctx.lineWidth = 2.5;
       ctx.strokeRect(pitchX + 34, pitchY + 34, pitchW - 68, pitchH - 68);
 
-      // Try lines
       ctx.beginPath();
       ctx.moveTo(pitchX + 34, pitchY + 125); ctx.lineTo(pitchX + pitchW - 34, pitchY + 125);
       ctx.moveTo(pitchX + 34, pitchY + pitchH - 125); ctx.lineTo(pitchX + pitchW - 34, pitchY + pitchH - 125);
       ctx.stroke();
 
-      // Halfway line & circle
       ctx.beginPath();
       ctx.moveTo(pitchX + 34, pitchY + pitchH / 2); ctx.lineTo(pitchX + pitchW - 34, pitchY + pitchH / 2);
       ctx.stroke();
@@ -2102,7 +2366,6 @@
       ctx.arc(W / 2, pitchY + pitchH / 2, 90, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Dashed 22m lines
       ctx.save();
       ctx.setLineDash([14, 12]);
       ctx.beginPath();
@@ -2112,13 +2375,11 @@
       ctx.restore();
       ctx.restore();
 
-      // Pitch Border
       drawRoundedRect(ctx, pitchX, pitchY, pitchW, pitchH, 32);
       ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // 4. Draw 15 Starter Cards (Full-Bleed Portrait)
       const rows = compo.flipPitch ? [...PITCH_ROWS_DEFAULT].reverse() : PITCH_ROWS_DEFAULT;
       const cardW = 192;
       const cardH = 228;
@@ -2138,7 +2399,6 @@
         });
       });
 
-      // 5. Draw Bench Section (Remplaçants 16-23)
       const benchBoxY = 1742;
       const benchBoxH = 448;
       drawRoundedRect(ctx, 48, benchBoxY, W - 96, benchBoxH, 30);
@@ -2159,7 +2419,6 @@
       ctx.font = '700 18px Inter, sans-serif';
       ctx.fillText(`FORMAT BANC ${compo.benchFormat || '5-3'}`, W - 84, benchBoxY + 50);
 
-      // 8 bench cards across 1 wide row (4x2? No, 8 cards side-by-side at 166px wide fits perfectly inside 1504px!)
       const bCardW = 166;
       const bCardH = 228;
       const bGap = 16;
@@ -2173,7 +2432,6 @@
         drawExportCard(ctx, compo.slots[s], imgMap[s], x, bY, bCardW, bCardH, theme, includeStats);
       }
 
-      // Footer note
       ctx.textAlign = 'center';
       ctx.fillStyle = '#52525b';
       ctx.font = '700 16px Inter, sans-serif';
