@@ -319,6 +319,54 @@
         Nouveau Tournoi
       </button>
 
+      <!-- Switcher Logo SMALL BRACKETS -->
+      <div id="app-switcher" class="relative mb-6">
+        <button
+          type="button"
+          onclick="toggleAppSwitcher(event)"
+          class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-900/80 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-400/40 transition group text-left"
+        >
+          <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 shrink-0">
+            <i data-lucide="trophy" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="font-display font-extrabold text-sm tracking-wide text-white truncate">SMALL BRACKETS</div>
+            <div class="text-[11px] text-zinc-400 truncate">Changer d'espace</div>
+          </div>
+          <i id="app-switcher-chevron" data-lucide="chevron-down" class="w-4 h-4 text-zinc-400 group-hover:text-sky-400 transition-transform duration-200 shrink-0"></i>
+        </button>
+      
+        <!-- Menu déroulant -->
+        <div 
+          id="app-switcher-menu"
+          class="hidden absolute left-0 right-0 top-full mt-2 p-1.5 rounded-2xl bg-zinc-950/95 backdrop-blur-xl border border-zinc-800 shadow-2xl shadow-black/60 z-50 space-y-1"
+        >
+          <a
+            href="./index.html"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-sky-500/10 border border-sky-400/30 text-white"
+          >
+            <i data-lucide="trophy" class="w-4 h-4 text-sky-400 shrink-0"></i>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold truncate">SMALL BRACKETS</div>
+              <div class="text-[10px] text-sky-300/80 truncate">Tournois & classements</div>
+            </div>
+            <i data-lucide="check" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
+          </a>
+      
+          <a
+            href="./page2.html"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-300 hover:text-white hover:bg-zinc-900 border border-transparent transition"
+          >
+            <i data-lucide="sparkles" class="w-4 h-4 text-zinc-400 shrink-0"></i>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold truncate">Nouvelle Page</div>
+              <div class="text-[10px] text-zinc-500 truncate">Page test</div>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+          </a>
+        </div>
+      </div>
+
       <nav class="space-y-1.5" id="sidebar-nav">
         <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
           <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
@@ -2244,6 +2292,26 @@
       ov.classList.toggle('hidden', isOpen);
     }
 
+    window.toggleAppSwitcher = function(event) {
+      event.stopPropagation();
+      const menu = document.getElementById('app-switcher-menu');
+      const chevron = document.getElementById('app-switcher-chevron');
+      if (!menu) return;
+      const isHidden = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !isHidden);
+      if (chevron) chevron.classList.toggle('rotate-180', isHidden);
+    };
+    
+    document.addEventListener('click', (event) => {
+      const container = document.getElementById('app-switcher');
+      const menu = document.getElementById('app-switcher-menu');
+      const chevron = document.getElementById('app-switcher-chevron');
+      if (container && menu && !container.contains(event.target)) {
+        menu.classList.add('hidden');
+        if (chevron) chevron.classList.remove('rotate-180');
+      }
+    });
+    
     function updateSidebarBadges() {
       const bt = document.getElementById('badge-tournaments');
       const bp = document.getElementById('badge-players');
