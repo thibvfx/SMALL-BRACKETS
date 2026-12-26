@@ -612,7 +612,8 @@
       double_elim: 'Double Élimination',
       round_robin: 'Championnat (Round Robin)',
       swiss: 'Système Suisse',
-      groups_playoffs: 'Poules + Phase Finale'
+      groups_playoffs: 'Poules + Phase Finale',
+      knockout: 'Coupe du Monde (Phases Finales)'
     };
 
     const FORMAT_SHORT = {
@@ -620,7 +621,8 @@
       double_elim: 'Double Élim.',
       round_robin: 'Round Robin',
       swiss: 'Suisse',
-      groups_playoffs: 'Poules + Playoffs'
+      groups_playoffs: 'Poules + Playoffs',
+      knockout: 'Coupe du Monde'
     };
 
     // -------------------------------------------------------------------------
@@ -800,7 +802,7 @@
       if (m.stage === 'group' || t.format === 'round_robin' || t.format === 'swiss') return 'default';
 
       const allMatches = t.matches || [];
-      if (t.format === 'single_elim' || m.stage === 'playoff') {
+      if ((t.format === 'single_elim' || t.format === 'knockout') || m.stage === 'playoff') {
         const upperMatches = allMatches.filter(x => x.stage === m.stage && x.bracket === 'upper');
         const maxRound = upperMatches.reduce((mx, x) => Math.max(mx, Number(x.round || 0)), 0);
         const r = Number(m.round || 0);
@@ -1714,7 +1716,7 @@
       const renderReadOnlyTeamTable = (teamName, players, teamStats, pStatsMap, accentText) => {
         if (cfg.customStats.length === 0) return '';
         const totals = {};
-        cfg.customStats.filter(cs => cs.type === 'number').forEach(cs => { totals[cs.key] = 0; });
+        cfg.customStats.filter(cs => cs.type === 'number' || cs.type === 'average' || cs.type === 'percentage').forEach(cs => { totals[cs.key] = 0; });
         return `
           <div class="rounded-xl bg-zinc-950 border border-zinc-800 overflow-hidden">
             <div class="px-3.5 py-2 border-b border-zinc-800 bg-zinc-900/60 text-xs font-bold ${accentText}">${escapeHtml(teamName)}</div>
@@ -1743,7 +1745,10 @@
                             totals[cs.key] += Number(raw);
                           }
                           const valStr = raw !== undefined && raw !== null && String(raw).trim() !== '' ? String(raw) : '—';
-                          return `<td class="py-2 px-2.5 text-center ${cs.type === 'number' ? 'font-bold text-emerald-300' : 'text-sky-200'}">${escapeHtml(valStr)}</td>`;
+                          const isNumLike = cs.type === 'number' || cs.type === 'average' || cs.type === 'percentage';
+                          const cellColor = cs.type === 'percentage' ? 'text-violet-300' : (cs.type === 'average' ? 'text-indigo-300' : (cs.type === 'number' ? 'text-emerald-300' : 'text-sky-200'));
+                          const valSuffix = cs.type === 'percentage' ? '%' : '';
+                          return `<td class="py-2 px-2.5 text-center ${isNumLike ? 'font-bold ' + cellColor : 'text-sky-200'}">${escapeHtml(valStr)}${valSuffix}</td>`;
                         }).join('')}
                       </tr>
                     `;
@@ -1752,9 +1757,11 @@
                     <tr class="bg-zinc-900/70 font-bold border-t border-zinc-700/80">
                       <td class="py-2 px-3 text-[11px] uppercase text-zinc-300">Total Équipe</td>
                       ${cfg.customStats.map(cs => {
-                        if (cs.type === 'number') {
+                        if (cs.type === 'number' || cs.type === 'average' || cs.type === 'percentage') {
                           const v = totals[cs.key] || Number(teamStats?.[cs.key] || 0);
-                          return `<td class="py-2 px-2.5 text-center text-amber-300 font-display">${v}</td>`;
+                          const tColor = cs.type === 'percentage' ? 'text-violet-300' : (cs.type === 'average' ? 'text-indigo-300' : 'text-amber-300');
+                          const tSuffix = cs.type === 'percentage' ? '%' : '';
+                          return `<td class="py-2 px-2.5 text-center ${tColor} font-display">${v}${tSuffix}</td>`;
                         }
                         return `<td class="py-2 px-2.5 text-center text-zinc-400">${escapeHtml(teamStats?.[cs.key] || '—')}</td>`;
                       }).join('')}
@@ -3370,7 +3377,7 @@
         return standings;
       }
 
-      if (t.format === 'single_elim' || (t.format === 'groups_playoffs' && t.playoffsStarted)) {
+      if ((t.format === 'single_elim' || t.format === 'knockout') || (t.format === 'groups_playoffs' && t.playoffsStarted)) {
         const stageName = t.format === 'groups_playoffs' ? 'playoff' : 'main';
         const bracketMatches = (t.matches || []).filter(m => m.stage === stageName && m.bracket === 'upper');
         const thirdMatch = (t.matches || []).find(m => m.stage === stageName && m.bracket === 'third');
@@ -3457,7 +3464,7 @@
       if (t.status === 'completed') return;
       const matches = t.matches || [];
 
-      if (t.format === 'single_elim') {
+      if (t.format === 'single_elim' || t.format === 'knockout') {
         const playable = matches.filter(m => m.status !== 'bye');
         if (playable.length > 0 && playable.every(m => m.status === 'completed')) {
           t.status = 'completed';
@@ -4867,7 +4874,7 @@
         const stageProgress = new Map();
         entries.forEach(e => stageProgress.set(e.id, { round: 0, label: 'En lice' }));
 
-        if (t.format === 'single_elim' || (t.format === 'groups_playoffs' && t.playoffsStarted)) {
+        if ((t.format === 'single_elim' || t.format === 'knockout') || (t.format === 'groups_playoffs' && t.playoffsStarted)) {
           const stageName = t.format === 'groups_playoffs' ? 'playoff' : 'main';
           const upper = (t.matches || []).filter(m => m.stage === stageName && m.bracket === 'upper');
           const third = (t.matches || []).find(m => m.stage === stageName && m.bracket === 'third');
@@ -5150,7 +5157,7 @@
         `;
       };
 
-      if (t.format === 'single_elim') {
+      if (t.format === 'single_elim' || t.format === 'knockout') {
         const upper = matches.filter(m => m.bracket === 'upper');
         const third = matches.find(m => m.bracket === 'third');
         return `
@@ -5268,6 +5275,14 @@
           <div class="space-y-8">
             ${podiumHtml}
 
+            ${!t.playoffsStarted ? `
+              <div class="space-y-4">
+                <button type="button" data-edit-only onclick="startGroupsPlayoffs('${t.id}')" class="w-full bg-sky-400 hover:bg-sky-300 text-zinc-950 font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-sky-500/20">
+                  <i data-lucide="play" class="w-4 h-4"></i> Lancer la Phase Finale
+                </button>
+                <p class="text-xs text-zinc-500 text-center">${qualPerGroup} qualifié${qualPerGroup > 1 ? 's' : ''} par poule seront promus en playoffs.</p>
+              </div>
+            ` : ''}
             ${t.playoffsStarted ? `
               <div class="space-y-5">
                 <h3 class="font-display font-bold text-lg text-amber-300 flex items-center gap-2">
@@ -5937,7 +5952,7 @@
       const wmTextColors = ['text-emerald-300', 'text-sky-300', 'text-amber-300', 'text-orange-300', 'text-rose-300', 'text-yellow-300'];
 
       const textCols = cfg.customStats.filter(cs => cs.type === 'text');
-      const numCols = cfg.customStats.filter(cs => cs.type === 'number');
+      const numCols = cfg.customStats.filter(cs => cs.type === 'number' || cs.type === 'average' || cs.type === 'percentage');
 
       return `
         <div class="space-y-6">
@@ -6220,6 +6235,22 @@
                         ${numCols.map(cs => {
                           const totalVal = r.customNumbers[cs.key] || 0;
                           const avgVal = r.played > 0 ? (totalVal / r.played).toFixed(1) : '0';
+                          if (cs.type === 'percentage') {
+                            return `
+                              <td class="py-3 px-3 text-center">
+                                <div class="font-display font-bold text-violet-300">${totalVal}%</div>
+                                ${r.played > 0 ? `<div class="text-[10px] text-zinc-500">moy. ${avgVal}%</div>` : ''}
+                              </td>
+                            `;
+                          }
+                          if (cs.type === 'average') {
+                            return `
+                              <td class="py-3 px-3 text-center">
+                                <div class="font-display font-bold text-indigo-300">${avgVal}</div>
+                                <div class="text-[10px] text-zinc-500">sur ${r.played} match${r.played > 1 ? 's' : ''}</div>
+                              </td>
+                            `;
+                          }
                           return `
                             <td class="py-3 px-3 text-center">
                               <div class="font-display font-bold text-emerald-300">${totalVal}</div>
@@ -6318,6 +6349,22 @@
                             ${numCols.map(cs => {
                               const tot = pr.customNumbers[cs.key] || 0;
                               const avg = pr.denom > 0 ? (tot / pr.denom).toFixed(1) : '0';
+                              if (cs.type === 'percentage') {
+                                return `
+                                  <td class="py-3 px-3 text-center">
+                                    <div class="font-display font-bold text-violet-300">${tot}%</div>
+                                    ${pr.denom > 0 ? `<div class="text-[10px] text-zinc-500">moy. ${avg}%</div>` : ''}
+                                  </td>
+                                `;
+                              }
+                              if (cs.type === 'average') {
+                                return `
+                                  <td class="py-3 px-3 text-center">
+                                    <div class="font-display font-bold text-indigo-300">${avg}</div>
+                                    <div class="text-[10px] text-zinc-500">sur ${pr.denom} match${pr.denom > 1 ? 's' : ''}</div>
+                                  </td>
+                                `;
+                              }
                               return `
                                 <td class="py-3 px-3 text-center">
                                   <div class="font-display font-bold text-emerald-300">${tot}</div>
@@ -7642,7 +7689,9 @@
             <div class="flex items-center gap-2">
               <input type="text" value="${escapeHtml(cs.label || '')}" oninput="updateTempCustomStat(${idx}, 'label', this.value)" placeholder="Ex: Side, Camp, Kills, Personnage..." class="gm-cs-label flex-1 px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-400" />
               <select onchange="updateTempCustomStat(${idx}, 'type', this.value)" class="gm-cs-type px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 focus:outline-none focus:border-sky-400">
-                <option value="number" ${!isText ? 'selected' : ''}>Nombre (cumul)</option>
+                <option value="number" ${cs.type === 'number' ? 'selected' : ''}>Nombre (cumul)</option>
+                <option value="average" ${cs.type === 'average' ? 'selected' : ''}>Moyenne par match</option>
+                <option value="percentage" ${cs.type === 'percentage' ? 'selected' : ''}>Pourcentage (0-100)</option>
                 <option value="text" ${isText ? 'selected' : ''}>Texte / Choix (comptage)</option>
               </select>
               <button type="button" onclick="removeTempCustomStat(${idx})" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition">
@@ -7664,7 +7713,7 @@
       tempGameCustomStats.push({
         key: 'stat_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
         label: '',
-        type: defaultType === 'text' ? 'text' : 'number',
+        type: defaultType,
         options: [],
         optionsText: ''
       });
@@ -7790,6 +7839,12 @@
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button type="button" onclick="addTempCustomStat('number')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition">
                     + Nombre
+                  </button>
+                  <button type="button" onclick="addTempCustomStat('average')" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-indigo-300 text-xs font-bold transition">
+                    + Moyenne
+                  </button>
+                  <button type="button" onclick="addTempCustomStat('percentage')" class="px-2.5 py-1 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/35 text-violet-300 text-xs font-bold transition">
+                    + Pourcentage
                   </button>
                   <button type="button" onclick="addTempCustomStat('text')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 text-xs font-bold transition">
                     + Texte / Choix
@@ -8202,10 +8257,10 @@
         let matches = [];
         const extraProps = {};
 
-        if (format === 'single_elim') {
+        if (format === 'single_elim' || format === 'knockout') {
           const thirdPlace = !!document.getElementById('tw-opt-third')?.checked;
           extraProps.thirdPlaceMatch = thirdPlace;
-          matches = generateSingleElimMatches(entryIds, thirdPlace, 'SE');
+          matches = generateSingleElimMatches(entryIds, thirdPlace, format === 'knockout' ? 'KO' : 'SE');
         } else if (format === 'double_elim') {
           matches = generateDoubleElimMatches(entryIds);
         } else if (format === 'round_robin') {
@@ -8269,6 +8324,14 @@
             <input id="tw-opt-third" type="checkbox" checked class="rounded bg-zinc-900 border-zinc-700 text-sky-400" />
             Inclure un match pour la 3e place (Petite Finale)
           </label>
+        `;
+      } else if (fmt === 'knockout') {
+        box.innerHTML = `
+          <label class="inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+            <input id="tw-opt-third" type="checkbox" checked class="rounded bg-zinc-900 border-zinc-700 text-sky-400" />
+            Inclure un match pour la 3e place (Petite Finale)
+          </label>
+          <p class="text-xs text-zinc-400 mt-2">Tableau à élimination directe type Coupe du Monde : 8es, Quarts, Demies, Finale.</p>
         `;
       } else if (fmt === 'double_elim') {
         box.innerHTML = `<p class="text-xs text-zinc-400">Upper Bracket + Lower Bracket + Grande Finale avec Bracket Reset automatique (min. 4 participants).</p>`;
@@ -8622,6 +8685,22 @@
             </div>
           </div>
 
+            ${Number(t.teamSize || 1) > 1 && t.teams && t.teams.length > 0 ? `
+            <div class="rounded-2xl bg-zinc-950/80 border border-sky-500/25 p-4 space-y-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                <i data-lucide="users" class="w-4 h-4"></i> Noms des équipes
+              </div>
+              <div class="space-y-2">
+                ${t.teams.map((tm, idx) => `
+                  <div class="flex items-center gap-2">
+                    <input type="text" value="${escapeHtml(tm.name || `Équipe ${idx + 1}`)}" oninput="editTournamentTeamName('${t.id}', ${idx}, this.value)" placeholder="Nom de l'équipe" class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold text-white focus:outline-none focus:border-sky-400" />
+                    <span class="text-[11px] text-zinc-500 shrink-0">${(tm.playerIds || []).length} membre${(tm.playerIds || []).length > 1 ? 's' : ''}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            ` : ''}
+
           <div class="flex justify-end gap-2 pt-3 border-t border-zinc-800">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium transition">Annuler</button>
             <button type="submit" class="px-5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold transition">Enregistrer</button>
@@ -8654,6 +8733,16 @@
         render();
         showToast('Règles et barème du tournoi mis à jour !');
       });
+    }
+
+    async function editTournamentTeamName(tournamentId, teamIdx, newName) {
+      const t = getTournament(tournamentId);
+      if (!t || !Array.isArray(t.teams) || !t.teams[teamIdx]) return;
+      const clean = (newName || '').trim();
+      if (!clean) return;
+      t.teams[teamIdx].name = clean;
+      await saveDoc('tournaments', t);
+      render();
     }
 
     // -------------------------------------------------------------------------
@@ -8942,7 +9031,7 @@
       readActiveScoreModalInputs();
       const { bo, games, cfg, e1, e2, team1Players, team2Players } = scoreModalCtx;
       const activeGames = games.slice(0, bo);
-      const numCols = cfg.customStats.filter(cs => cs.type === 'number');
+      const numCols = cfg.customStats.filter(cs => cs.type === 'number' || cs.type === 'average' || cs.type === 'percentage');
 
       const calcPlayerSeriesTotals = (players) => players.map(pl => {
         const totals = {};
@@ -9018,7 +9107,16 @@
                       <tr>
                         <td class="py-2 px-3 font-semibold text-white">${escapeHtml(r.pl.name)}</td>
                         <td class="py-2 px-3 font-semibold ${r.cls}">${escapeHtml(r.team)}</td>
-                        ${numCols.map(cs => `<td class="py-2 px-3 text-center font-display font-bold text-emerald-300">${r.totals[cs.key] || 0}</td>`).join('')}
+                        ${numCols.map(cs => {
+                        const val = r.totals[cs.key] || 0;
+                        if (cs.type === 'percentage') {
+                          return `<td class="py-2 px-3 text-center font-display font-bold text-violet-300">${val}%</td>`;
+                        }
+                        if (cs.type === 'average') {
+                          return `<td class="py-2 px-3 text-center font-display font-bold text-indigo-300">${val}</td>`;
+                        }
+                        return `<td class="py-2 px-3 text-center font-display font-bold text-emerald-300">${val}</td>`;
+                      }).join('')}
                       </tr>
                     `).join('')}
                   </tbody>
@@ -9087,9 +9185,11 @@
                 <thead>
                   <tr class="text-[10px] uppercase tracking-wider text-zinc-400 border-b border-zinc-800 bg-zinc-950">
                     <th class="py-2.5 px-3 text-left sticky left-0 bg-zinc-950 z-10 min-w-[140px]">Joueur</th>
-                    ${cfg.customStats.map(cs => `
-                      <th class="py-2.5 px-2.5 text-center ${cs.type === 'number' ? 'text-emerald-300 min-w-[92px]' : 'text-sky-300 min-w-[155px]'}">${escapeHtml(cs.label)}</th>
-                    `).join('')}
+                    ${cfg.customStats.map(cs => {
+                      const isNumLike = cs.type === 'number' || cs.type === 'average' || cs.type === 'percentage';
+                      const color = cs.type === 'percentage' ? 'text-violet-300' : (cs.type === 'average' ? 'text-indigo-300' : 'text-emerald-300');
+                      return `<th class="py-2.5 px-2.5 text-center ${isNumLike ? color + ' min-w-[92px]' : 'text-sky-300 min-w-[155px]'}">${escapeHtml(cs.label)}</th>`;
+                    }).join('')}
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-800/70">
@@ -9106,15 +9206,18 @@
                         ${cfg.customStats.map((cs, csIdx) => {
                           const rawVal = ps[cs.key] !== undefined && ps[cs.key] !== null ? String(ps[cs.key]) : '';
                           const inputId = `sm-g${gi}-s${sideNum}-p${pIdx}-c${csIdx}`;
-                          if (cs.type === 'number') {
+                          const isNumLike = cs.type === 'number' || cs.type === 'average' || cs.type === 'percentage';
+                          if (isNumLike) {
                             const numVal = rawVal !== '' && !Number.isNaN(Number(rawVal)) ? Number(rawVal) : 0;
                             totals[cs.key] += numVal;
+                            const inpColor = cs.type === 'percentage' ? 'text-violet-300' : (cs.type === 'average' ? 'text-indigo-300' : 'text-emerald-300');
+                            const placeholder = cs.type === 'percentage' ? '0-100' : (cs.type === 'average' ? '0.0' : '0');
                             return `
                               <td class="py-2 px-2 text-center">
-                                <input id="${inputId}" type="number" step="any" value="${escapeHtml(rawVal)}" placeholder="0"
+                                <input id="${inputId}" type="number" step="any" value="${escapeHtml(rawVal)}" placeholder="${placeholder}"
                                   data-pid="${escapeHtml(pl.id)}" data-side="${sideNum}" data-key="${escapeHtml(cs.key)}"
                                   oninput="updateScoreModalTeamTotal(${gi}, ${sideNum}, '${escapeHtml(cs.key)}')"
-                                  class="sm-pstat-inp w-20 px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-center font-display font-bold text-xs text-emerald-300 focus:outline-none focus:border-sky-400" />
+                                  class="sm-pstat-inp w-20 px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-center font-display font-bold text-xs ${inpColor} focus:outline-none focus:border-sky-400" />
                               </td>
                             `;
                           }
@@ -9147,8 +9250,10 @@
                     <tr class="bg-zinc-900/75 border-t border-zinc-700/80">
                       <td class="py-2.5 px-3 text-[11px] font-extrabold uppercase text-zinc-300 sticky left-0 bg-zinc-900 z-10 border-r border-zinc-800/60">Total Équipe</td>
                       ${cfg.customStats.map(cs => {
-                        if (cs.type === 'number') {
-                          return `<td class="sm-team-total py-2.5 px-2.5 text-center font-display font-extrabold text-amber-300" data-side="${sideNum}" data-key="${escapeHtml(cs.key)}">${totals[cs.key] || 0}</td>`;
+                        if (cs.type === 'number' || cs.type === 'average' || cs.type === 'percentage') {
+                          const tColor = cs.type === 'percentage' ? 'text-violet-300' : (cs.type === 'average' ? 'text-indigo-300' : 'text-amber-300');
+                          const tSuffix = cs.type === 'percentage' ? '%' : '';
+                          return `<td class="sm-team-total py-2.5 px-2.5 text-center font-display font-extrabold ${tColor}" data-side="${sideNum}" data-key="${escapeHtml(cs.key)}">${totals[cs.key] || 0}${tSuffix}</td>`;
                         }
                         return `<td class="py-2.5 px-2.5 text-center text-[10px] text-zinc-500">—</td>`;
                       }).join('')}
@@ -9892,6 +9997,7 @@
       togglePlayerInWizardTeam,
       renderTournamentFullStats,
       openTournamentEditModal,
+      editTournamentTeamName,
       selectMatchCustomOption,
       openScoreModal,
       autoUpdateWinnerChoice,
