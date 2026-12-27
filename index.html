@@ -808,7 +808,7 @@
       if (m.stage === 'group' || t.format === 'round_robin' || t.format === 'swiss') return 'default';
 
       const allMatches = t.matches || [];
-      if ((t.format === 'single_elim' || t.format === 'knockout') || m.stage === 'playoff') {
+      if ((t.format === 'single_elim' || t.format === 'knockout' || t.format === 'team_duel') || m.stage === 'playoff') {
         const upperMatches = allMatches.filter(x => x.stage === m.stage && x.bracket === 'upper');
         const maxRound = upperMatches.reduce((mx, x) => Math.max(mx, Number(x.round || 0)), 0);
         const r = Number(m.round || 0);
@@ -3274,12 +3274,11 @@
       const playersB = (teamB.playerIds || []).slice(0, teamSize);
 
       const matches = [];
-      let matchIdx = 0;
 
       // Phase 1 : Matchs 1v1 (A_i vs B_i pour chaque index)
       for (let i = 0; i < teamSize; i++) {
         matches.push({
-          id: `TD-1v1-${i + 1}`,
+          id: 'TD-1v1-' + (i + 1),
           stage: 'team_duel',
           round: 1,
           matchType: '1v1',
@@ -3295,14 +3294,12 @@
             player2Id: playersB[i] || null,
             teamAId: teamA.id,
             teamBId: teamB.id,
-            duelLabel: `Joueur ${i + 1}`
+            duelLabel: 'Joueur ' + (i + 1)
           }
         });
-        matchIdx++;
       }
 
       // Phase 2 : Matchs 2v2 (round-robin des doublets)
-      // Doublets fixes : [0,1], [2,3], etc.
       const doubletsA = [];
       const doubletsB = [];
       for (let i = 0; i < playersA.length; i += 2) {
@@ -3312,13 +3309,12 @@
         doubletsB.push(playersB.slice(i, i + 2));
       }
 
-      let doubletRound = 2;
-      doubletsA.forEach((da, ai) => {
-        doubletsB.forEach((db, bi) => {
+      doubletsA.forEach(function(da, ai) {
+        doubletsB.forEach(function(db, bi) {
           matches.push({
-            id: `TD-2v2-${ai + 1}-${bi + 1}`,
+            id: 'TD-2v2-' + (ai + 1) + '-' + (bi + 1),
             stage: 'team_duel',
-            round: doubletRound,
+            round: 2,
             matchType: '2v2',
             duelIndex: null,
             p1Id: teamA.id,
@@ -3332,10 +3328,9 @@
               player2Ids: db,
               teamAId: teamA.id,
               teamBId: teamB.id,
-              duelLabel: `Doublet ${ai + 1} vs Doublet ${bi + 1}`
+              duelLabel: 'Doublet ' + (ai + 1) + ' vs Doublet ' + (bi + 1)
             }
           });
-          matchIdx++;
         });
       });
 
@@ -3467,9 +3462,9 @@
 
       if (t.format === 'team_duel') {
         const ptsCfg = getTournamentPointsConfig(t);
-        entries.forEach(e => {
+        entries.forEach((e) => {
           let points = 0, wins = 0, losses = 0, scored = 0, conceded = 0;
-          (t.matches || []).forEach(m => {
+          (t.matches || []).forEach((m) => {
             if (m.stage !== 'team_duel' || m.status !== 'completed') return;
             if (m.p1Id !== e.id && m.p2Id !== e.id) return;
             const s1 = Number(m.score1 || 0);
@@ -3489,7 +3484,7 @@
           standings.push({ entryId: e.id, playerId: e.id, rank: 0, label: '', points, wins, losses, scored, conceded });
         });
         standings.sort((a, b) => b.points - a.points || b.wins - a.wins || (b.scored - b.conceded) - (a.scored - a.conceded));
-        standings.forEach((s, idx) => { s.rank = idx + 1; s.label = s.rank === 1 ? '1er' : `${s.rank}e`; });
+        standings.forEach((s, idx) => { s.rank = idx + 1; s.label = s.rank === 1 ? '1er' : s.rank + 'e'; });
         return standings;
       }
 
@@ -3580,7 +3575,7 @@
       if (t.status === 'completed') return;
       const matches = t.matches || [];
 
-      if (t.format === 'single_elim' || t.format === 'knockout') {
+      if (t.format === 'single_elim') {
         const playable = matches.filter(m => m.status !== 'bye');
         if (playable.length > 0 && playable.every(m => m.status === 'completed')) {
           t.status = 'completed';
@@ -4997,7 +4992,7 @@
         const stageProgress = new Map();
         entries.forEach(e => stageProgress.set(e.id, { round: 0, label: 'En lice' }));
 
-        if ((t.format === 'single_elim' || t.format === 'knockout') || (t.format === 'groups_playoffs' && t.playoffsStarted)) {
+        if (t.format === 'single_elim' || (t.format === 'groups_playoffs' && t.playoffsStarted)) {
           const stageName = t.format === 'groups_playoffs' ? 'playoff' : 'main';
           const upper = (t.matches || []).filter(m => m.stage === stageName && m.bracket === 'upper');
           const third = (t.matches || []).find(m => m.stage === stageName && m.bracket === 'third');
@@ -5280,7 +5275,7 @@
         `;
       };
 
-      if (t.format === 'single_elim' || t.format === 'knockout') {
+      if (t.format === 'single_elim' || t.format === 'knockout' || t.format === 'team_duel') {
         const upper = matches.filter(m => m.bracket === 'upper');
         const third = matches.find(m => m.bracket === 'third');
         return `
@@ -5459,19 +5454,16 @@
           <div class="space-y-8">
             ${podiumHtml}
 
-            <!-- Phase 1v1 -->
             <div class="space-y-4">
               <h3 class="font-display font-bold text-lg text-sky-300 flex items-center gap-2">
                 <i data-lucide="sword" class="w-5 h-5"></i> Phase 1v1 (Duel Joueur vs Joueur)
               </h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                ${matches1v1.map(m => {
+                ${matches1v1.map(function(m) {
                   const p1 = playersA[m.duelIndex ?? 0];
                   const p2 = playersB[m.duelIndex ?? 0];
                   return `
-                    <div onclick="openScoreModal('${t.id}', '${m.id}')" class="rounded-xl bg-zinc-950/90 border ${
-                      m.status === 'completed' ? 'border-zinc-700/90 hover:border-sky-400/70' : 'border-sky-400/35 hover:border-sky-400'
-                    } overflow-hidden transition cursor-pointer shadow-sm hover:shadow-sky-500/10">
+                    <div onclick="openScoreModal('${t.id}', '${m.id}')" class="rounded-xl bg-zinc-950/90 border border-sky-400/35 hover:border-sky-400 overflow-hidden transition cursor-pointer shadow-sm hover:shadow-sky-500/10">
                       <div class="divide-y divide-zinc-800/80">
                         <div class="flex items-center justify-between gap-2 px-3 py-2">
                           <div class="flex items-center gap-2 min-w-0">
@@ -5497,21 +5489,18 @@
               </div>
             </div>
 
-            <!-- Phase 2v2 -->
             <div class="space-y-4">
               <h3 class="font-display font-bold text-lg text-amber-300 flex items-center gap-2">
                 <i data-lucide="users" class="w-5 h-5"></i> Phase 2v2 (Doublets)
               </h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                ${matches2v2.map(m => {
+                ${matches2v2.map(function(m) {
                   const da = (m.details && m.details.player1Ids) || [];
                   const db = (m.details && m.details.player2Ids) || [];
                   const pa = da.map(pid => getParticipantInfo(pid, t) || { id: pid, name: 'Joueur' });
                   const pb = db.map(pid => getParticipantInfo(pid, t) || { id: pid, name: 'Joueur' });
                   return `
-                    <div onclick="openScoreModal('${t.id}', '${m.id}')" class="rounded-xl bg-zinc-950/90 border ${
-                      m.status === 'completed' ? 'border-zinc-700/90 hover:border-sky-400/70' : 'border-sky-400/35 hover:border-sky-400'
-                    } overflow-hidden transition cursor-pointer shadow-sm hover:shadow-sky-500/10">
+                    <div onclick="openScoreModal('${t.id}', '${m.id}')" class="rounded-xl bg-zinc-950/90 border border-sky-400/35 hover:border-sky-400 overflow-hidden transition cursor-pointer shadow-sm hover:shadow-sky-500/10">
                       <div class="p-3">
                         <div class="flex items-center justify-between gap-2 mb-1">
                           <div class="flex items-center gap-1 min-w-0">
@@ -8261,30 +8250,6 @@
       renderWizardParticipantsArea();
     }
 
-    // État temporaire pour les noms de bots en cours d'édition (évite le re-render à chaque frappe)
-    const wizardBotEdits = {};
-
-    function editWizardBotName(botId, newName) {
-      const bot = wizardState.bots.find(b => b.id === botId);
-      if (!bot) return;
-      const clean = (newName || '').trim();
-      if (!clean) return;
-      // Sauvegarde immédiate dans l'état (pas de re-render DOM ici)
-      bot.name = clean;
-      wizardBotEdits[botId] = clean;
-    }
-
-    function saveWizardBotName(botId) {
-      const newName = wizardBotEdits[botId];
-      if (!newName) return;
-      const bot = wizardState.bots.find(b => b.id === botId);
-      if (!bot) return;
-      bot.name = newName;
-      delete wizardBotEdits[botId];
-      // Re-render uniquement à la validation (blur)
-      renderWizardParticipantsArea();
-    }
-
     function openTournamentWizard(preselectedGameId = null) {
       if (state.games.length === 0) {
         showToast('Ajoutez d\'abord au moins un jeu avant de créer un tournoi.', 'info');
@@ -8503,21 +8468,21 @@
 
         if (format === 'team_duel') {
           const ts = Number(document.getElementById('tw-team-size')?.value || 2);
-          const validTeams = wizardState.teams.filter(tm => tm.name.trim() && tm.playerIds.length > 0);
+          const validTeams = wizardState.teams.filter(function(tm) { return tm.name.trim() && tm.playerIds.length > 0; });
           if (validTeams.length !== 2) {
             showToast('Le Duel d\'Équipes requiert exactement 2 équipes.', 'error');
             return;
           }
-          for (const tm of validTeams) {
-            if (tm.playerIds.length !== ts) {
-              showToast(`L'équipe "${tm.name}" doit avoir exactement ${ts} joueur${ts > 1 ? 's' : ''} (actuellement ${tm.playerIds.length}).`, 'error');
+          for (var i = 0; i < validTeams.length; i++) {
+            if (validTeams[i].playerIds.length !== ts) {
+              showToast('L\'équipe "' + validTeams[i].name + '" doit avoir exactement ' + ts + ' joueur' + (ts > 1 ? 's' : '') + ' (actuellement ' + validTeams[i].playerIds.length + ').', 'error');
               return;
             }
           }
           matches = generateTeamDuelMatches(validTeams, ts);
           extraProps.teamSize = ts;
           extraProps.teamDuelFormat = true;
-        } else if (format === 'single_elim' || format === 'knockout') {
+        } else if (format === 'knockout' || format === 'single_elim') {
           const thirdPlace = !!document.getElementById('tw-opt-third')?.checked;
           extraProps.thirdPlaceMatch = thirdPlace;
           matches = generateSingleElimMatches(entryIds, thirdPlace, format === 'knockout' ? 'KO' : 'SE');
@@ -8759,12 +8724,11 @@
           </div>
 
           ${wizardState.bots.length > 0 ? `
-            <div class="flex flex-wrap gap-1 max-h-24 overflow-y-auto pt-1">
+            <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-1">
               ${wizardState.bots.map(b => `
-                <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-orange-500/12 border border-orange-500/30 text-[10px] font-semibold text-orange-200">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-500/12 border border-orange-500/30 text-[11px] font-semibold text-orange-200">
                   <span>🤖</span>
-                  <input type="text" value="${escapeHtml(b.name)}" oninput="editWizardBotName('${b.id}', this.value)" onblur="saveWizardBotName('${b.id}')" class="bg-transparent border-none focus:ring-0 text-orange-200 font-semibold text-[10px] w-20 min-w-[60px] placeholder-orange-300/50" placeholder="${escapeHtml(b.name)}" />
-                  <span class="text-[9px] text-orange-300/60">${escapeHtml(b.nationality || '')}</span>
+                  <span>${escapeHtml(b.nationality || '')} ${escapeHtml(b.name)}</span>
                   <button type="button" onclick="removeWizardBot('${b.id}')" class="text-orange-400 hover:text-white ml-0.5 leading-none">×</button>
                 </span>
               `).join('')}
@@ -8962,34 +8926,37 @@
             </div>
           </div>
 
-            <!-- Option Petite Finale (3e place) -->
-            ${(t.format === 'single_elim' || t.format === 'knockout' || t.format === 'groups_playoffs') ? `
-            <div class="rounded-2xl bg-zinc-950/80 border border-amber-500/25 p-4 space-y-3">
-              <div class="flex items-center gap-2">
-                <input type="checkbox" id="te-third-place" class="rounded bg-zinc-900 border-zinc-700 text-amber-400 focus:ring-0" ${t.thirdPlaceMatch ? 'checked' : ''} />
-                <label for="te-third-place" class="text-xs font-semibold text-zinc-200 cursor-pointer">
-                  Inclure un match pour la 3e place (Petite Finale)
-                </label>
-              </div>
-              <p class="text-xs text-zinc-500">${t.thirdPlaceMatch ? 'Un match de Petite Finale est configuré.' : 'Le match de Petite Finale sera ajouté aux demi-finales existantes.'}</p>
+          <!-- Noms des équipes -->
+          ${Number(t.teamSize || 1) > 1 && t.teams && t.teams.length > 0 ? `
+          <div class="rounded-2xl bg-zinc-950/80 border border-sky-500/25 p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+              <i data-lucide="users" class="w-4 h-4"></i> Noms des équipes
             </div>
-            ` : ''}
-
-            ${Number(t.teamSize || 1) > 1 && t.teams && t.teams.length > 0 ? `
-            <div class="rounded-2xl bg-zinc-950/80 border border-sky-500/25 p-4 space-y-3">
-              <div class="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
-                <i data-lucide="users" class="w-4 h-4"></i> Noms des équipes
-              </div>
-              <div class="space-y-2">
-                ${t.teams.map((tm, idx) => `
+            <div class="space-y-2">
+              ${t.teams.map(function(tm, idx) {
+                return `
                   <div class="flex items-center gap-2">
-                    <input type="text" value="${escapeHtml(trnTeamEdits[t.id + '-' + idx] ?? tm.name || ('Équipe ' + (idx + 1)))}" oninput="editTournamentTeamName('${t.id}', ${idx}, this.value)" onblur="saveTournamentTeamName('${t.id}', ${idx})" placeholder="Nom de l'équipe" class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold text-white focus:outline-none focus:border-sky-400" />
+                    <input type="text" value="${escapeHtml(tm.name || 'Équipe ' + (idx + 1))}" oninput="editTournamentTeamName('${t.id}', ${idx}, this.value)" onblur="saveTournamentTeamName('${t.id}', ${idx})" placeholder="Nom de l'équipe" class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold text-white focus:outline-none focus:border-sky-400" />
                     <span class="text-[11px] text-zinc-500 shrink-0">${(tm.playerIds || []).length} membre${(tm.playerIds || []).length > 1 ? 's' : ''}</span>
                   </div>
-                `).join('')}
-              </div>
+                `;
+              }).join('')}
             </div>
-            ` : ''}
+          </div>
+          ` : ''}
+
+          <!-- Petite Finale -->
+          ${(t.format === 'single_elim' || t.format === 'knockout' || t.format === 'groups_playoffs') ? `
+          <div class="rounded-2xl bg-zinc-950/80 border border-amber-500/25 p-4 space-y-3">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="te-third-place" class="rounded bg-zinc-900 border-zinc-700 text-amber-400 focus:ring-0" ${t.thirdPlaceMatch ? 'checked' : ''} />
+              <label for="te-third-place" class="text-xs font-semibold text-zinc-200 cursor-pointer">
+                Inclure un match pour la 3e place (Petite Finale)
+              </label>
+            </div>
+            <p class="text-xs text-zinc-500">${t.thirdPlaceMatch ? 'Un match de Petite Finale est configuré.' : 'Le match de Petite Finale sera ajouté aux demi-finales existantes.'}</p>
+          </div>
+          ` : ''}
 
           <div class="flex justify-end gap-2 pt-3 border-t border-zinc-800">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium transition">Annuler</button>
@@ -9015,22 +8982,23 @@
         t.mvpPlayerId = document.getElementById('te-mvp').value || null;
         t.status = document.getElementById('te-status').value;
 
-        // Gestion Petite Finale (3e place)
+        // Petite Finale
         const thirdPlaceChecked = document.getElementById('te-third-place')?.checked;
         if (thirdPlaceChecked && !t.thirdPlaceMatch) {
           t.thirdPlaceMatch = true;
           addThirdPlaceMatch(t);
         } else if (!thirdPlaceChecked && t.thirdPlaceMatch) {
           t.thirdPlaceMatch = false;
-          t.matches = (t.matches || []).filter(m => m.bracket !== 'third');
+          t.matches = (t.matches || []).filter(function(m) { return m.bracket !== 'third'; });
         }
+
+        // Appliquer les noms d'équipes en attente
+        applyPendingTeamEdits(t);
 
         if (t.status === 'completed') {
           t.completedAt = t.completedAt || Date.now();
           t.standings = computeFinalStandings(t);
         }
-        // Appliquer les noms d'équipes en attente avant l'enregistrement
-        applyPendingTeamEdits(t);
         await saveDoc('tournaments', t);
         closeModal();
         render();
@@ -9038,57 +9006,52 @@
       });
     }
 
-    // État temporaire pour les noms d'équipes en cours d'édition (clé: "tournoiId-index")
+    // État temporaire pour les noms d'équipes en cours d'édition
     const trnTeamEdits = {};
 
     function editTournamentTeamName(tournamentId, teamIdx, newName) {
       const clean = (newName || '').trim();
       if (!clean) return;
-      // On stocke uniquement dans l'état temporaire, PAS de modification directe de t
-      // et PAS de saveDoc ici, pour éviter tout re-render qui couperait l'input.
-      trnTeamEdits[`${tournamentId}-${teamIdx}`] = clean;
+      trnTeamEdits[tournamentId + '-' + teamIdx] = clean;
     }
 
     async function saveTournamentTeamName(tournamentId, teamIdx) {
-      const key = `${tournamentId}-${teamIdx}`;
-      const clean = trnTeamEdits[key];
+      var key = tournamentId + '-' + teamIdx;
+      var clean = trnTeamEdits[key];
       if (!clean) return;
-      const t = getTournament(tournamentId);
+      var t = getTournament(tournamentId);
       if (!t || !Array.isArray(t.teams) || !t.teams[teamIdx]) return;
       t.teams[teamIdx].name = clean;
       delete trnTeamEdits[key];
       await saveDoc('tournaments', t);
-      // Pas de render() ici pour garder le modal ouvert
     }
 
     function applyPendingTeamEdits(t) {
       if (!t || !Array.isArray(t.teams)) return;
-      let changed = false;
-      Object.entries(trnTeamEdits).forEach(([key, name]) => {
-        const [tid, tIdx] = key.split('-');
-        if (tid === t.id) {
-          const idx = Number(tIdx);
-          if (t.teams[idx] && t.teams[idx].name !== name) {
-            t.teams[idx].name = name;
-            changed = true;
-          }
+      var changed = false;
+      Object.keys(trnTeamEdits).forEach(function(key) {
+        var parts = key.split('-');
+        var tid = parts[0];
+        var tIdx = Number(parts[1]);
+        if (tid === t.id && t.teams[tIdx] && t.teams[tIdx].name !== trnTeamEdits[key]) {
+          t.teams[tIdx].name = trnTeamEdits[key];
+          changed = true;
         }
       });
-      // On vide les edits appliqués pour ce tournoi
-      Object.keys(trnTeamEdits).forEach(k => {
-        if (k.startsWith(`${t.id}-`)) delete trnTeamEdits[k];
+      Object.keys(trnTeamEdits).forEach(function(key) {
+        if (key.indexOf(t.id + '-') === 0) delete trnTeamEdits[key];
       });
       return changed;
     }
 
     function addThirdPlaceMatch(t) {
-      if (t.matches.some(m => m.bracket === 'third')) return;
-      const stageName = t.format === 'groups_playoffs' ? 'playoff' : 'main';
-      const semis = (t.matches || []).filter(m => m.stage === stageName && m.bracket === 'upper' && m.status === 'completed');
-      const round = semis.length > 0 ? Math.max(...semis.map(m => Number(m.round || 0))) : 1;
+      if (t.matches.some(function(m) { return m.bracket === 'third'; })) return;
+      var stageName = t.format === 'groups_playoffs' ? 'playoff' : 'main';
+      var semis = (t.matches || []).filter(function(m) { return m.stage === stageName && m.bracket === 'upper' && m.status === 'completed'; });
+      var round = semis.length > 0 ? Math.max.apply(null, semis.map(function(m) { return Number(m.round || 0); })) : 1;
 
-      const thirdMatch = {
-        id: `${stageName === 'playoff' ? 'PO' : 'SE'}-3RD`,
+      var thirdMatch = {
+        id: (stageName === 'playoff' ? 'PO' : 'SE') + '-3RD',
         stage: stageName,
         bracket: 'third',
         round: round,
@@ -9105,20 +9068,39 @@
         nextLoseSlot: null,
         details: {}
       };
-
-      // Relier les perdants des demi-finales vers la petite finale
-      semis.forEach((m, idx) => {
+      semis.forEach(function(m, idx) {
         if (m.status === 'completed' && m.winnerId) {
-          const loser = m.winnerId === m.p1Id ? m.p2Id : m.p1Id;
+          var loser = m.winnerId === m.p1Id ? m.p2Id : m.p1Id;
           if (loser && loser !== 'BYE') {
             if (idx === 0) { thirdMatch.p1Id = loser; thirdMatch.nextLoseSlot = 1; }
             else if (idx === 1) { thirdMatch.p2Id = loser; thirdMatch.nextLoseSlot = 2; }
           }
         }
       });
-
       t.matches.push(thirdMatch);
       resolveAllByes(t.matches);
+    }
+
+    // État temporaire pour les noms de bots en cours d'édition
+    const wizardBotEdits = {};
+
+    function editWizardBotName(botId, newName) {
+      var bot = wizardState.bots.find(function(b) { return b.id === botId; });
+      if (!bot) return;
+      var clean = (newName || '').trim();
+      if (!clean) return;
+      bot.name = clean;
+      wizardBotEdits[botId] = clean;
+    }
+
+    function saveWizardBotName(botId) {
+      var clean = wizardBotEdits[botId];
+      if (!clean) return;
+      var bot = wizardState.bots.find(function(b) { return b.id === botId; });
+      if (!bot) return;
+      bot.name = clean;
+      delete wizardBotEdits[botId];
+      renderWizardParticipantsArea();
     }
 
     // -------------------------------------------------------------------------
@@ -10375,6 +10357,7 @@
       openTournamentEditModal,
       editTournamentTeamName,
       saveTournamentTeamName,
+      addThirdPlaceMatch,
       editWizardBotName,
       saveWizardBotName,
       selectMatchCustomOption,
