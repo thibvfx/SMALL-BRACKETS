@@ -8983,7 +8983,7 @@
               <div class="space-y-2">
                 ${t.teams.map((tm, idx) => `
                   <div class="flex items-center gap-2">
-                    <input type="text" value="${escapeHtml(trnTeamEdits[`${t.id}-${idx}`] ?? tm.name || `Équipe ${idx + 1}`)}" oninput="editTournamentTeamName('${t.id}', ${idx}, this.value)" onblur="saveTournamentTeamName('${t.id}', ${idx})" placeholder="Nom de l'équipe" class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold text-white focus:outline-none focus:border-sky-400" />
+                    <input type="text" value="${escapeHtml(trnTeamEdits[t.id + '-' + idx] ?? tm.name || ('Équipe ' + (idx + 1)))}" oninput="editTournamentTeamName('${t.id}', ${idx}, this.value)" onblur="saveTournamentTeamName('${t.id}', ${idx})" placeholder="Nom de l'équipe" class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold text-white focus:outline-none focus:border-sky-400" />
                     <span class="text-[11px] text-zinc-500 shrink-0">${(tm.playerIds || []).length} membre${(tm.playerIds || []).length > 1 ? 's' : ''}</span>
                   </div>
                 `).join('')}
