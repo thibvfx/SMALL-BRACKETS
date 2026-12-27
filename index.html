@@ -8261,12 +8261,27 @@
       renderWizardParticipantsArea();
     }
 
+    // État temporaire pour les noms de bots en cours d'édition (évite le re-render à chaque frappe)
+    const wizardBotEdits = {};
+
     function editWizardBotName(botId, newName) {
       const bot = wizardState.bots.find(b => b.id === botId);
       if (!bot) return;
       const clean = (newName || '').trim();
       if (!clean) return;
+      // Sauvegarde immédiate dans l'état (pas de re-render DOM ici)
       bot.name = clean;
+      wizardBotEdits[botId] = clean;
+    }
+
+    function saveWizardBotName(botId) {
+      const newName = wizardBotEdits[botId];
+      if (!newName) return;
+      const bot = wizardState.bots.find(b => b.id === botId);
+      if (!bot) return;
+      bot.name = newName;
+      delete wizardBotEdits[botId];
+      // Re-render uniquement à la validation (blur)
       renderWizardParticipantsArea();
     }
 
@@ -8737,7 +8752,7 @@
               ${wizardState.bots.map(b => `
                 <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-orange-500/12 border border-orange-500/30 text-[10px] font-semibold text-orange-200">
                   <span>🤖</span>
-                  <input type="text" value="${escapeHtml(b.name)}" oninput="editWizardBotName('${b.id}', this.value)" class="bg-transparent border-none focus:ring-0 text-orange-200 font-semibold text-[10px] w-20 min-w-[60px] placeholder-orange-300/50" placeholder="${escapeHtml(b.name)}" />
+                  <input type="text" value="${escapeHtml(b.name)}" oninput="editWizardBotName('${b.id}', this.value)" onblur="saveWizardBotName('${b.id}')" class="bg-transparent border-none focus:ring-0 text-orange-200 font-semibold text-[10px] w-20 min-w-[60px] placeholder-orange-300/50" placeholder="${escapeHtml(b.name)}" />
                   <span class="text-[9px] text-orange-300/60">${escapeHtml(b.nationality || '')}</span>
                   <button type="button" onclick="removeWizardBot('${b.id}')" class="text-orange-400 hover:text-white ml-0.5 leading-none">×</button>
                 </span>
@@ -8957,7 +8972,7 @@
               <div class="space-y-2">
                 ${t.teams.map((tm, idx) => `
                   <div class="flex items-center gap-2">
-                    <input type="text" value="${escapeHtml(tm.name || `Équipe ${idx + 1}`)}" oninput="editTournamentTeamName('${t.id}', ${idx}, this.value)" placeholder="Nom de l'équipe" class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold text-white focus:outline-none focus:border-sky-400" />
+                    <input type="text" value="${escapeHtml(tm.name || `Équipe ${idx + 1}`)}" oninput="editTournamentTeamName('${t.id}', ${idx}, this.value)" onblur="saveTournamentTeamName('${t.id}', ${idx})" placeholder="Nom de l'équipe" class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold text-white focus:outline-none focus:border-sky-400" />
                     <span class="text-[11px] text-zinc-500 shrink-0">${(tm.playerIds || []).length} membre${(tm.playerIds || []).length > 1 ? 's' : ''}</span>
                   </div>
                 `).join('')}
@@ -9010,15 +9025,30 @@
       });
     }
 
-    async function editTournamentTeamName(tournamentId, teamIdx, newName) {
+    // État temporaire pour les noms d'équipes en cours d'édition
+    const trnTeamEdits = {};
+
+    function editTournamentTeamName(tournamentId, teamIdx, newName) {
       const t = getTournament(tournamentId);
       if (!t || !Array.isArray(t.teams) || !t.teams[teamIdx]) return;
       const clean = (newName || '').trim();
       if (!clean) return;
+      // Mise à jour immédiate de l'affichage et de l'état (pas de saveDoc ici)
       t.teams[teamIdx].name = clean;
+      trnTeamEdits[`${tournamentId}-${teamIdx}`] = clean;
+      // Ne pas appeler saveDoc/render ici pour éviter de couper l'input à chaque frappe
+    }
+
+    async function saveTournamentTeamName(tournamentId, teamIdx) {
+      const key = `${tournamentId}-${teamIdx}`;
+      const clean = trnTeamEdits[key];
+      if (!clean) return;
+      const t = getTournament(tournamentId);
+      if (!t || !Array.isArray(t.teams) || !t.teams[teamIdx]) return;
+      t.teams[teamIdx].name = clean;
+      delete trnTeamEdits[key];
       await saveDoc('tournaments', t);
-      // Ne pas re-render tout le modal ici (couperait l'input à chaque frappe),
-      // le bouton "Enregistrer" du formulaire prend le relais.
+      // Pas de render() ici pour garder le modal ouvert pendant l'édition des autres équipes
     }
 
     function addThirdPlaceMatch(t) {
@@ -10314,7 +10344,9 @@
       renderTournamentFullStats,
       openTournamentEditModal,
       editTournamentTeamName,
+      saveTournamentTeamName,
       editWizardBotName,
+      saveWizardBotName,
       selectMatchCustomOption,
       openScoreModal,
       autoUpdateWinnerChoice,
