@@ -3261,62 +3261,65 @@
     }
 
     // -------------------------------------------------------------------------
-    // Format "Duel d'Équipes" (Team Duel)
-    // Deux équipes de 2 ou 4 joueurs s'affrontent :
-    //  Phase 1 : matchs 1v1 (chaque joueur de l'équipe A vs joueur de l'équipe B)
-    //  Phase 2 : matchs 2v2 (round-robin des doublets fixes)
+    // Format "Flèchette par Équipes" (Team Arrow)
+    // 2 équipes de 4 joueurs, 20 matchs exactement :
+    //  Matchs 1-8  : 1v1 BO3
+    //  Matchs 9-10 : 2v2 Doublette
+    //  Matchs 11-16: 1v1 BO3
+    //  Matchs 17-18: 1v1 BO3
+    //  Matchs 19-20: 2v2 Doublette
     // -------------------------------------------------------------------------
-    function generateTeamDuelMatches(entries, teamSize) {
+    function generateTeamArrowMatches(entries) {
       if (entries.length < 2) return [];
       const teamA = entries[0];
       const teamB = entries[1];
-      const playersA = (teamA.playerIds || []).slice(0, teamSize);
-      const playersB = (teamB.playerIds || []).slice(0, teamSize);
+      const playersA = (teamA.playerIds || []).slice(0, 4);
+      const playersB = (teamB.playerIds || []).slice(0, 4);
 
       const matches = [];
+      let matchNum = 1;
 
-      // Phase 1 : Matchs 1v1 (A_i vs B_i pour chaque index)
-      for (let i = 0; i < teamSize; i++) {
-        matches.push({
-          id: 'TD-1v1-' + (i + 1),
-          stage: 'team_duel',
-          round: 1,
-          matchType: '1v1',
-          duelIndex: i,
-          p1Id: teamA.id,
-          p2Id: teamB.id,
-          score1: 0,
-          score2: 0,
-          winnerId: null,
-          status: 'ready',
-          details: {
-            player1Id: playersA[i] || null,
-            player2Id: playersB[i] || null,
-            teamAId: teamA.id,
-            teamBId: teamB.id,
-            duelLabel: 'Joueur ' + (i + 1)
-          }
-        });
+      // Doublets fixes : [0,1] et [2,3]
+      const doubletsA = [playersA.slice(0, 2), playersA.slice(2, 4)];
+      const doubletsB = [playersB.slice(0, 2), playersB.slice(2, 4)];
+
+      // Matchs 1-8 : 1v1 (premiers 8)
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 2; j++) {
+          const idx = matchNum - 1;
+          matches.push({
+            id: 'TA-1v1-' + matchNum,
+            stage: 'team_duel',
+            round: Math.ceil(matchNum / 5),
+            matchType: '1v1',
+            matchNumber: matchNum,
+            p1Id: teamA.id,
+            p2Id: teamB.id,
+            score1: 0,
+            score2: 0,
+            winnerId: null,
+            status: 'ready',
+            details: {
+              player1Id: playersA[i] || null,
+              player2Id: playersB[j] || null,
+              teamAId: teamA.id,
+              teamBId: teamB.id,
+              duelLabel: 'J1 ' + (i + 1) + ' vs J2 ' + (j + 1)
+            }
+          });
+          matchNum++;
+        }
       }
 
-      // Phase 2 : Matchs 2v2 (round-robin des doublets)
-      const doubletsA = [];
-      const doubletsB = [];
-      for (let i = 0; i < playersA.length; i += 2) {
-        doubletsA.push(playersA.slice(i, i + 2));
-      }
-      for (let i = 0; i < playersB.length; i += 2) {
-        doubletsB.push(playersB.slice(i, i + 2));
-      }
-
+      // Matchs 9-10 : 2v2 Doublette (premiers)
       doubletsA.forEach(function(da, ai) {
         doubletsB.forEach(function(db, bi) {
           matches.push({
-            id: 'TD-2v2-' + (ai + 1) + '-' + (bi + 1),
+            id: 'TA-2v2-' + matchNum,
             stage: 'team_duel',
-            round: 2,
+            round: Math.ceil(matchNum / 5),
             matchType: '2v2',
-            duelIndex: null,
+            matchNumber: matchNum,
             p1Id: teamA.id,
             p2Id: teamB.id,
             score1: 0,
@@ -3328,9 +3331,89 @@
               player2Ids: db,
               teamAId: teamA.id,
               teamBId: teamB.id,
-              duelLabel: 'Doublet ' + (ai + 1) + ' vs Doublet ' + (bi + 1)
+              duelLabel: 'Doublet A' + (ai + 1) + ' vs B' + (bi + 1)
             }
           });
+          matchNum++;
+        });
+      });
+
+      // Matchs 11-16 : 1v1 BO3 (suite : reste des combinaisons)
+      for (let i = 0; i < 4; i++) {
+        for (let j = 2; j < 4; j++) {
+          matches.push({
+            id: 'TA-1v1-' + matchNum,
+            stage: 'team_duel',
+            round: Math.ceil(matchNum / 5),
+            matchType: '1v1',
+            matchNumber: matchNum,
+            p1Id: teamA.id,
+            p2Id: teamB.id,
+            score1: 0,
+            score2: 0,
+            winnerId: null,
+            status: 'ready',
+            details: {
+              player1Id: playersA[i] || null,
+              player2Id: playersB[j] || null,
+              teamAId: teamA.id,
+              teamBId: teamB.id,
+              duelLabel: 'J1 ' + (i + 1) + ' vs J2 ' + (j + 1)
+            }
+          });
+          matchNum++;
+        }
+      }
+
+      // Matchs 17-18 : 1v1 BO3 (matchs supplémentaires comme spécifié)
+      for (let i = 0; i < 2; i++) {
+        matches.push({
+          id: 'TA-1v1-' + matchNum,
+          stage: 'team_duel',
+          round: Math.ceil(matchNum / 5),
+          matchType: '1v1',
+          matchNumber: matchNum,
+          p1Id: teamA.id,
+          p2Id: teamB.id,
+          score1: 0,
+          score2: 0,
+          winnerId: null,
+          status: 'ready',
+          details: {
+            player1Id: playersA[i] || null,
+            player2Id: playersB[i] || null,
+            teamAId: teamA.id,
+            teamBId: teamB.id,
+            duelLabel: 'J1 ' + (i + 1) + ' vs J2 ' + (i + 1) + ' (Match ' + matchNum + ')'
+          }
+        });
+        matchNum++;
+      }
+
+      // Matchs 19-20 : 2v2 Doublette (derniers)
+      doubletsA.forEach(function(da, ai) {
+        doubletsB.forEach(function(db, bi) {
+          matches.push({
+            id: 'TA-2v2-' + matchNum,
+            stage: 'team_duel',
+            round: Math.ceil(matchNum / 5),
+            matchType: '2v2',
+            matchNumber: matchNum,
+            p1Id: teamA.id,
+            p2Id: teamB.id,
+            score1: 0,
+            score2: 0,
+            winnerId: null,
+            status: 'ready',
+            details: {
+              player1Ids: da,
+              player2Ids: db,
+              teamAId: teamA.id,
+              teamBId: teamB.id,
+              duelLabel: 'Doublet A' + (ai + 1) + ' vs B' + (bi + 1) + ' (Match ' + matchNum + ')'
+            }
+          });
+          matchNum++;
         });
       });
 
@@ -5441,14 +5524,11 @@
       }
 
       if (t.format === 'team_duel') {
-        const teamSize = Number(t.teamSize || 2);
-        const duelMatches = (t.matches || []).filter(m => m.stage === 'team_duel');
-        const matches1v1 = duelMatches.filter(m => m.matchType === '1v1').sort((a, b) => a.duelIndex - b.duelIndex);
-        const matches2v2 = duelMatches.filter(m => m.matchType === '2v2').sort((a, b) => a.id.localeCompare(b.id));
+        const duelMatches = (t.matches || []).filter(m => m.stage === 'team_duel').sort((a, b) => (a.matchNumber || 0) - (b.matchNumber || 0));
         const teamA = entries[0];
         const teamB = entries[1];
-        const playersA = (teamA ? (teamA.playerIds || []).slice(0, teamSize) : []).map(pid => getParticipantInfo(pid, t) || { id: pid, name: 'Joueur' });
-        const playersB = (teamB ? (teamB.playerIds || []).slice(0, teamSize) : []).map(pid => getParticipantInfo(pid, t) || { id: pid, name: 'Joueur' });
+        const playersA = (teamA ? (teamA.playerIds || []).slice(0, 4) : []).map(pid => getParticipantInfo(pid, t) || { id: pid, name: 'Joueur' });
+        const playersB = (teamB ? (teamB.playerIds || []).slice(0, 4) : []).map(pid => getParticipantInfo(pid, t) || { id: pid, name: 'Joueur' });
 
         return `
           <div class="space-y-8">
@@ -5456,70 +5536,38 @@
 
             <div class="space-y-4">
               <h3 class="font-display font-bold text-lg text-sky-300 flex items-center gap-2">
-                <i data-lucide="sword" class="w-5 h-5"></i> Phase 1v1 (Duel Joueur vs Joueur)
+                <i data-lucide="sword" class="w-5 h-5"></i> Flèchette par Équipes - 20 Matchs
               </h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                ${matches1v1.map(function(m) {
-                  const p1 = playersA[m.duelIndex ?? 0];
-                  const p2 = playersB[m.duelIndex ?? 0];
+                ${duelMatches.map(function(m) {
+                  const is1v1 = m.matchType === '1v1';
+                  const p1 = is1v1 ? getParticipantInfo(m.details && m.details.player1Id, t) || { name: 'J1' } : null;
+                  const p2 = is1v1 ? getParticipantInfo(m.details && m.details.player2Id, t) || { name: 'J2' } : null;
+                  const label = m.details && m.details.duelLabel ? m.details.duelLabel : ('Match ' + m.matchNumber);
+                  const typeLabel = is1v1 ? '1v1' : '2v2';
+                  const typeColor = is1v1 ? 'text-sky-400' : 'text-amber-400';
                   return `
-                    <div onclick="openScoreModal('${t.id}', '${m.id}')" class="rounded-xl bg-zinc-950/90 border border-sky-400/35 hover:border-sky-400 overflow-hidden transition cursor-pointer shadow-sm hover:shadow-sky-500/10">
+                    <div onclick="openScoreModal('${t.id}', '${m.id}')" class="rounded-xl bg-zinc-950/90 border border-${is1v1 ? 'sky' : 'amber'}-400/35 hover:border-${is1v1 ? 'sky' : 'amber'}-400 overflow-hidden transition cursor-pointer shadow-sm hover:shadow-${is1v1 ? 'sky' : 'amber'}-500/10">
                       <div class="divide-y divide-zinc-800/80">
                         <div class="flex items-center justify-between gap-2 px-3 py-2">
                           <div class="flex items-center gap-2 min-w-0">
-                            ${renderAvatar(p1, 'w-6 h-6 text-xs')}
-                            <span class="text-xs truncate flex items-center gap-1">${renderFlag(p1)} ${escapeHtml(p1.name)}</span>
+                            ${is1v1 ? renderAvatar(p1, 'w-6 h-6 text-xs') : '<div class="w-6 h-6 rounded-full bg-zinc-900 shrink-0"></div>'}
+                            <span class="text-xs truncate flex items-center gap-1">${is1v1 ? (renderFlag(p1) + escapeHtml(p1.name)) : escapeHtml(teamA ? teamA.name : 'Équipe A')}</span>
                           </div>
                           <span class="font-display font-bold text-xs px-1.5 py-0.5 rounded text-zinc-600">${m.score1}</span>
                         </div>
                         <div class="flex items-center justify-between gap-2 px-3 py-2">
                           <div class="flex items-center gap-2 min-w-0">
-                            ${renderAvatar(p2, 'w-6 h-6 text-xs')}
-                            <span class="text-xs truncate flex items-center gap-1">${renderFlag(p2)} ${escapeHtml(p2.name)}</span>
+                            ${is1v1 ? renderAvatar(p2, 'w-6 h-6 text-xs') : '<div class="w-6 h-6 rounded-full bg-zinc-900 shrink-0"></div>'}
+                            <span class="text-xs truncate flex items-center gap-1">${is1v1 ? (renderFlag(p2) + escapeHtml(p2.name)) : escapeHtml(teamB ? teamB.name : 'Équipe B')}</span>
                           </div>
                           <span class="font-display font-bold text-xs px-1.5 py-0.5 rounded text-zinc-600">${m.score2}</span>
                         </div>
                       </div>
-                      <div class="px-3 py-1.5 bg-zinc-900/80 border-t border-zinc-800/70 text-center text-[10px] font-bold text-sky-400">
-                        Duel ${(m.duelIndex ?? 0) + 1} • 1v1
+                      <div class="px-3 py-1.5 bg-zinc-900/80 border-t border-zinc-800/70 text-center text-[10px] font-bold ${typeColor}">
+                        #${m.matchNumber} • ${typeLabel}
                       </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-
-            <div class="space-y-4">
-              <h3 class="font-display font-bold text-lg text-amber-300 flex items-center gap-2">
-                <i data-lucide="users" class="w-5 h-5"></i> Phase 2v2 (Doublets)
-              </h3>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                ${matches2v2.map(function(m) {
-                  const da = (m.details && m.details.player1Ids) || [];
-                  const db = (m.details && m.details.player2Ids) || [];
-                  const pa = da.map(pid => getParticipantInfo(pid, t) || { id: pid, name: 'Joueur' });
-                  const pb = db.map(pid => getParticipantInfo(pid, t) || { id: pid, name: 'Joueur' });
-                  return `
-                    <div onclick="openScoreModal('${t.id}', '${m.id}')" class="rounded-xl bg-zinc-950/90 border border-sky-400/35 hover:border-sky-400 overflow-hidden transition cursor-pointer shadow-sm hover:shadow-sky-500/10">
-                      <div class="p-3">
-                        <div class="flex items-center justify-between gap-2 mb-1">
-                          <div class="flex items-center gap-1 min-w-0">
-                            ${pa.map(p => renderAvatar(p, 'w-5 h-5 text-[9px]')).join('')}
-                            <span class="text-xs truncate ml-1">${escapeHtml(teamA ? teamA.name : 'Équipe A')}</span>
-                          </div>
-                          <span class="font-display font-bold text-xs px-1.5 py-0.5 rounded text-zinc-600">${m.score1}</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2">
-                          <div class="flex items-center gap-1 min-w-0">
-                            ${pb.map(p => renderAvatar(p, 'w-5 h-5 text-[9px]')).join('')}
-                            <span class="text-xs truncate ml-1">${escapeHtml(teamB ? teamB.name : 'Équipe B')}</span>
-                          </div>
-                          <span class="font-display font-bold text-xs px-1.5 py-0.5 rounded text-zinc-600">${m.score2}</span>
-                        </div>
-                      </div>
-                      <div class="px-3 py-1.5 bg-zinc-900/80 border-t border-zinc-800/70 text-center text-[10px] font-bold text-amber-400">
-                        ${m.details ? m.details.duelLabel : '2v2'} • Doublets
-                      </div>
+                      <div class="px-3 py-1 text-center text-[9px] text-zinc-500 truncate">${escapeHtml(label)}</div>
                     </div>
                   `;
                 }).join('')}
@@ -8467,20 +8515,19 @@
         const extraProps = {};
 
         if (format === 'team_duel') {
-          const ts = Number(document.getElementById('tw-team-size')?.value || 2);
           const validTeams = wizardState.teams.filter(function(tm) { return tm.name.trim() && tm.playerIds.length > 0; });
           if (validTeams.length !== 2) {
-            showToast('Le Duel d\'Équipes requiert exactement 2 équipes.', 'error');
+            showToast('Le Flèchette par Équipes requiert exactement 2 équipes.', 'error');
             return;
           }
           for (var i = 0; i < validTeams.length; i++) {
-            if (validTeams[i].playerIds.length !== ts) {
-              showToast('L\'équipe "' + validTeams[i].name + '" doit avoir exactement ' + ts + ' joueur' + (ts > 1 ? 's' : '') + ' (actuellement ' + validTeams[i].playerIds.length + ').', 'error');
+            if (validTeams[i].playerIds.length !== 4) {
+              showToast('Chaque équipe doit avoir exactement 4 joueurs (actuellement ' + validTeams[i].playerIds.length + ' pour "' + validTeams[i].name + '").', 'error');
               return;
             }
           }
-          matches = generateTeamDuelMatches(validTeams, ts);
-          extraProps.teamSize = ts;
+          matches = generateTeamArrowMatches(validTeams);
+          extraProps.teamSize = 4;
           extraProps.teamDuelFormat = true;
         } else if (format === 'knockout' || format === 'single_elim') {
           const thirdPlace = !!document.getElementById('tw-opt-third')?.checked;
@@ -8563,16 +8610,15 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
             <div>
               <label class="block text-[11px] text-zinc-400 mb-1">Taille des équipes</label>
-              <select id="tw-team-size" onchange="onWizardTeamSizeChange(Number(this.value))" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-xs text-white focus:outline-none focus:border-sky-400">
-                <option value="2">Duo (2v2)</option>
-                <option value="4" selected>Squad (4v4)</option>
+              <select id="tw-team-size" disabled class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-400 focus:outline-none focus:border-sky-400">
+                <option value="4" selected>Squad (4v4) - Requis</option>
               </select>
             </div>
             <div class="flex flex-col justify-center">
-              <p class="text-xs text-zinc-500 mb-1">Format : 1v1 par joueur + 2v2 round-robin des doublets</p>
+              <p class="text-xs text-zinc-500 mb-1">2 équipes de 4 joueurs • 20 matchs</p>
             </div>
           </div>
-          <p class="text-xs text-zinc-400 mt-2">Chaque joueur affronte son vis-à-vis en 1v1, puis chaque doublet rencontre chaque doublet adverse.</p>
+          <p class="text-xs text-zinc-400 mt-2">Matchs 1-8 et 11-18 : 1v1 BO3 • Matchs 9-10 et 19-20 : 2v2 Doublette</p>
         `;
       } else if (fmt === 'double_elim') {
         box.innerHTML = `<p class="text-xs text-zinc-400">Upper Bracket + Lower Bracket + Grande Finale avec Bracket Reset automatique (min. 4 participants).</p>`;
