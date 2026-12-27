@@ -8503,7 +8503,18 @@
 
         if (format === 'team_duel') {
           const ts = Number(document.getElementById('tw-team-size')?.value || 2);
-          matches = generateTeamDuelMatches(entries, ts);
+          const validTeams = wizardState.teams.filter(tm => tm.name.trim() && tm.playerIds.length > 0);
+          if (validTeams.length !== 2) {
+            showToast('Le Duel d\'Équipes requiert exactement 2 équipes.', 'error');
+            return;
+          }
+          for (const tm of validTeams) {
+            if (tm.playerIds.length !== ts) {
+              showToast(`L'équipe "${tm.name}" doit avoir exactement ${ts} joueur${ts > 1 ? 's' : ''} (actuellement ${tm.playerIds.length}).`, 'error');
+              return;
+            }
+          }
+          matches = generateTeamDuelMatches(validTeams, ts);
           extraProps.teamSize = ts;
           extraProps.teamDuelFormat = true;
         } else if (format === 'single_elim' || format === 'knockout') {
@@ -8972,7 +8983,7 @@
               <div class="space-y-2">
                 ${t.teams.map((tm, idx) => `
                   <div class="flex items-center gap-2">
-                    <input type="text" value="${escapeHtml(tm.name || `Équipe ${idx + 1}`)}" oninput="editTournamentTeamName('${t.id}', ${idx}, this.value)" onblur="saveTournamentTeamName('${t.id}', ${idx})" placeholder="Nom de l'équipe" class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold text-white focus:outline-none focus:border-sky-400" />
+                    <input type="text" value="${escapeHtml(trnTeamEdits[`${t.id}-${idx}`] ?? tm.name || `Équipe ${idx + 1}`)}" oninput="editTournamentTeamName('${t.id}', ${idx}, this.value)" onblur="saveTournamentTeamName('${t.id}', ${idx})" placeholder="Nom de l'équipe" class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold text-white focus:outline-none focus:border-sky-400" />
                     <span class="text-[11px] text-zinc-500 shrink-0">${(tm.playerIds || []).length} membre${(tm.playerIds || []).length > 1 ? 's' : ''}</span>
                   </div>
                 `).join('')}
@@ -9018,6 +9029,8 @@
           t.completedAt = t.completedAt || Date.now();
           t.standings = computeFinalStandings(t);
         }
+        // Appliquer les noms d'équipes en attente avant l'enregistrement
+        applyPendingTeamEdits(t);
         await saveDoc('tournaments', t);
         closeModal();
         render();
@@ -9025,18 +9038,15 @@
       });
     }
 
-    // État temporaire pour les noms d'équipes en cours d'édition
+    // État temporaire pour les noms d'équipes en cours d'édition (clé: "tournoiId-index")
     const trnTeamEdits = {};
 
     function editTournamentTeamName(tournamentId, teamIdx, newName) {
-      const t = getTournament(tournamentId);
-      if (!t || !Array.isArray(t.teams) || !t.teams[teamIdx]) return;
       const clean = (newName || '').trim();
       if (!clean) return;
-      // Mise à jour immédiate de l'affichage et de l'état (pas de saveDoc ici)
-      t.teams[teamIdx].name = clean;
+      // On stocke uniquement dans l'état temporaire, PAS de modification directe de t
+      // et PAS de saveDoc ici, pour éviter tout re-render qui couperait l'input.
       trnTeamEdits[`${tournamentId}-${teamIdx}`] = clean;
-      // Ne pas appeler saveDoc/render ici pour éviter de couper l'input à chaque frappe
     }
 
     async function saveTournamentTeamName(tournamentId, teamIdx) {
@@ -9048,7 +9058,27 @@
       t.teams[teamIdx].name = clean;
       delete trnTeamEdits[key];
       await saveDoc('tournaments', t);
-      // Pas de render() ici pour garder le modal ouvert pendant l'édition des autres équipes
+      // Pas de render() ici pour garder le modal ouvert
+    }
+
+    function applyPendingTeamEdits(t) {
+      if (!t || !Array.isArray(t.teams)) return;
+      let changed = false;
+      Object.entries(trnTeamEdits).forEach(([key, name]) => {
+        const [tid, tIdx] = key.split('-');
+        if (tid === t.id) {
+          const idx = Number(tIdx);
+          if (t.teams[idx] && t.teams[idx].name !== name) {
+            t.teams[idx].name = name;
+            changed = true;
+          }
+        }
+      });
+      // On vide les edits appliqués pour ce tournoi
+      Object.keys(trnTeamEdits).forEach(k => {
+        if (k.startsWith(`${t.id}-`)) delete trnTeamEdits[k];
+      });
+      return changed;
     }
 
     function addThirdPlaceMatch(t) {
