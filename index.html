@@ -618,7 +618,8 @@
       swiss: 'Système Suisse',
       groups_playoffs: 'Poules + Phase Finale',
       knockout: 'Coupe du Monde (Phases Finales)',
-      team_duel: 'Duel d\'Équipes (1v1 + 2v2)'
+      team_duel: 'Duel d\'Équipes (1v1 + 2v2)',
+      custom: 'Tournoi Personnalisé (Évolutif)'
     };
 
     const FORMAT_SHORT = {
@@ -628,7 +629,8 @@
       swiss: 'Suisse',
       groups_playoffs: 'Poules + Playoffs',
       knockout: 'Coupe du Monde',
-      team_duel: 'Duel Équipes'
+      team_duel: 'Duel Équipes',
+      custom: 'Personnalisé'
     };
 
     // -------------------------------------------------------------------------
@@ -3571,6 +3573,15 @@
         return standings;
       }
 
+      if (t.format === 'custom') {
+        const entryIds = entries.map(function(e) { return e.id; });
+        var leagueTable = computeLeagueTable(entryIds, t.matches || [], t);
+        leagueTable.forEach(function(row, idx) {
+          standings.push({ entryId: row.entryId, playerId: row.entryId, rank: idx + 1, label: (idx + 1) + 'e', points: row.points, wins: row.wins, losses: row.losses, scored: row.sf, conceded: row.sa });
+        });
+        return standings;
+      }
+
       if ((t.format === 'single_elim' || t.format === 'knockout') || (t.format === 'groups_playoffs' && t.playoffsStarted)) {
         const stageName = t.format === 'groups_playoffs' ? 'playoff' : 'main';
         const bracketMatches = (t.matches || []).filter(m => m.stage === stageName && m.bracket === 'upper');
@@ -3692,6 +3703,13 @@
         }
       } else if (t.format === 'team_duel') {
         const playable = matches.filter(m => m.stage === 'team_duel' && m.status !== 'bye');
+        if (playable.length > 0 && playable.every(m => m.status === 'completed')) {
+          t.status = 'completed';
+          t.completedAt = Date.now();
+          t.standings = computeFinalStandings(t);
+        }
+      } else if (t.format === 'custom') {
+        const playable = matches.filter(m => m.status !== 'bye');
         if (playable.length > 0 && playable.every(m => m.status === 'completed')) {
           t.status = 'completed';
           t.completedAt = Date.now();
@@ -5568,6 +5586,53 @@
                         #${m.matchNumber} • ${typeLabel}
                       </div>
                       <div class="px-3 py-1 text-center text-[9px] text-zinc-500 truncate">${escapeHtml(label)}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            ${generalStandingsHtml}
+          </div>
+        `;
+      }
+
+      if (t.format === 'custom') {
+        var customMatches = (t.matches || []).filter(function(m) { return m.stage === 'custom' || !m.stage; }).sort(function(a, b) { return (a.matchNumber || 0) - (b.matchNumber || 0); });
+        return `
+          <div class="space-y-6">
+            ${podiumHtml}
+
+            <div class="space-y-4">
+              <h3 class="font-display font-bold text-lg text-sky-300 flex items-center gap-2">
+                <i data-lucide="sliders" class="w-5 h-5"></i> Tournoi Personnalisé - Matchs
+              </h3>
+              <p class="text-xs text-zinc-500">Mode évolutif : modifiez l'ordre ou ajoutez des matchs depuis l'édition du tournoi.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${customMatches.map(function(m, idx) {
+                  var e1 = getEntry(t, m.p1Id);
+                  var e2 = getEntry(t, m.p2Id);
+                  return `
+                    <div onclick="openScoreModal('${t.id}', '${m.id}')" class="rounded-xl bg-zinc-950/90 border border-sky-400/35 hover:border-sky-400 overflow-hidden transition cursor-pointer shadow-sm hover:shadow-sky-500/10">
+                      <div class="divide-y divide-zinc-800/80">
+                        <div class="flex items-center justify-between gap-2 px-3 py-2">
+                          <div class="flex items-center gap-2 min-w-0">
+                            ${e1 ? renderEntryAvatars(e1, 'w-6 h-6 text-xs', t) : '<div class="w-6 h-6 rounded-full bg-zinc-900 shrink-0"></div>'}
+                            <span class="text-xs truncate flex items-center gap-1">${e1 ? escapeHtml(e1.name) : 'À déterminer'}</span>
+                          </div>
+                          <span class="font-display font-bold text-xs px-1.5 py-0.5 rounded text-zinc-600">${m.score1}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 px-3 py-2">
+                          <div class="flex items-center gap-2 min-w-0">
+                            ${e2 ? renderEntryAvatars(e2, 'w-6 h-6 text-xs', t) : '<div class="w-6 h-6 rounded-full bg-zinc-900 shrink-0"></div>'}
+                            <span class="text-xs truncate flex items-center gap-1">${e2 ? escapeHtml(e2.name) : 'À déterminer'}</span>
+                          </div>
+                          <span class="font-display font-bold text-xs px-1.5 py-0.5 rounded text-zinc-600">${m.score2}</span>
+                        </div>
+                      </div>
+                      <div class="px-3 py-1.5 bg-zinc-900/80 border-t border-zinc-800/70 text-center text-[10px] font-bold text-sky-400">
+                        Match #${m.matchNumber || (idx + 1)}
+                      </div>
                     </div>
                   `;
                 }).join('')}
@@ -8529,6 +8594,37 @@
           matches = generateTeamArrowMatches(validTeams);
           extraProps.teamSize = 4;
           extraProps.teamDuelFormat = true;
+        } else if (format === 'custom') {
+          var startWithPoules = !!document.getElementById('tw-opt-custom-start-poules')?.checked;
+          var addPlayoffs = !!document.getElementById('tw-opt-custom-add-playoffs')?.checked;
+          if (startWithPoules && entryIds.length >= 4) {
+            var gRes = generateGroupsMatches(entryIds, 2);
+            matches = gRes.matches;
+            extraProps.groupCount = gRes.groupCount;
+            extraProps.playoffQualifiers = Math.min(4, entryIds.length);
+            extraProps.playoffsStarted = false;
+            extraProps.customFormat = true;
+            extraProps.customHasPlayoffs = addPlayoffs;
+          } else if (entryIds.length >= 2) {
+            matches = [{
+              id: 'CUSTOM-M1',
+              stage: 'custom',
+              round: 1,
+              matchIndex: 0,
+              p1Id: entryIds[0],
+              p2Id: entryIds[1],
+              score1: 0,
+              score2: 0,
+              winnerId: null,
+              status: 'ready',
+              details: {}
+            }];
+            extraProps.customFormat = true;
+            extraProps.customHasPlayoffs = addPlayoffs;
+          } else {
+            showToast('Le tournoi personnalisé requiert au moins 2 participants.', 'error');
+            return;
+          }
         } else if (format === 'knockout' || format === 'single_elim') {
           const thirdPlace = !!document.getElementById('tw-opt-third')?.checked;
           extraProps.thirdPlaceMatch = thirdPlace;
@@ -8606,6 +8702,13 @@
           <p class="text-xs text-zinc-400 mt-2">Tableau à élimination directe type Coupe du Monde : 8es, Quarts, Demies, Finale.</p>
         `;
       } else if (fmt === 'team_duel') {
+        wizardState.teamSize = 4;
+        if (wizardState.teams.length === 0) {
+          wizardState.teams = [
+            { id: 'tm_a', name: 'Équipe A', playerIds: [] },
+            { id: 'tm_b', name: 'Équipe B', playerIds: [] }
+          ];
+        }
         box.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
             <div>
@@ -8619,9 +8722,54 @@
             </div>
           </div>
           <p class="text-xs text-zinc-400 mt-2">Matchs 1-8 et 11-18 : 1v1 BO3 • Matchs 9-10 et 19-20 : 2v2 Doublette</p>
+          <div class="mt-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-zinc-400">Équipe A</span>
+              <span class="text-[10px] text-zinc-500">${wizardState.teams[0]?.playerIds.length || 0}/4</span>
+            </div>
+            <div class="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+              ${(wizardState.teams[0]?.playerIds || []).map(function(pid) {
+                var p = getParticipantInfo(pid) || { id: pid, name: 'Slot vide' };
+                return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-[10px] text-zinc-300">${renderFlag(p)} ${escapeHtml(p.name)} <button type="button" onclick="removeFromWizardTeam(0, '${pid}')" class="text-zinc-500 hover:text-white ml-1">×</button></span>`;
+              }).join('')}
+              ${Array.from({ length: 4 - (wizardState.teams[0]?.playerIds || []).length }).map(function() {
+                return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-950/50 border border-zinc-800/50 text-[10px] text-zinc-600 italic">Slot vide</span>`;
+              }).join('')}
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-zinc-400">Équipe B</span>
+              <span class="text-[10px] text-zinc-500">${wizardState.teams[1]?.playerIds.length || 0}/4</span>
+            </div>
+            <div class="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+              ${(wizardState.teams[1]?.playerIds || []).map(function(pid) {
+                var p = getParticipantInfo(pid) || { id: pid, name: 'Slot vide' };
+                return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-[10px] text-zinc-300">${renderFlag(p)} ${escapeHtml(p.name)} <button type="button" onclick="removeFromWizardTeam(1, '${pid}')" class="text-zinc-500 hover:text-white ml-1">×</button></span>`;
+              }).join('')}
+              ${Array.from({ length: 4 - (wizardState.teams[1]?.playerIds || []).length }).map(function() {
+                return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-950/50 border border-zinc-800/50 text-[10px] text-zinc-600 italic">Slot vide</span>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else if (fmt === 'custom') {
+        box.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="tw-opt-custom-start-poules" class="rounded bg-zinc-900 border-zinc-700 text-sky-400 focus:ring-0" />
+              <label for="tw-opt-custom-start-poules" class="text-xs font-semibold text-zinc-200 cursor-pointer">
+                Commencer par des poules (sinon match simple)
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="tw-opt-custom-add-playoffs" class="rounded bg-zinc-900 border-zinc-700 text-sky-400 focus:ring-0" />
+              <label for="tw-opt-custom-add-playoffs" class="text-xs font-semibold text-zinc-200 cursor-pointer">
+                Prévoir une phase finale (ajoutable plus tard)
+              </label>
+            </div>
+            <p class="text-xs text-zinc-500 mt-1">Mode évolutif : vous pourrez ajouter des poules, matchs ou phases finales à tout moment depuis l'édition du tournoi.</p>
+          </div>
         `;
       } else if (fmt === 'double_elim') {
-        box.innerHTML = `<p class="text-xs text-zinc-400">Upper Bracket + Lower Bracket + Grande Finale avec Bracket Reset automatique (min. 4 participants).</p>`;
       } else if (fmt === 'round_robin') {
         box.innerHTML = `
           <label class="inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
@@ -8715,6 +8863,13 @@
 
     function removeWizardTeam(idx) {
       wizardState.teams.splice(idx, 1);
+      renderWizardParticipantsArea();
+    }
+
+    function removeFromWizardTeam(teamIdx, pid) {
+      const tm = wizardState.teams[teamIdx];
+      if (!tm) return;
+      tm.playerIds = tm.playerIds.filter(function(id) { return id !== pid; });
       renderWizardParticipantsArea();
     }
 
@@ -8991,6 +9146,35 @@
           </div>
           ` : ''}
 
+          <!-- Réorganisation des équipes (affecte les affrontements) -->
+          ${t.teams && t.teams.length > 0 ? `
+          <div class="rounded-2xl bg-zinc-950/80 border border-amber-500/25 p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+              <i data-lucide="move-diagonal" class="w-4 h-4"></i> Ordre des équipes / Têtes de série
+            </div>
+            <p class="text-xs text-zinc-500 mb-2">Déplacez les équipes pour choisir qui affronte qui. Les équipes en haut rencontrent celles en bas en premier tour.</p>
+            <div class="space-y-1">
+              ${t.teams.map(function(tm, idx) {
+                var upDisabled = idx === 0 ? 'disabled' : '';
+                var downDisabled = idx === t.teams.length - 1 ? 'disabled' : '';
+                return `
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 flex-1">
+                    <span class="text-[10px] font-bold text-zinc-400 shrink-0">#${idx + 1}</span>
+                    <span class="text-xs text-zinc-200 truncate flex-1">${escapeHtml(tm.name || 'Équipe ' + (idx + 1))}</span>
+                    <span class="text-[10px] text-zinc-500">${(tm.playerIds || []).length} membre${(tm.playerIds || []).length > 1 ? 's' : ''}</span>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="reorderTournamentTeams('${t.id}', ${idx}, ${idx - 1})" ${upDisabled} class="px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-[10px] ${upDisabled ? 'text-zinc-600 cursor-not-allowed' : 'text-sky-300 hover:text-white'}">▲</button>
+                    <button type="button" onclick="reorderTournamentTeams('${t.id}', ${idx}, ${idx + 1})" ${downDisabled} class="px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-[10px] ${downDisabled ? 'text-zinc-600 cursor-not-allowed' : 'text-sky-300 hover:text-white'}">▼</button>
+                  </div>
+                </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          ` : ''}
+
           <!-- Petite Finale -->
           ${(t.format === 'single_elim' || t.format === 'knockout' || t.format === 'groups_playoffs') ? `
           <div class="rounded-2xl bg-zinc-950/80 border border-amber-500/25 p-4 space-y-3">
@@ -9088,6 +9272,19 @@
         if (key.indexOf(t.id + '-') === 0) delete trnTeamEdits[key];
       });
       return changed;
+    }
+
+    function reorderTournamentTeams(tournamentId, fromIdx, toIdx) {
+      var t = getTournament(tournamentId);
+      if (!t || !Array.isArray(t.teams)) return;
+      var teams = t.teams;
+      if (fromIdx < 0 || fromIdx >= teams.length || toIdx < 0 || toIdx >= teams.length) return;
+      var moved = teams.splice(fromIdx, 1)[0];
+      teams.splice(toIdx, 0, moved);
+      t.teams = teams;
+      saveDoc('tournaments', t);
+      render();
+      showToast('Ordre des équipes mis à jour !');
     }
 
     function addThirdPlaceMatch(t) {
@@ -10398,6 +10595,8 @@
       autoGenerateWizardTeams,
       addWizardTeam,
       removeWizardTeam,
+      removeFromWizardTeam,
+      reorderTournamentTeams,
       togglePlayerInWizardTeam,
       renderTournamentFullStats,
       openTournamentEditModal,
