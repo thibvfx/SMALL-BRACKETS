@@ -603,7 +603,11 @@
       tournamentFilter: { search: '', gameId: 'all', format: 'all', status: 'all' }
     };
 
-    const ACCENT_COLORS = ['#38bdf8', '#34d399', '#facc15', '#fb923c', '#f43f5e', '#22d3ee', '#a3e635', '#a1a1aa'];
+    const ACCENT_COLORS = [
+  '#38bdf8', '#34d399', '#facc15', '#fb923c', '#f43f5e', '#22d3ee', '#a3e635', '#a1a1aa',
+  '#f472b6', '#c084fc', '#818cf8', '#6366f1', '#06b6d4', '#14b8a6', '#84cc16', '#eab308',
+  '#f97316', '#ef4444', '#ec4899', '#a855f7', '#4f46e5', '#0891b2', '#0d9488', '#65a30d'
+];
     const AVATAR_EMOJIS = ['🎮', '🦊', '🐉', '⚡', '🔥', '👑', '👾', '🤖', '🦁', '🦅', '🐺', '💀', '🎯', '🚀', '⚔️', '💎'];
     const GAME_EMOJIS = ['🥊', '⚽', '🏎️', '🔫', '♟️', '🃏', '🎉', '⚔️', '🏀', '🎾', '🎲', '🏆', '🏓', '🎯'];
 
@@ -8041,6 +8045,15 @@
       renderWizardParticipantsArea();
     }
 
+    function editWizardBotName(botId, newName) {
+      const bot = wizardState.bots.find(b => b.id === botId);
+      if (!bot) return;
+      const clean = (newName || '').trim();
+      if (!clean) return;
+      bot.name = clean;
+      renderWizardParticipantsArea();
+    }
+
     function openTournamentWizard(preselectedGameId = null) {
       if (state.games.length === 0) {
         showToast('Ajoutez d\'abord au moins un jeu avant de créer un tournoi.', 'info');
@@ -8483,11 +8496,12 @@
           </div>
 
           ${wizardState.bots.length > 0 ? `
-            <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-1">
+            <div class="flex flex-wrap gap-1 max-h-24 overflow-y-auto pt-1">
               ${wizardState.bots.map(b => `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-500/12 border border-orange-500/30 text-[11px] font-semibold text-orange-200">
+                <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-orange-500/12 border border-orange-500/30 text-[10px] font-semibold text-orange-200">
                   <span>🤖</span>
-                  <span>${escapeHtml(b.nationality || '')} ${escapeHtml(b.name)}</span>
+                  <input type="text" value="${escapeHtml(b.name)}" oninput="editWizardBotName('${b.id}', this.value)" class="bg-transparent border-none focus:ring-0 text-orange-200 font-semibold text-[10px] w-20 min-w-[60px] placeholder-orange-300/50" placeholder="${escapeHtml(b.name)}" />
+                  <span class="text-[9px] text-orange-300/60">${escapeHtml(b.nationality || '')}</span>
                   <button type="button" onclick="removeWizardBot('${b.id}')" class="text-orange-400 hover:text-white ml-0.5 leading-none">×</button>
                 </span>
               `).join('')}
@@ -8685,6 +8699,19 @@
             </div>
           </div>
 
+            <!-- Option Petite Finale (3e place) -->
+            ${(t.format === 'single_elim' || t.format === 'knockout' || t.format === 'groups_playoffs') ? `
+            <div class="rounded-2xl bg-zinc-950/80 border border-amber-500/25 p-4 space-y-3">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" id="te-third-place" class="rounded bg-zinc-900 border-zinc-700 text-amber-400 focus:ring-0" ${t.thirdPlaceMatch ? 'checked' : ''} />
+                <label for="te-third-place" class="text-xs font-semibold text-zinc-200 cursor-pointer">
+                  Inclure un match pour la 3e place (Petite Finale)
+                </label>
+              </div>
+              <p class="text-xs text-zinc-500">${t.thirdPlaceMatch ? 'Un match de Petite Finale est configuré.' : 'Le match de Petite Finale sera ajouté aux demi-finales existantes.'}</p>
+            </div>
+            ` : ''}
+
             ${Number(t.teamSize || 1) > 1 && t.teams && t.teams.length > 0 ? `
             <div class="rounded-2xl bg-zinc-950/80 border border-sky-500/25 p-4 space-y-3">
               <div class="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
@@ -8724,6 +8751,16 @@
         t.pointsLoss = Number(document.getElementById('te-pts-loss').value || 0);
         t.mvpPlayerId = document.getElementById('te-mvp').value || null;
         t.status = document.getElementById('te-status').value;
+
+        // Gestion Petite Finale (3e place)
+        const thirdPlaceChecked = document.getElementById('te-third-place')?.checked;
+        if (thirdPlaceChecked && !t.thirdPlaceMatch) {
+          t.thirdPlaceMatch = true;
+          addThirdPlaceMatch(t);
+        } else if (!thirdPlaceChecked && t.thirdPlaceMatch) {
+          t.thirdPlaceMatch = false;
+        }
+
         if (t.status === 'completed') {
           t.completedAt = t.completedAt || Date.now();
           t.standings = computeFinalStandings(t);
@@ -8743,6 +8780,46 @@
       t.teams[teamIdx].name = clean;
       await saveDoc('tournaments', t);
       render();
+    }
+
+    function addThirdPlaceMatch(t) {
+      if (t.matches.some(m => m.bracket === 'third')) return;
+      const stageName = t.format === 'groups_playoffs' ? 'playoff' : 'main';
+      const semis = (t.matches || []).filter(m => m.stage === stageName && m.bracket === 'upper' && m.status === 'completed');
+      const round = semis.length > 0 ? Math.max(...semis.map(m => Number(m.round || 0))) : 1;
+
+      const thirdMatch = {
+        id: `${stageName === 'playoff' ? 'PO' : 'SE'}-3RD`,
+        stage: stageName,
+        bracket: 'third',
+        round: round,
+        matchIndex: 1,
+        p1Id: null,
+        p2Id: null,
+        score1: 0,
+        score2: 0,
+        winnerId: null,
+        status: 'pending',
+        nextWinMatchId: null,
+        nextWinSlot: null,
+        nextLoseMatchId: null,
+        nextLoseSlot: null,
+        details: {}
+      };
+
+      // Relier les perdants des demi-finales vers la petite finale
+      semis.forEach((m, idx) => {
+        if (m.status === 'completed' && m.winnerId) {
+          const loser = m.winnerId === m.p1Id ? m.p2Id : m.p1Id;
+          if (loser && loser !== 'BYE') {
+            if (idx === 0) { thirdMatch.p1Id = loser; thirdMatch.nextLoseSlot = 1; }
+            else if (idx === 1) { thirdMatch.p2Id = loser; thirdMatch.nextLoseSlot = 2; }
+          }
+        }
+      });
+
+      t.matches.push(thirdMatch);
+      resolveAllByes(t.matches);
     }
 
     // -------------------------------------------------------------------------
@@ -9998,6 +10075,7 @@
       renderTournamentFullStats,
       openTournamentEditModal,
       editTournamentTeamName,
+      editWizardBotName,
       selectMatchCustomOption,
       openScoreModal,
       autoUpdateWinnerChoice,
